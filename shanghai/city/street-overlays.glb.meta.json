@@ -1,0 +1,547 @@
+{
+  "importSettings": {
+    "defaultSceneIndex": 0,
+    "diagnostics": {
+      "matrixTrsCoexistNodes": [],
+      "nodeNames": [
+        "street-projections",
+        "foot-shadow",
+        "bus-lights",
+        "taxi-lights",
+        "van-lights",
+        "coach-lights",
+        "cargo-trail",
+        "shuttle-trail",
+        "shuttle-rose-trail"
+      ],
+      "unsupportedExtensions": []
+    }
+  },
+  "importer": "gltf",
+  "kind": "external-asset-package",
+  "schemaVersion": 1,
+  "source": "street-overlays.glb",
+  "sourceOverrideDescriptors": [
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:street-projections"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:foot-shadow"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:bus-lights"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:taxi-lights"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:van-lights"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:coach-lights"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:cargo-trail"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:shuttle-trail"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:shuttle-rose-trail"
+    }
+  ],
+  "sourceOverrides": {
+    "mesh:bus-lights": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a24003-e619-7974-a062-f99346807cd6",
+          "slotName": "Projected street light and contact",
+          "sourceKey": "material:Projected street light and contact"
+        }
+      ]
+    },
+    "mesh:cargo-trail": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a24003-e619-7974-a062-f99346807cd6",
+          "slotName": "Projected street light and contact",
+          "sourceKey": "material:Projected street light and contact"
+        }
+      ]
+    },
+    "mesh:coach-lights": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a24003-e619-7974-a062-f99346807cd6",
+          "slotName": "Projected street light and contact",
+          "sourceKey": "material:Projected street light and contact"
+        }
+      ]
+    },
+    "mesh:foot-shadow": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a24003-e619-7974-a062-f99346807cd6",
+          "slotName": "Projected street light and contact",
+          "sourceKey": "material:Projected street light and contact"
+        }
+      ]
+    },
+    "mesh:shuttle-rose-trail": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a24003-e619-7974-a062-f99346807cd6",
+          "slotName": "Projected street light and contact",
+          "sourceKey": "material:Projected street light and contact"
+        }
+      ]
+    },
+    "mesh:shuttle-trail": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a24003-e619-7974-a062-f99346807cd6",
+          "slotName": "Projected street light and contact",
+          "sourceKey": "material:Projected street light and contact"
+        }
+      ]
+    },
+    "mesh:street-projections": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a24003-e619-7974-a062-f99346807cd6",
+          "slotName": "Projected street light and contact",
+          "sourceKey": "material:Projected street light and contact"
+        }
+      ]
+    },
+    "mesh:taxi-lights": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a24003-e619-7974-a062-f99346807cd6",
+          "slotName": "Projected street light and contact",
+          "sourceKey": "material:Projected street light and contact"
+        }
+      ]
+    },
+    "mesh:van-lights": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a24003-e619-7974-a062-f99346807cd6",
+          "slotName": "Projected street light and contact",
+          "sourceKey": "material:Projected street light and contact"
+        }
+      ]
+    }
+  },
+  "subAssets": [
+    {
+      "guid": "01a24003-e618-7bd7-9a83-9cad9802345c",
+      "kind": "mesh",
+      "name": "street-projections",
+      "sourceIndex": 0,
+      "sourceKey": "mesh:street-projections"
+    },
+    {
+      "guid": "01a24003-e619-7974-a062-f98ba583e4dd",
+      "kind": "mesh",
+      "name": "foot-shadow",
+      "sourceIndex": 1,
+      "sourceKey": "mesh:foot-shadow"
+    },
+    {
+      "guid": "01a24003-e619-7974-a062-f98c9f00afba",
+      "kind": "mesh",
+      "name": "bus-lights",
+      "sourceIndex": 2,
+      "sourceKey": "mesh:bus-lights"
+    },
+    {
+      "guid": "01a24003-e619-7974-a062-f98d7f318371",
+      "kind": "mesh",
+      "name": "taxi-lights",
+      "sourceIndex": 3,
+      "sourceKey": "mesh:taxi-lights"
+    },
+    {
+      "guid": "01a24003-e619-7974-a062-f98e4fe9a3a5",
+      "kind": "mesh",
+      "name": "van-lights",
+      "sourceIndex": 4,
+      "sourceKey": "mesh:van-lights"
+    },
+    {
+      "guid": "01a24003-e619-7974-a062-f98f771c8c6c",
+      "kind": "mesh",
+      "name": "coach-lights",
+      "sourceIndex": 5,
+      "sourceKey": "mesh:coach-lights"
+    },
+    {
+      "guid": "01a24003-e619-7974-a062-f99066032513",
+      "kind": "mesh",
+      "name": "cargo-trail",
+      "sourceIndex": 6,
+      "sourceKey": "mesh:cargo-trail"
+    },
+    {
+      "guid": "01a24003-e619-7974-a062-f991c6bd17be",
+      "kind": "mesh",
+      "name": "shuttle-trail",
+      "sourceIndex": 7,
+      "sourceKey": "mesh:shuttle-trail"
+    },
+    {
+      "guid": "01a24003-e619-7974-a062-f99226c4ad99",
+      "kind": "mesh",
+      "name": "shuttle-rose-trail",
+      "sourceIndex": 8,
+      "sourceKey": "mesh:shuttle-rose-trail"
+    },
+    {
+      "guid": "01a24003-e619-7974-a062-f99346807cd6",
+      "kind": "material",
+      "name": "Projected street light and contact",
+      "sourceIndex": 0,
+      "sourceKey": "material:Projected street light and contact"
+    },
+    {
+      "guid": "01a24003-e619-7974-a062-f99429644486",
+      "kind": "scene",
+      "sourceIndex": 0,
+      "sourceKey": "scene"
+    }
+  ]
+}

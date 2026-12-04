@@ -1,0 +1,59 @@
+import {describe,it,expect,vi} from 'vitest';
+import {onFreightDeck,landings,nearestLift} from '../freight-deck.js';
+import {streamStreetDetails} from '../street-detail-stream.ts';
+import cells from '../street-detail-map.json';
+import relief from '../facade-relief-map.json';
+import {AssetGuid} from '@forgeax/engine/pack/guid';
+
+describe('freight bridge',()=>{
+ it('supports the whole span at capsule width and keeps the ground-level lift separate',()=>{
+  const [west,east]=landings.map(s=>s.deck);
+  for(let i=0;i<=100;i++){
+   const f=i/100,x=west[0]+(east[0]-west[0])*f,z=west[2]+(east[2]-west[2])*f;
+   expect(onFreightDeck(x,z,.31)).toBe(true);
+   expect(onFreightDeck(x+3,z+.5,.31)).toBe(false);
+  }
+  for(const lift of landings){
+   const [x,y,z]=lift.street;expect(nearestLift({x,y,z},false)).toBe(lift);
+   expect(nearestLift({x,y,z},true)).toBeUndefined();
+  }
+ });
+});
+describe('streamed facade meshes',()=>{
+ it('renders both original architecture and new fitted bays in an overlapping cell',async()=>{
+  const original=new Map(cells.map(c=>[c.key.slice(7),c.guid]));
+  const bay=relief.find(c=>original.has(c.key.slice(7)));
+  expect(bay).toBeDefined();
+  const address=bay.key.slice(7),[ix,iz]=address.split('_').map(Number);
+  const loaded=new Set();
+  const assets={load:async id=>{loaded.add(AssetGuid.format(id));return {ok:true,value:7};},release:()=>({unwrap(){}})};
+  const world={spawn:()=>({unwrap:()=>24}),despawn:()=>({unwrap(){}})};
+  const stream=streamStreetDetails(world,assets,1);
+  for(let i=0;i<24;i++){stream.update(ix*128+64,iz*128+64,true);await Promise.resolve();await Promise.resolve();}
+  expect(loaded.has(bay.guid)).toBe(true);
+  expect(loaded.has(original.get(address))).toBe(true);
+  stream.dispose();
+ });
+ it('limits concurrent loads and releases arrivals after the player leaves',async()=>{
+  const completions=[],release=vi.fn(()=>({unwrap(){}}));
+  const assets={load:vi.fn(()=>new Promise(resolve=>completions.push(resolve))),release};
+  const world={spawn:vi.fn(),despawn:vi.fn()};
+  const stream=streamStreetDetails(world,assets,1);
+  const [,ix,iz]=cells[0].key.split('_').map(Number);
+  stream.update(ix*128+64,iz*128+64,true);stream.update(ix*128+64,iz*128+64,true);
+  expect(completions.length).toBeGreaterThan(0);expect(completions.length).toBeLessThanOrEqual(3);
+  stream.update(0,0,false);for(const complete of completions)complete({ok:true,value:7});
+  await Promise.resolve();await Promise.resolve();
+  expect(world.spawn).not.toHaveBeenCalled();expect(release.mock.calls.length).toBe(completions.length);
+  expect(stream.stats()).toEqual({wanted:0,loaded:0,failures:0});stream.dispose();
+ });
+ it('despawns installed entities and releases their meshes on disposal',async()=>{
+  const release=vi.fn(()=>({unwrap(){}}));const assets={load:async()=>({ok:true,value:9}),release};
+  const world={spawn:vi.fn(()=>({unwrap:()=>42})),despawn:vi.fn(()=>({unwrap(){}}))};
+  const stream=streamStreetDetails(world,assets,1);const [,ix,iz]=cells[0].key.split('_').map(Number);
+  stream.update(ix*128+64,iz*128+64,true);await Promise.resolve();await Promise.resolve();
+  const installed=stream.stats().loaded;expect(installed).toBeGreaterThan(0);stream.dispose();
+  expect(world.despawn).toHaveBeenCalledTimes(installed);expect(release).toHaveBeenCalledTimes(installed);
+ });
+});
+

@@ -1,0 +1,343 @@
+{
+  "importSettings": {
+    "defaultSceneIndex": 0,
+    "diagnostics": {
+      "matrixTrsCoexistNodes": [],
+      "nodeNames": [
+        "ResidentRig",
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "spine_04",
+        "spine_05",
+        "neck_01",
+        "neck_02",
+        "head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "lowerarm_twist_02_l",
+        "lowerarm_twist_01_l",
+        "hand_l",
+        "index_metacarpal_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "middle_metacarpal_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "pinky_metacarpal_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "ring_metacarpal_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "upperarm_twist_01_l",
+        "upperarm_twist_02_l",
+        "clavicle_r",
+        "upperarm_r",
+        "lowerarm_r",
+        "lowerarm_twist_02_r",
+        "lowerarm_twist_01_r",
+        "hand_r",
+        "pinky_metacarpal_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "ring_metacarpal_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "middle_metacarpal_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "index_metacarpal_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r",
+        "upperarm_twist_01_r",
+        "upperarm_twist_02_r",
+        "thigh_r",
+        "calf_r",
+        "foot_r",
+        "ball_r",
+        "calf_twist_02_r",
+        "calf_twist_01_r",
+        "thigh_twist_01_r",
+        "thigh_twist_02_r",
+        "thigh_l",
+        "calf_l",
+        "foot_l",
+        "ball_l",
+        "calf_twist_02_l",
+        "calf_twist_01_l",
+        "thigh_twist_01_l",
+        "thigh_twist_02_l"
+      ],
+      "unsupportedExtensions": []
+    }
+  },
+  "importer": "gltf",
+  "kind": "external-asset-package",
+  "schemaVersion": 1,
+  "source": "resident.glb",
+  "sourceOverrideDescriptors": [
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:SKM_Reference_UniformVoxel"
+    }
+  ],
+  "sourceOverrides": {
+    "mesh:SKM_Reference_UniformVoxel": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a236f6-757f-7c4c-ac44-ddfcedf13ead",
+          "slotName": "M_UniformVoxel_Palette",
+          "sourceKey": "material:M_UniformVoxel_Palette"
+        }
+      ]
+    }
+  },
+  "subAssets": [
+    {
+      "guid": "01a236f6-757e-7c49-a636-d0008f2c2ec8",
+      "kind": "mesh",
+      "name": "SKM_Reference_UniformVoxel",
+      "sourceIndex": 0,
+      "sourceKey": "mesh:SKM_Reference_UniformVoxel"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-ddfcedf13ead",
+      "kind": "material",
+      "name": "M_UniformVoxel_Palette",
+      "sourceIndex": 0,
+      "sourceKey": "material:M_UniformVoxel_Palette"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-ddfd8939583d",
+      "kind": "scene",
+      "sourceIndex": 0,
+      "sourceKey": "scene"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-ddfeb76a5230",
+      "kind": "texture",
+      "name": "M_UniformVoxel_Palette_BaseColor",
+      "sourceIndex": 0,
+      "sourceKey": "texture:M_UniformVoxel_Palette_BaseColor"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-ddff663a8b9e",
+      "kind": "sampler",
+      "sourceIndex": 0,
+      "sourceKey": "sampler"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de00b2512ced",
+      "kind": "skeleton",
+      "sourceIndex": 0,
+      "sourceKey": "skeleton"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de013c5013e0",
+      "kind": "skin",
+      "sourceIndex": 0,
+      "sourceKey": "skin"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de025cd06bc1",
+      "kind": "animation-clip",
+      "name": "Idle",
+      "sourceIndex": 0,
+      "sourceKey": "animation-clip:Idle"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de03545a40eb",
+      "kind": "animation-clip",
+      "name": "Walking",
+      "sourceIndex": 1,
+      "sourceKey": "animation-clip:Walking"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de043074ff68",
+      "kind": "animation-clip",
+      "name": "Running",
+      "sourceIndex": 2,
+      "sourceKey": "animation-clip:Running"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de05a735c5f1",
+      "kind": "animation-clip",
+      "name": "Jump",
+      "sourceIndex": 3,
+      "sourceKey": "animation-clip:Jump"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de06f19e3d16",
+      "kind": "animation-clip",
+      "name": "slash-1",
+      "sourceIndex": 4,
+      "sourceKey": "animation-clip:slash-1"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de07e4510aa2",
+      "kind": "animation-clip",
+      "name": "slash-2",
+      "sourceIndex": 5,
+      "sourceKey": "animation-clip:slash-2"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de0897e55ecf",
+      "kind": "animation-clip",
+      "name": "slash-3",
+      "sourceIndex": 6,
+      "sourceKey": "animation-clip:slash-3"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de0933483e0a",
+      "kind": "animation-clip",
+      "name": "dodge-forward",
+      "sourceIndex": 7,
+      "sourceKey": "animation-clip:dodge-forward"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de0a991ef939",
+      "kind": "animation-clip",
+      "name": "dodge-left",
+      "sourceIndex": 8,
+      "sourceKey": "animation-clip:dodge-left"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de0b0ee01866",
+      "kind": "animation-clip",
+      "name": "dodge-right",
+      "sourceIndex": 9,
+      "sourceKey": "animation-clip:dodge-right"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de0c31637209",
+      "kind": "animation-clip",
+      "name": "dodge-back",
+      "sourceIndex": 10,
+      "sourceKey": "animation-clip:dodge-back"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de0d6f0c105f",
+      "kind": "animation-clip",
+      "name": "punch",
+      "sourceIndex": 11,
+      "sourceKey": "animation-clip:punch"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de0e961b9233",
+      "kind": "animation-clip",
+      "name": "charged-punch",
+      "sourceIndex": 12,
+      "sourceKey": "animation-clip:charged-punch"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de0f1bf7f1af",
+      "kind": "animation-clip",
+      "name": "hurt",
+      "sourceIndex": 13,
+      "sourceKey": "animation-clip:hurt"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de109afe10da",
+      "kind": "animation-clip",
+      "name": "death",
+      "sourceIndex": 14,
+      "sourceKey": "animation-clip:death"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de114a5bb654",
+      "kind": "animation-clip",
+      "name": "skill-1",
+      "sourceIndex": 15,
+      "sourceKey": "animation-clip:skill-1"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de12eb69189e",
+      "kind": "animation-clip",
+      "name": "skill-2",
+      "sourceIndex": 16,
+      "sourceKey": "animation-clip:skill-2"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de13e981ce39",
+      "kind": "animation-clip",
+      "name": "skill-3",
+      "sourceIndex": 17,
+      "sourceKey": "animation-clip:skill-3"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de14fa2acb1b",
+      "kind": "animation-clip",
+      "name": "meditate-enter",
+      "sourceIndex": 18,
+      "sourceKey": "animation-clip:meditate-enter"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de15a5256ec9",
+      "kind": "animation-clip",
+      "name": "meditate-rise",
+      "sourceIndex": 19,
+      "sourceKey": "animation-clip:meditate-rise"
+    },
+    {
+      "guid": "01a236f6-757f-7c4c-ac44-de167696d08f",
+      "kind": "animation-clip",
+      "name": "meditate-idle",
+      "sourceIndex": 20,
+      "sourceKey": "animation-clip:meditate-idle"
+    }
+  ]
+}

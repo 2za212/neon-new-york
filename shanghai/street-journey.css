@@ -1,0 +1,12 @@
+#city-journey {position:fixed;inset:0;z-index:11;pointer-events:none;color:#edf5eb;font:15px/1.45 system-ui,"Microsoft YaHei",sans-serif}
+#city-journey[hidden],#city-journey [hidden],#native-shanghai[data-journey] .place,#native-shanghai[data-journey] .actions {display:none}
+#city-journey aside,#city-journey article {background:#10232cf2;border:1px solid #718a87;border-radius:6px;padding:12px;pointer-events:auto}
+#city-journey aside {position:absolute;top:12px;left:14px;max-width:calc(100% - 55px)}
+#city-journey aside span {display:block;color:#a9d6cf;margin:2px 0 6px}
+#city-journey article {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,86vw);max-height:74vh;overflow:auto}
+#city-journey h2 {font-size:20px;margin:0}
+#city-journey button,#city-journey select {pointer-events:auto;cursor:pointer;background:#233c46;color:#f1f3e5;border:1px solid #77918c;border-radius:4px;padding:6px 10px;margin:3px}
+#city-journey select {width:96%}
+#city-journey button:disabled {opacity:.55;cursor:default}
+.street-pad {position:absolute;bottom:12px;left:12px;display:none;max-width:190px;touch-action:none}
+@media(pointer:coarse){.street-pad{display:flex;flex-wrap:wrap}#native-shanghai[data-journey] .hint{display:none}}

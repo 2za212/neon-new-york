@@ -1,0 +1,15 @@
+{
+  "id": "shanghai-pearl",
+  "name": "赛博朋克上海 · 全城修行",
+  "schemaVersion": "3.0.0",
+  "assetRoots": [
+    "shanghai"
+  ],
+  "assetLibraries": [
+    "@forgeax/engine/content"
+  ],
+  "roots": {
+    "engine": "2bae6ae3-3082-5df1-a846-03914f8645a8",
+    "frontend": "b7d17532-c422-5e2c-84da-ca657e78e770"
+  }
+}

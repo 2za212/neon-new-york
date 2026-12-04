@@ -1,0 +1,21 @@
+import fs from 'node:fs';
+const base='../../../../霓虹纽约-七招接入/',read=f=>fs.readFileSync(f,'utf8').replaceAll('\r\n','\n'),save=(f,s)=>fs.writeFileSync('shanghai/'+f,s);
+const m=read(base+'nyc-motor.js');save('motor.js',m.replace("import * as T from 'three';","import * as T from './spatial.js';"));
+const dir=base+'combat-skills/',v=read(dir+'attack-variations.js'),r=read(dir+'rift-strike.js'),b=read(dir+'returning-blade.js'),t=read(dir+'thunder-seal.js'),legacy=read(dir+'legacy-skills.js');
+const block=(s,start,end)=>{const a=s.indexOf(start),e=s.indexOf(end,a+1);if(a<0||e<0)throw Error(start);return s.slice(a,e)};
+save('skill-motion.js',`import {Vector3,MathUtils} from './spatial.js';
+const vector=()=>new Vector3(),ease=MathUtils.smoothstep,show=(t,a,b,c,d)=>ease(t,a,b)*(1-ease(t,c,d));const phase=show;
+`+block(r,'export const riftTiming','const tipAxis')+block(r,'export function placeRiftStep','function shell')+
+block(v,'export const attackSpecs','};')+'};\nexport const flareFollowDelay=.084;export const fistHitTimes=[.60,.89,attackSpecs.fist.contact];\n'+block(v,'export function sampleAttackMotion','export function createAttackVariant')+
+block(b,'const bladeScale','const warm')+block(b,'function cubic','export async function prepareReturningBlade')+block(t,'const strikeNodes','export function createThunderSeal')+block(legacy,'export const legacySkillSpecs','export function createLegacyVariant'));
+const ta=read(dir+'targeting.js');save('targeting.js',`import * as T from './spatial.js';import {createMotor} from './motor.js';
+import {returningBladeGroundRoute,thunderStrikePoints,sampleAttackMotion,fistHitTimes,flareFollowDelay} from './skill-motion.js';\n`+block(ta,'const up=','export function createAimGuide'));
+let skills=read(dir+'runtime.js');skills=skills.slice(skills.indexOf('const martial='));skills=skills.replace(/export function prepareMysticAssets[\s\S]+?export function createMysticSkills/,'export function createMysticSkills');skills=skills.replace(/const drawAim=createAimGuide\(scene\);[\s\S]+?const ground=/,'const drawAim=scene.aim;const empty=new Pose();const ground=');
+skills=skills.replace(/camera.updateMatrixWorld\(\);[\s\S]*?return planCast\(skill,from,null,ground.copy\(from\).addScaledVector\(direction,skill.range\)\);/,`const distance=camera.aimDistance(from.y,skill.range);if(skill.kind==='line')return planCast(skill,from,null,null,direction);return planCast(skill,from,null,ground.copy(from).addScaledVector(direction,distance));`);
+skills=skills.replace(/const variant=Object.hasOwn\(attackSpecs,[\s\S]*?createLegacyVariant\(scene,renderer,assets.blade,plan,target\);/,'const variant=scene.createVariant(skill,plan,target);');
+save('skills.js',`import * as T from './spatial.js';import {Pose} from './spatial.js';import {attackSpecs,legacySkillSpecs,timeLegacySkills,riftTiming} from './skill-motion.js';import {createCastPlanner} from './targeting.js';\n`+skills);
+const old=read('../塔顶七招战斗.js');let co=old.slice(old.indexOf('const attacks ='));co=co.replace(/function createDummy\(scene, patrol\)[\s\S]+?function travel/,'function createDummy(scene,patrol){return scene.dummy(patrol)}\nfunction travel');
+co=co.replace("const ally=actor('officer');","const ally=scene.officer();").replace("const weapon=prop('blade');","const weapon=scene.weapon();").replace(/const trace=new T.Mesh[^\n]+/,"const trace=scene.trace();").replace(/const circle = new T.Mesh\([\s\S]+?\n  \);/,'const circle=new Pose();');
+co=co.replace('let action, time, playerHP, npcHP,','const vitals=mysticContext.session;let action, time,').replace('playerHP = maxPlayerHP;\n    npcHP = maxNpcHP;','vitals.reset(maxPlayerHP,maxNpcHP);').replace('playerHP = Math.max(0, playerHP - damage);','vitals.hurtPlayer(damage);').replace('npcHP=Math.max(0,npcHP-damage);','vitals.hitEnemy(damage);').replace('playerHP, maxPlayerHP, npcHP, maxNpcHP,','playerHP:vitals.playerHP, maxPlayerHP, npcHP:vitals.npcHP, maxNpcHP,').replace(/(?<![.\w])(?:playerHP|npcHP)\b(?!:)/g,k=>'vitals.'+k);
+co=co.replace('wrist.getWorldQuaternion(weapon.quaternion);weapon.rotateX(-1);','weapon.rotation.set(-1,yaw,0);');
+save('combat.js',`import * as T from './spatial.js';import {Pose} from './spatial.js';import {createMotor,cameraClearance} from './motor.js';import {createMysticSkills} from './skills.js';\n`+co);

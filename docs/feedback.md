@@ -1,0 +1,10 @@
+# Engine feedback
+
+## 2026-12-03 project play frame-step interruption
+
+One `scripts/cultivation-lightning-solo.mjs` run stopped during `play.advance(.15)` after previously completing multiple encounters. CLI: `play-step-failed`, reason `advance-failed`, `app-frame-step-invalid {state: stopped, deltaSeconds: 0.016666666666666663, reason: state}` after 8 frames. Console/page errors were both empty. Runtime 0.4.19, hardware backend, workers disabled, owner-browser CDP recording enabled. No source edits occurred during that run. A separate FFmpeg frame extraction was also running; causation is unconfirmed. Other full routes completed. This records the observation, not a diagnosed Engine defect; rerun in isolation required.
+
+## 2026-12-03 新近景几何与步行复核
+恢复近景构件后重新从正式城市 GLB 烘焙碰撞。旧实测路径两次直线经过背巷灯杆与码头雨棚立柱，角色被正确阻挡；不是无形墙。保留实体碰撞，在测试路径中增加沿人行空间绕行的点位。不会通过移除整段碰撞来让验收脚本走通。最终整线结果另记。
+
+原生转换第一次仍读取了旧的 8942 预览包，因此维修楼源文件改动未实装。同机位对比发现后，使用最新源构建的独立离线入口 8944 重新提取；新增 1308 个实例与四份变化几何已核对，维修楼同机位已显示真实凹入开间。

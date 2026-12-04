@@ -1,0 +1,141 @@
+{
+  "importSettings": {
+    "defaultSceneIndex": 0,
+    "diagnostics": {
+      "matrixTrsCoexistNodes": [],
+      "nodeNames": [
+        "Street signs"
+      ],
+      "unsupportedExtensions": []
+    }
+  },
+  "importer": "gltf",
+  "kind": "external-asset-package",
+  "schemaVersion": 1,
+  "source": "signs.glb",
+  "sourceOverrideDescriptors": [
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:Shanghai-signs"
+    }
+  ],
+  "sourceOverrides": {
+    "mesh:Shanghai-signs": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f7a-f0cb-73b1-976d-8e11477fb784",
+          "slotName": "Shop window glass",
+          "sourceKey": "material:Shop window glass"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8d-1a28-7767-ac85-222b9f98369c",
+          "slotName": "Fitted service hardware",
+          "sourceKey": "material:Fitted service hardware"
+        }
+      ]
+    }
+  },
+  "subAssets": [
+    {
+      "guid": "01a23710-ae54-7744-922d-a98ef2a4b97e",
+      "kind": "mesh",
+      "name": "Shanghai-signs",
+      "sourceIndex": 0,
+      "sourceKey": "mesh:Shanghai-signs"
+    },
+    {
+      "guid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+      "kind": "material",
+      "name": "Street lettering",
+      "sourceIndex": 0,
+      "sourceKey": "material:Street lettering"
+    },
+    {
+      "guid": "01a23f7a-f0cb-73b1-976d-8e11477fb784",
+      "kind": "material",
+      "name": "Shop window glass",
+      "sourceIndex": 1,
+      "sourceKey": "material:Shop window glass"
+    },
+    {
+      "guid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+      "kind": "material",
+      "name": "Street poster artwork 731",
+      "sourceIndex": 2,
+      "sourceKey": "material:Street poster artwork 731"
+    },
+    {
+      "guid": "01a23f8d-1a28-7767-ac85-222b9f98369c",
+      "kind": "material",
+      "name": "Fitted service hardware",
+      "sourceIndex": 3,
+      "sourceKey": "material:Fitted service hardware"
+    },
+    {
+      "guid": "01a23710-ae55-7fd8-9410-dd167c95b0fe",
+      "kind": "scene",
+      "sourceIndex": 0,
+      "sourceKey": "scene"
+    },
+    {
+      "guid": "01a23710-ae55-7fd8-9410-dd17059ec2b9",
+      "kind": "texture",
+      "name": "Shop signs",
+      "sourceIndex": 0,
+      "sourceKey": "texture:Shop signs"
+    },
+    {
+      "guid": "01a23f8a-96d4-7eb1-bb84-3e8e4e0d2ecd",
+      "kind": "texture",
+      "name": "Street poster artwork 731",
+      "sourceIndex": 1,
+      "sourceKey": "texture:Street poster artwork 731"
+    }
+  ]
+}

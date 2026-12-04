@@ -1,0 +1,70 @@
+#define_import_path shanghai::realm_spell
+#import forgeax_material::surface_v1::{SurfaceData, SurfaceInput, surfaceEmissionOnly}
+
+// Each quad carries one tile of procedural artwork in its UV coordinates.
+// Uncovered pixels add no light. Soft shoulders around the ink give the lines their radiance.
+fn ink(d:f32, w:f32)->f32 {
+ let x=abs(d)/max(w,.0001);
+ return .83*exp(-x*x)+.23*exp(-x*.29);
+}
+fn spin(p:vec2<f32>,a:f32)->vec2<f32>{
+ return vec2<f32>(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a));
+}
+fn poly(p:vec2<f32>,n:f32)->f32{
+ let sector=6.283185/n;
+ let angle=atan2(p.y,p.x+.00001);
+ return length(p)*cos((fract(angle/sector+.5)-.5)*sector);
+}
+fn evaluate_surface(input:SurfaceInput)->SurfaceData {
+ let tile=floor(input.uv0.x);let tier=floor(tile/4.);
+ let motif=tile-4.*tier;let p=vec2<f32>(fract(input.uv0.x),input.uv0.y)*2.-1.;
+ let tm=input.frameTime;let r=length(p);let a=atan2(p.y,p.x+.00001);
+ let edge=1.-smoothstep(.91,1.,max(abs(p.x),abs(p.y)));
+ var main=0.;var hot=0.;var mist=0.;
+ if(motif<.5){
+  // Concentric seals. Facets and broken graduations rotate at different angular velocities.
+  let gate=.36+.64*smoothstep(-.18,.22,cos(6.*a-tm*2.6));
+  main=ink(r-.80,.010)*gate;
+  if(tier>.5){
+   let q=spin(p,tm*.63);
+   main+=ink(poly(q,6.)-.57,.012)+.64*ink(poly(spin(q,.524),6.)-.57,.009);
+   hot=ink(r-.72,.012)*smoothstep(.85,.97,cos(a*36.+tm*3.));
+   mist=.18*exp(-abs(r-.66)*9.);
+   if(tier>1.5){
+    main+=ink(poly(spin(p,-tm*.42),4.)-.39,.014)+.62*ink(poly(spin(p,.785-tm*.42),4.)-.39,.009);
+    hot+=ink(r-.89,.011)*smoothstep(-.6,.4,cos(a*8.+tm*1.6));
+    let wheel=spin(p,a-floor((a+3.141593)/.785398)*.785398);
+    main+=.6*ink(r-.30,.016)*smoothstep(-.3,.75,cos(8.*atan2(wheel.y,wheel.x+.001)));
+   }
+  }
+ }else if(motif<1.5){
+  // Longitudinal flux. Coloured strands split around a white-hot spine.
+  let v=p.y;let taper=pow(max(0.,1.-v*v),.40);
+  let centre=.09*sin(10.*v+tm*9.)+.05*sin(23.*v-tm*7.);
+  hot=ink(p.x-select(0.,centre,tier>.5),.040)*taper;
+  main=ink(p.x,.12)*taper*.68;
+  if(tier>.5){
+   let bend=(.20+.19*cos(5.*v+tm*7.))*taper;
+   main+=(ink(p.x-bend,.025)+ink(p.x+bend,.025))*taper;
+   hot+=ink(p.x+.32*sin(v*9.-tm*7.)*taper,.020)*taper*.52;
+   mist=.30*exp(-abs(p.x)*6.)*taper;
+  }
+ }else if(motif<2.5){
+  let rays=pow(max(cos(a*select(4.,8.,tier>1.5)),0.),22.);
+  hot=exp(-r*17.)*1.65+rays*exp(-r*6.)*.95;
+  main=rays*exp(-r*3.9)+exp(-r*r*15.)*.64;
+  mist=exp(-r*4.8)*.46;
+ }else{
+  // Inked sword echo with stepped shoulders, a split guard and a tapering wake.
+  let v=-p.y;let blade=select(.14,.14*(.85-v)/.32,v>.53);
+  hot=ink(p.x,.035)*smoothstep(-.38,-.23,v)*(1.-smoothstep(.68,.85,v));
+  main=(1.-smoothstep(blade,blade+.06,abs(p.x)))*smoothstep(-.40,-.27,v)*(1.-smoothstep(.81,.87,v));
+  main+=ink(v+.35-abs(p.x)*.25,.05)*(1.-smoothstep(.26,.58,abs(p.x)));
+  mist=.45*exp(-abs(p.x)*4.)*(1.-smoothstep(.58,.94,abs(v)));
+ }
+ var outer=vec3<f32>(1.35,.34,.035);var core=vec3<f32>(2.,1.15,.45);
+ if(tier>.5){outer=vec3<f32>(.42,.095,2.5);core=vec3<f32>(.44,2.3,2.9);}
+ if(tier>1.5){outer=vec3<f32>(2.25,.43,.05);core=vec3<f32>(2.9,1.94,.65);}
+ let light=edge*(outer*(main+mist)+core*hot);
+ return surfaceEmissionOnly(input,light,0.);
+}

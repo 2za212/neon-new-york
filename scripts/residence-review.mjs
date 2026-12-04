@@ -1,0 +1,50 @@
+import {recordPlay} from './record-play.mjs';
+export default async function(play,{continueTour=false}={}){
+ const read='shanghai.player',p=play.page,state=()=>play.state(read),wait=(fn,timeoutMs=30000)=>play.waitFor(fn,{read,timeoutMs});
+ await wait(s=>s?.mode==='home'&&s.ready,110000);
+ const ui=p.locator('#native-shanghai'),canvas=p.locator('canvas#app');
+ if(await p.locator('canvas[data-engine*="three" i]').count())throw Error('Legacy renderer present');
+ const finishRecording=continueTour?null:await recordPlay(p,'七街里201室');
+ await captureLocation('bedroom-door');await p.waitForTimeout(1400);
+ await canvas.hover({position:{x:140,y:155}});await p.mouse.down();await p.mouse.move(182,155);await p.mouse.up();
+ let current=await state();if(Math.abs(current.yaw)>.03)throw Error('Camera cursor rotation '+current.yaw);
+ async function captureLocation(name){
+  const frame=await p.evaluate(()=>document.querySelector('#app')?.forgeaxFrameProgress?.completed?.frameId??0);
+  await p.waitForFunction(first=>(document.querySelector('#app')?.forgeaxFrameProgress?.completed?.frameId??0)>=first+5,frame,{timeout:30000});
+  await play.screenshot(name);
+ }
+ const keys=new Set();let firstPose,animated=false;
+ async function release(){for(const k of keys)await p.keyboard.up(k);keys.clear();}
+ async function walk(x,z){
+ let before=await state(),stallFrames=0,lastMovement=Date.now();
+ for(const started=Date.now();Date.now()-started<30000;){
+  let [px,,pz]=before.position,dx=x-px,dz=z-pz;if(Math.hypot(dx,dz)<.115){await release();return;}
+  let needed=new Set();if(Math.abs(dx)>.068)needed.add(dx>0?'KeyD':'KeyA');if(Math.abs(dz)>.068)needed.add(dz>0?'KeyS':'KeyW');
+  for(const k of keys)if(!needed.has(k))await p.keyboard.up(k);for(const k of needed)if(!keys.has(k))await p.keyboard.down(k);
+  keys.clear();for(const k of needed)keys.add(k);
+  await p.waitForTimeout(40);let next=await state();const sample=next.nativePose;
+  if(sample?.clip==='Walking'){if(!firstPose)firstPose=sample;else if(Math.abs(sample.time-firstPose.time)>.05&&sample.arm.some((x,j)=>Math.abs(x-firstPose.arm[j])>.006))animated=true;}
+  // A repeated read during a district transition is the same sample, not a blocked movement step.
+  if(next.frames===before.frames)continue;
+  const distance=Math.hypot(next.position[0]-px,next.position[2]-pz);
+  if(distance<.0005)stallFrames+=Math.max(0,next.frames-before.frames);
+  else{stallFrames=0;lastMovement=Date.now();}
+  if(stallFrames>45&&Date.now()-lastMovement>3000)throw Error('原生角色被挡住 '+JSON.stringify({at:next.position,want:[x,z]}));before=next;
+ }await release();throw Error('步行未到达 '+[x,z]+' '+before.position);
+ }
+
+ await play.step('卧室门口步行到客厅',async()=>{
+   for(const [x,z] of [[-2.73,-1.73],[-2.73,-.16],[-1.3,.23]])await walk(x,z);
+   await canvas.hover({position:{x:180,y:210}});await p.mouse.down();await p.mouse.move(704,210);await p.mouse.up();
+   await captureLocation('living-room');await p.waitForTimeout(1600);
+   await p.mouse.down();await p.mouse.move(180,210);await p.mouse.up();
+ });
+ await play.step('从住宅走到单元出口',async()=>{
+   for(const [x,z] of [[2.78,.43],[5.8,.45],[6.65,.43],[6.65,-1.75],[7.77,-1.75],[7.77,4.9]])await walk(x,z);
+   await captureLocation('stair-landing');await play.keyboard.press('KeyE');await wait(s=>s.mode==='street');
+ });
+ if(continueTour)return {animated,exitReached:true};
+ const tour=await finishRecording();
+ await play.reload();await wait(s=>s.mode==='home'&&s.ready,110000);await captureLocation('reloaded');
+ return {tour,animated,exitReached:true,modeAfterReload:(await state()).mode};
+}

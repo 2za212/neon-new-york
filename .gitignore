@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-*/
+.forgeax/
+.game-builder/
+.video-tools/
+artifacts/
+coverage/
+*.log
+.env
+.env.*

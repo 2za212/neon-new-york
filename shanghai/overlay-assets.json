@@ -1,0 +1,14 @@
+{
+  "meshes": {
+    "street-projections": "01a24003-e618-7bd7-9a83-9cad9802345c",
+    "foot-shadow": "01a24003-e619-7974-a062-f98ba583e4dd",
+    "bus-lights": "01a24003-e619-7974-a062-f98c9f00afba",
+    "taxi-lights": "01a24003-e619-7974-a062-f98d7f318371",
+    "van-lights": "01a24003-e619-7974-a062-f98e4fe9a3a5",
+    "coach-lights": "01a24003-e619-7974-a062-f98f771c8c6c",
+    "cargo-trail": "01a24003-e619-7974-a062-f99066032513",
+    "shuttle-trail": "01a24003-e619-7974-a062-f991c6bd17be",
+    "shuttle-rose-trail": "01a24003-e619-7974-a062-f99226c4ad99"
+  },
+  "material": "01a24003-e619-7974-a062-f99346807cd6"
+}

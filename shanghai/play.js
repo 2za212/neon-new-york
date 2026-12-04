@@ -1,0 +1,152 @@
+import {landings,onFreightDeck,nearestLift,bridgeHeading,freightLiftSigns} from './freight-deck.js';
+import {streetJourney} from './street-journey.js';
+import {cultivation} from './cultivation.js';
+import {cultivationSet} from './cultivation-set.js';
+import {chapter} from './prologue.js';
+import {sportsHall,streetStops} from './prologue-set.js';
+import {streetWall,clearStreetBoom} from './street-walls.js';
+import {pedestrians} from './walkers.js';
+import {serviceFront,feederCrossing} from './service-front.js';
+import nightViews from './night-views.json';
+import home from './home.json';
+import grid from './walk-grid.json';
+import {streetHeight as height} from './city-ground.js';
+import duration from './durations.json';
+import {Vector3 as Vec,Pose,quaternion,clamp} from './spatial.js';
+import {createMotor,cameraClearance} from './motor.js';
+import {createCombat} from './combat.js';
+import {skillBindings} from './skills.js';
+import {battleDraw} from './battle-draw.js';
+const position=(a)=>new Vec(...a), H=12000, skyOrigin=new Vec(20,468*.445+3.4,410);
+const door=position(grid.door),gate=new Vec(20,.315,417),exit=new Vec(7.78,0,4.90);
+function floor(x,z){if(x>=-5.95&&x<=6.04&&z>=-4.74&&z<=4.73||x>=5.92&&x<=7.18&&z>=-2.60&&z<=.98)return 3.06;if(x>=7.14&&x<=8.46&&z>=-2.60&&z<4.32)return z<-.90?3.06:3.06*(1-(Math.floor((z+.9)/.29)+1)/18);if(x>=6.04&&x<=8.46&&z>=4.32&&z<=5.56)return 0;return null;}
+function sign(line,sub){let c=document.createElement('canvas');c.width=512;c.height=192;let ctx=c.getContext('2d');ctx.fillStyle='#35585b';ctx.fillRect(0,0,512,192);ctx.strokeStyle='#9eaba0';ctx.lineWidth=5;ctx.strokeRect(8,8,496,176);ctx.fillStyle='#ede2c8';ctx.font='bold 72px Microsoft YaHei';ctx.fillText(line,25,91);ctx.font='36px Microsoft YaHei';ctx.fillText(sub,26,153);return c;}
+export function startGame(sim,r,{startEncounter}={}){
+ const requested=new URLSearchParams(location.search).get('view');
+ let overlook=Object.hasOwn(nightViews,requested)?nightViews[requested]:nightViews.bend;
+ const pieces=[];
+ for(const [line,sub,x,y,z,w,h,rot] of [['二楼','七街里 · 2 号楼',7.63,4.48,-2.53,.68,.28,0],['201','二单元',6.16,4.83,-.46,.45,.22,Math.PI/2],['单元出口','七街里',7.76,2.66,5.51,.76,.29,Math.PI]])pieces.push({kind:'sign',image:sign(line,sub),position:[H+x,y,z],scale:[w,h,1],rotation:quaternion(0,rot,0),color:'#ffffff'});
+ const signs=[...sportsHall(sign),...cultivationSet(sign),...streetStops(sign)].filter(p=>p.kind==='sign');
+ r.view.install([...pieces,...signs.filter(p=>p.position[0]>10000)],[...serviceFront(),...feederCrossing(),...freightLiftSigns(sign),...signs.filter(p=>p.position[0]<=10000)]);
+ const colliders=home.filter(p=>p.solid).map(p=>({min:position(p.position.map((v,i)=>v-p.scale[i]/2)),max:position(p.position.map((v,i)=>v+p.scale[i]/2))}));
+ const spawn=new Vec(-3.1,3.06,-2.23),inside=createMotor({ground:(x,z)=>floor(x,z)??-20,isPlayable:(x,z)=>floor(x,z)!==null,bounds:{minX:-6.05,maxX:8.64,minZ:-4.85,maxZ:5.75},colliders},spawn,1.35);
+ let freightLevel=false;
+ let street;street=createMotor({ground:(x,z)=>freightLevel?32:height(x,z)??street?.position.y??door.y,isPlayable:(x,z,radius)=>{if(freightLevel)return onFreightDeck(x,z,radius);const y=height(x,z);return y!==null&&(y>.65||y<-.42||!streetWall(x,z));},bounds:{minX:-2200,maxX:2200,minZ:-1350,maxZ:1550},colliders:[]},door,1.35);
+ let altitude=0;const airWorld={spawn:new Vec(0,0,1),ground:()=>altitude,bounds:{minX:-13,maxX:13,minZ:-13,maxZ:13},colliders:[]},air=createMotor(airWorld,airWorld.spawn,1.35);
+ let boom=null,followY=null;
+ let mode='',motor=inside,yaw=.252,pitch=.16,heading=0,impulse={},lastAct=null,actTime=0,held=new Set(),heldSkills=new Map(),history=[],fights=0,drag=null,ready=false,headline='',elapsed=0;
+ const crowd=pedestrians(r.model,r.pose);
+ const scene=battleDraw(r),avatar={group:new Pose(),walkingSpeed:1.35,getActionDuration:k=>duration[k]||0,playAction(k,options={}){if(!duration[k])return false;lastAct=k;actTime=0;r.motion(k,true,(options.reverse?-1:1)*duration[k]/(options.duration||duration[k]));return true;},clearAction(){lastAct=null;},getActionProgress:k=>k===lastAct?actTime/(duration[k]||1):null};
+ for(const name of ['hand_l','hand_r']){const hand=new Pose();hand.name=name;hand.isBone=true;hand.getWorldPosition=out=>{const p=r.hand(name);return p?out.set(...p).sub(skyOrigin):out.copy(avatar.group.position).add(new Vec(0,1.1,0));};avatar.group.add(hand);}
+ const combat=createCombat({scene,world:airWorld,motor:air,avatar,effects:scene.effects,patrolHome:new Vec(0,0,-3.4),mysticContext:{session:sim,assets:{blade:true},allowEmptyDash:true,camera:{aimDistance:(ground,range)=>clamp(5/Math.tan(Math.max(.12,pitch+.20)),1,range)},onCast:id=>{sim.cast(id);history.push(id);}}});
+ const ui=document.createElement('section');ui.id='native-shanghai';ui.innerHTML='<div class="place"><b id="native-site"></b><small id="native-info"></small></div><div class="actions"><button data-act="cultivation">上海篇 · 开始修行</button><button data-act="chapter">上海篇 · 觉醒前夜</button><button data-act="interact">互动 E</button><button data-act="transfer">小区接驳</button><button data-act="camera">角色眼高 V</button><button data-act="walk">逛七街夜市</button><button data-act="view">江湾全景</button><select data-act="lookout" aria-label="城市观景点"></select></div><div class="skills"></div><div class="hint"></div>';
+ const style=document.createElement('style');style.textContent='#native-shanghai{position:fixed;inset:0;z-index:10;pointer-events:none;font:14px/1.4 system-ui,"Microsoft YaHei",sans-serif;color:#f3eddb}.place,.actions,.skills,.hint{position:absolute}.place{top:14px;left:16px;padding:8px 14px;background:#13232de9;border-left:3px solid #e6ae7d}.place b{font-size:16px}.place small{display:block;color:#bdcbc7}.actions{top:14px;right:16px;display:grid;gap:6px}.skills{right:14px;bottom:43px;display:flex;gap:4px;flex-wrap:wrap;max-width:70vw;justify-content:flex-end}.hint{right:15px;bottom:12px;padding:4px 8px;background:#13232cde}.actions select,.actions button,.skills button{pointer-events:auto;cursor:pointer;border:1px solid #728788;border-radius:4px;background:#14252fee;padding:5px 8px;color:#f6eee0}#native-shanghai [hidden]{display:none}';ui.append(style);(document.getElementById("game-ui")||document.body).append(ui);
+ const label=ui.querySelector('#native-site'),info=ui.querySelector('#native-info'),hint=ui.querySelector('.hint'),bar=ui.querySelector('.skills'),transfer=ui.querySelector('[data-act=transfer]'),act=ui.querySelector('[data-act=interact]'),view=ui.querySelector('[data-act=view]');const cameraButton=ui.querySelector('[data-act=camera]');let eyeLevel=false;
+ function cameraToggle(){if(mode!=='street')return;eyeLevel=!eyeLevel;cameraButton.textContent=eyeLevel?'跟随视角 V':'角色眼高 V';cameraButton.setAttribute('aria-pressed',String(eyeLevel));}
+ cameraButton.onclick=cameraToggle;
+ const lookout=ui.querySelector('[data-act=lookout]');for(const [id,v] of Object.entries(nightViews))lookout.add(new Option(v.label,id));lookout.onchange=()=>{if(lookout.value==='map-location'){openSurveyView();return;}overlook=nightViews[lookout.value];walkButton.textContent=lookout.value.startsWith('freight-')?'前往货运梯':'逛七街夜市';yaw=0;pitch=.16;previousText='';};
+ const walkButton=ui.querySelector('[data-act=walk]');let previousText='';
+ let skyFrame=null;
+ function travel(next,p){skyFrame=null;freightLevel=false;boom=null;followY=null;held.clear();heldSkills.clear();impulse={};if(mode==='sky'){combat.interruptMystic();r.closeInstance();}mode=next;sim.travel(next==='panorama'?'':next);r.region(next);avatar.clearAction();motor=next==='home'?inside:next==='sky'?air:street;if(next==='sky'){r.openInstance('sky',skyOrigin.toArray());altitude=0;combat.reset();fights++;}motor.reset();motor.position.copy(p);sim.position(p.x,p.y,p.z);yaw=next==='home'&&p===spawn?.252:0;pitch=next==='sky'?.25:.16;bar.hidden=next!=='sky';act.hidden=next==='panorama';transfer.hidden=next!=='street';view.textContent=next==='panorama'?'回到住宅':'江湾全景';eyeLevel=false;cameraButton.hidden=next!=='street';cameraButton.textContent='角色眼高 V';cameraButton.setAttribute('aria-pressed','false');walkButton.hidden=next!=='panorama';lookout.hidden=next!=='panorama';lookout.value=Object.keys(nightViews).find(k=>nightViews[k]===overlook)||'bend';walkButton.textContent=lookout.value.startsWith('freight-')?'前往货运梯':'逛七街夜市';previousText='';}
+ function near(p,radius){return motor.position.distanceTo(p)<radius}
+ function interact(){
+  const lift=mode==='street' && nearestLift(motor.position,freightLevel);
+  if(lift){
+   const up=!freightLevel;
+   travel('street',position(up?lift.deck:lift.street));freightLevel=up;
+   yaw=bridgeHeading+(lift===landings[1]?Math.PI:0);
+   return;
+  }
+  if(mode==='home'){if(near(exit,1.22))travel('street',door);else if(near(spawn,1.7))headline='已休息';}else if(mode==='street'){if(near(door,2.8))travel('home',exit);else if(near(gate,4.5))travel('sky',airWorld.spawn);}else if(mode==='sky')travel('street',gate);}
+ function transferBus(){if(mode==='street'&&(near(door,4.5)||near(gate,4.5)))travel('street',near(door,4.5)?gate:door);}
+ function beginStreet(){
+  if(overlook===nightViews['freight-west']||overlook===nightViews['freight-east']){
+   const stop=landings[overlook===nightViews['freight-west']?0:1];
+   travel('street',position(stop.street));yaw=Math.atan2(.987688,.156434);return;
+  }
+  const v=nightViews.market, p=new Vec(121,0,-187);p.y=height(p.x,p.z)??0;
+  travel('street',p);yaw=Math.atan2(v.eye[0]-v.target[0],v.eye[2]-v.target[2]);
+ }
+ walkButton.onclick=beginStreet;
+ function updateUI(){
+  if(mode==='panorama'){
+   const details=r.detailStats.street;
+   const status=details.loaded===details.wanted?'ready':'loading';
+   if(ui.dataset.streetDetail!==status)ui.dataset.streetDetail=status;
+  }
+  const s=mode==='sky'?combat.getState():null,loc=mode==='home'?'七街里 · 2 号楼 201 室':mode==='street'?(near(gate,8)?'东方明珠 · 塔下登乘口':near(new Vec(121,0,-187),58)?'七街 · 鲜货夜市':near(new Vec(51,0,-131),47)?'七街 · 后勤背巷':near(new Vec(128,0,166),47)?'滨江步道 · 码头':near(door,50)?'七街 · 滨江住区':'七街 · 滨江街区'):mode==='sky'?'东方明珠 · 塔顶空域':overlook.label;let sub=s?'体力 '+s.playerHP+'/100　巡检机 '+s.npcHP+'/96　'+(s.npcHP?s.feedback||'巡航支援已到位':'战斗胜利'):mode==='home'?(near(exit,1.22)?'按 E 出单元门':headline||'穿过客厅，沿楼梯下到一楼'):mode==='street'?(near(gate,4.5)?'按 E 登塔，或乘接驳返回住区':(near(door,4.5)?'单元门旁可搭乘塔下接驳':'沿街步行 · 拖动查看周围')):(overlook===nightViews.bend?'两岸夜景':'街面夜景');const lift=mode==='street'&&nearestLift(motor.position,freightLevel);
+ if(lift)sub=lift.label+(freightLevel?' · 按 E 返回街面':' · 按 E 搭梯至 32 米连桥');
+ else if(freightLevel)sub='32 米连桥 · 沿护栏步行到另一侧货运梯';
+ const text=loc+sub;if(text!==previousText){label.textContent=loc;info.textContent=sub;hint.textContent=mode==='sky'?'WASD 移动 · R/F 升降 · J 普攻 · K 闪避 · 1–7 技能':'WASD 移动 · 拖动转向 · Shift 跑 · 空格跳 · E 互动';previousText=text;}}
+ const story=chapter({r,sim,ui,travel,street,height,cameraQ,startEncounter,free:()=>travel("home",spawn)});ui.querySelector("[data-act=chapter]").onclick=story.open;
+ const city=streetJourney({r,ui,height,move:(seat,angle)=>{travel('street',new Vec(...seat));yaw=angle;},position:()=>motor.position,stopWalking:()=>{held.clear();impulse={};},getJourney:()=>journey});
+ const journey=cultivation({r,sim,ui,travel,cameraQ,city});ui.querySelector('[data-act=cultivation]').onclick=journey.resume;
+ const pad=city.root.querySelector('.street-pad');
+ for(const [text,code] of [['↑','KeyW'],['←','KeyA'],['↓','KeyS'],['→','KeyD']]){
+  const btn=document.createElement('button');btn.textContent=text;btn.onpointerdown=e=>{btn.setPointerCapture(e.pointerId);key(code,true);};btn.onlostpointercapture=()=>key(code,false);pad.append(btn);
+ }
+ function key(code,down,repeat=false){if(city.key(code,down,repeat)||journey.key(code,down,repeat)||story.key(code,down,repeat))return;if(down)held.add(code);else held.delete(code);const slot=Number(code.slice(5))-1;if(code.startsWith('Digit')&&skillBindings[slot]&&mode==='sky'){const sk=skillBindings[slot];if(down&&!repeat){if(sk.hold)heldSkills.set(code,performance.now());else impulse.mystic={id:sk.id}}if(!down&&heldSkills.has(code)){impulse.mystic={id:sk.id,aimed:performance.now()-heldSkills.get(code)>350};heldSkills.delete(code);}return;}if(!down||repeat)return;if(code==='KeyV')cameraToggle();if(code==='KeyE')interact();if(code==='Space')impulse.jump=true;if(code==='KeyJ')impulse.slash=true;if(code==='KeyU')impulse.punch=true;if(code==='KeyK')impulse.dodge=held.has('KeyA')?'left':held.has('KeyD')?'right':held.has('KeyS')?'back':'forward';}
+ const kd=e=>{if(!e.altKey&&!e.ctrlKey){key(e.code,true,e.repeat);if(['Space','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();}},ku=e=>key(e.code,false),blur=()=>{combat.clearInput();journey.blur();story.blur();held.clear();heldSkills.clear();impulse={};};
+ const canvas=document.querySelector('#app');const down=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture?.(e.pointerId);},move=e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.006;pitch=clamp(pitch+(e.clientY-drag[1])*.004,-.4,.92);drag=[e.clientX,e.clientY]},up=()=>{drag=null};canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);window.addEventListener('blur',blur);
+ act.onclick=interact;transfer.onclick=transferBus;view.onclick=()=>{overlook=nightViews.bend;travel(mode==='panorama'?'home':'panorama',mode==='panorama'?spawn:door);};
+ for(const [i,s] of skillBindings.entries()){const b=document.createElement('button');b.textContent=(i+1)+' '+s.title;b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);key('Digit'+(i+1),true)};b.onpointerup=()=>key('Digit'+(i+1),false);bar.append(b);}
+ // A shared map link can open an individual frontage without reloading the city.
+ function openSurveyView(){
+  const fragment=new URLSearchParams(location.hash.slice(1));
+  const raw=fragment.get('tour');if(!raw)return;
+  const v=raw.split(',').map(Number);
+  if(v.length!==6||!v.every(Number.isFinite)||v.some((n,i)=>Math.abs(n)>(i%3===1?1600:4096))||Math.hypot(v[0]-v[3],v[1]-v[4],v[2]-v[5])<.05)return;
+  const title=(fragment.get('site')||'街区定位').slice(0,48);
+  let option=lookout.querySelector('option[value="map-location"]');
+  if(!option){option=new Option(title,'map-location');lookout.add(option);}else option.text=title;
+  overlook={label:title,eye:v.slice(0,3),target:v.slice(3)};
+  if(mode!=='panorama')travel('panorama',door);
+  yaw=0;pitch=.16;previousText='';lookout.value='map-location';walkButton.textContent='逛七街夜市';
+ }
+ window.addEventListener('hashchange',openSurveyView);
+ if(new URLSearchParams(location.search).get('walk')==='market')beginStreet();else travel(Object.hasOwn(nightViews,requested)?'panorama':'home',spawn);
+ openSurveyView();
+ let enterChapter=new URLSearchParams(location.search).get("play")==="prologue";
+ const query=new URLSearchParams(location.search);
+ let previewBattle=query.get('play');
+ let enterJourney=query.get("play")==="cultivation"||(!query.has('play')&&!query.has('view')&&!query.has('walk'));
+ r.cityReady.then(()=>{ready=true;}).catch(e=>{info.textContent='街区载入失败 '+e.message;console.error(e)});
+ sim.attach((dt)=>{dt=Math.min(.05,dt);elapsed+=dt;
+ if(ready&&(['grid','rail','crystal','crown','wild','tower'].includes(previewBattle))&&!document.getElementById('game-ui')?.inert){
+  if(previewBattle==='tower')travel('sky',airWorld.spawn);else journey.previewEncounter();
+  previewBattle=null;
+ }
+ if(enterChapter&&ready&&!document.getElementById("game-ui")?.inert){enterChapter=false;story.open();}if(enterJourney&&ready&&!document.getElementById("game-ui")?.inert){enterJourney=false;journey.resume();}if(journey.tick(dt)||story.tick(dt))return;city.tick(dt);if(mode!=='home'&&mode!=='sky'){r.transit(elapsed,mode==='street'?motor.position:undefined);crowd(elapsed,mode==='street'?motor.position:mode==='sky'?skyOrigin:{x:overlook.eye[0],y:overlook.eye[1],z:overlook.eye[2]},mode==='street'?height:null,mode==='street'?yaw:mode==='panorama'?Math.atan2(overlook.eye[0]-overlook.target[0],overlook.eye[2]-overlook.target[2])+yaw:null,innerWidth/innerHeight);}else{crowd(elapsed,null,null,null,1);}scene.start();if(mode==='panorama'){
+ const eye=new Vec(...overlook.eye),target=new Vec(...overlook.target),d=eye.clone().sub(target);r.camera(eye.toArray(),cameraQ(Math.atan2(d.x,d.z)+yaw,Math.atan2(d.y,Math.hypot(d.x,d.z))+pitch-.16),innerWidth/innerHeight);r.actor([H,-100,0],0,false);scene.finish(false);updateUI();return;}
+ yaw+=((held.has('ArrowLeft')?1:0)-(held.has('ArrowRight')?1:0))*dt*1.8;const input={moveX:+held.has('KeyD')-+held.has('KeyA'),moveZ:+held.has('KeyW')-+held.has('KeyS'),sprint:held.has('ShiftLeft')||held.has('ShiftRight'),jump:impulse.jump,skillAim:heldSkills.size?skillBindings[Number([...heldSkills.keys()][0].slice(5))-1].id:null};
+ let st=motor.update(dt,mode==='sky'?combat.beforeMove(dt,input,impulse,yaw):input,yaw);impulse={};if(mode==='sky'){heading=combat.update(dt,st,true);altitude=clamp(altitude+(+held.has('KeyR')-+held.has('KeyF'))*6*dt,0,24);}else heading=st.heading;
+ actTime+=dt;avatar.group.position.copy(motor.position);if(!lastAct)r.motion(!st.grounded?'Jump':st.speed>.08?(st.sprinting?'Running':'Walking'):'Idle');
+ const pos=motor.position,offset=mode==='home'?new Vec(H,0,0):mode==='sky'?skyOrigin:new Vec(),focus=pos.clone().add(new Vec(0,mode==='home'?1.35:1.12,0)),fwd=new Vec(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)+.12,Math.cos(yaw)*Math.cos(pitch)).normalize();let distance=mode==='home'?2.45:mode==='sky'?5.9:3.8;
+ if(mode==='sky'){
+  const enemy=combat.cameraOpponent,shift=enemy?enemy.clone().sub(pos):new Vec();
+  shift.multiplyScalar(.39);
+  const gap=enemy?Math.hypot(pos.x-enemy.x,pos.z-enemy.z):0;
+  const fitted=5.2+gap*(.31+.27/Math.max(.4,innerWidth/innerHeight))+Math.abs(shift.y)*1.5;
+  const blend=1-Math.exp(-dt*5.8);
+  if(!skyFrame)skyFrame={shift:shift.clone(),distance:fitted,bodyYaw:heading};
+  skyFrame.bodyYaw+=Math.atan2(Math.sin(heading-skyFrame.bodyYaw),Math.cos(heading-skyFrame.bodyYaw))*(1-Math.exp(-dt*21));
+  skyFrame.shift.addScaledVector(shift.sub(skyFrame.shift),blend);
+  skyFrame.distance+=(fitted-skyFrame.distance)*(1-Math.exp(-dt*(fitted>skyFrame.distance?8:2.8)));
+  focus.add(skyFrame.shift);distance=skyFrame.distance;
+ }
+ let eye=focus.clone().addScaledVector(fwd,distance);let tight=false;
+ if(mode==='street'&&eyeLevel){tight=true;eye=pos.clone().add(new Vec(0,1.65,0));focus.copy(eye).addScaledVector(new Vec(Math.sin(yaw)*Math.cos(pitch-.16),Math.sin(pitch-.16),Math.cos(yaw)*Math.cos(pitch-.16)),-3);}
+ if(mode==='home'||mode==='street'&&!eyeLevel){
+  const y=focus.y;
+  followY=followY===null||Math.abs(y-followY)>1?y:followY+(y-followY)*(1-Math.exp(-dt*12));
+  focus.y=followY;eye=focus.clone().addScaledVector(fwd,distance);
+  const clearance=mode==='home'?cameraClearance(focus,eye,colliders,.12)-.06:distance*clearStreetBoom(focus,eye);
+  const limit=clamp(clearance,.05,distance);
+  boom=boom===null||limit<boom?limit:boom+(limit-boom)*(1-Math.exp(-dt*5.5));
+  eye=focus.clone().addScaledVector(fwd,boom);tight=boom<.67;
+ }else{boom=null;followY=null;}
+ const direction=eye.clone().sub(focus);r.camera(eye.add(offset).toArray(),cameraQ(Math.atan2(direction.x,direction.z),Math.atan2(direction.y,Math.hypot(direction.x,direction.z))),innerWidth/innerHeight);
+ r.actor(pos.clone().add(offset).toArray(),skyFrame?.bodyYaw??heading,!tight);r.blend(dt);if(mode==='sky')combat.afterAvatar(yaw,true);scene.finish(mode==='sky');sim.position(pos.x,pos.y,pos.z);updateUI();});
+ function cameraQ(az,el){const sy=Math.sin(az/2),cy=Math.cos(az/2),sx=Math.sin(-el/2),cx=Math.cos(el/2);return [cy*sx,sy*cx,-sy*sx,cy*cx];}
+ return {inspect:()=>({city:city.inspect(),cultivation:journey.inspect(),prologue:story.inspect(),mode,ready,eyeLevel,position:motor.position.toArray(),heading,yaw,fights,history,combat:mode==='sky'?combat.getState():null}),dispose(){window.removeEventListener('hashchange',openSurveyView);city.dispose();journey.dispose();story.dispose();sim.attach(undefined);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);window.removeEventListener('blur',blur);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);ui.remove();}};
+}
