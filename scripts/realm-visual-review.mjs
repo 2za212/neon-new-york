@@ -5,8 +5,8 @@ export default async function(play){
  for(const [entry,rank] of [['wild','earth'],['grid','foundation'],['rail','crystal'],['crystal','crystal'],['crown','crown']]){
   await page.evaluate(value=>sessionStorage.setItem('art-review',value),entry);
   await play.reload();
-  await page.getByRole('button',{name:'确认进入副本',exact:true}).waitFor({timeout:150000});
-  await page.getByRole('button',{name:'确认进入副本',exact:true}).click();
+  await page.locator('[data-encounter-action="commit"]').waitFor({timeout:150000});
+  await page.locator('[data-encounter-action="commit"]').click();
   await play.waitFor(s=>s.cultivation.battle?.enemies.some(e=>e.rank===rank),{read,timeoutMs:30000});
   const hide=await page.addStyleTag({content:'#cultivation{visibility:hidden!important}'});
   await page.keyboard.down('KeyW');await play.advance(.85);await page.keyboard.up('KeyW');

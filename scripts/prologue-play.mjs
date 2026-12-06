@@ -13,14 +13,10 @@ export default async function(play){
   await cue(phase,'recover');await press('KeyJ');
   await wait(s=>s.counters>before.counters,6000);
  }
- let movie,first;
+ let first;
  await play.step('觉醒前夜 · 完播交接',async()=>{
  await play.waitFor(s=>s?.ready&&s.mode==='home',{read,timeoutMs:120000});
- await click('上海篇 · 觉醒前夜');await wait(s=>s.phase==='film');
- const video=page.locator('#sh-prologue video');await video.evaluate(async e=>{e.muted=true;await e.play();});
- await page.waitForFunction(()=>document.querySelector('#sh-prologue video')?.currentTime>1,{},{timeout:35000});
- movie=await video.evaluate(e=>({width:e.videoWidth,height:e.videoHeight,duration:e.duration}));await snap('01-river-opening');
- await video.evaluate(e=>{e.playbackRate=4;});await wait(s=>s.phase==='arrival'&&s.received&&s.film==='ended',150000);
+ await click('上海篇 · 觉醒前夜');await wait(s=>s.phase==='arrival'&&s.received);await snap('01-school-arrival');
  });
  await play.step('体育馆 · 报到与引气',async()=>{
  await snap('02-school');await walk();await press('KeyE');await wait(s=>s.phase==='breath');
@@ -40,6 +36,6 @@ export default async function(play){
  await click('旧市留痕 · 去夜市');await wait(s=>s.phase==='market');await press('KeyE');if((await state()).market!=='accepted')throw Error('远处签到');await walk();await snap('08-old-market');await press('KeyE');await wait(s=>s.market==='signed');await press('KeyE');await wait(s=>s.shards===1&&s.market==='done');await press('KeyE');await wait(s=>s.phase==='ledger');await snap('09-local-ledger');
  });
  await play.step('检查重领、重播和续玩',async()=>{
- await click('旧市留痕 · 已领取');await walk();await press('KeyE');await wait(s=>s.phase==='ledger'&&s.shards===1);await click('重看前夜');await wait(s=>s.phase==='film');await click('返回界印');await wait(s=>s.phase==='ledger'&&s.shards===1);
- await click('离开序章');await click('上海篇 · 觉醒前夜');await wait(s=>s.phase==='market'&&s.shards===1&&s.dock==='done');});return {movie,first:first.score,final:await state()};
+ await click('旧市留痕 · 已领取');await walk();await press('KeyE');await wait(s=>s.phase==='ledger'&&s.shards===1);
+ await click('离开序章');await click('上海篇 · 觉醒前夜');await wait(s=>s.phase==='market'&&s.shards===1&&s.dock==='done');});return {first:first.score,final:await state()};
 }

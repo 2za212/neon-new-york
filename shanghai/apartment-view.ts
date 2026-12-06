@@ -1,6 +1,6 @@
 import type {World,EntityHandle} from '@forgeax/engine/ecs';
 import type {AssetRegistry} from '@forgeax/engine/assets-runtime';
-import {Camera,BLOOM_ENABLED,ANTIALIAS_FXAA,MeshFilter,MeshRenderer,Materials,Visibility,VisibilityStateValue,PointLight,DirectionalLight,Skylight,TONEMAP_ACES_FILMIC,perspective,CanvasTexture} from '@forgeax/engine/render';
+import {Camera,BLOOM_DISABLED,BLOOM_ENABLED,ANTIALIAS_FXAA,MeshFilter,MeshRenderer,Materials,Visibility,VisibilityStateValue,PointLight,DirectionalLight,Skylight,TONEMAP_ACES_FILMIC,perspective,CanvasTexture} from '@forgeax/engine/render';
 import {Transform} from '@forgeax/engine/scene';
 import {createPrimitiveMesh} from '@forgeax/engine/geometry';
 
@@ -38,7 +38,7 @@ export function createApartmentView(world:World,assets:AssetRegistry){
     color:[1,.79,.59],groundColor:[.356,.376,.37],intensity:1.70/Math.PI
   }}).unwrap());
   ids.push(...shopLights.map(l=>l.id));
-  let ready=false,aspect=0,meshCount=0,exposure=0,lastFov=0,lastNear=0;
+  let reducedEffects=false,ready=false,aspect=0,meshCount=0,exposure=0,lastFov=0,lastNear=0;
   return {
     install(pieces:Piece[],street:Piece[]){
       if(ready)return;
@@ -59,12 +59,16 @@ export function createApartmentView(world:World,assets:AssetRegistry){
       }
       if(aspect!==a||brightness!==exposure||lastFov!==fov||lastNear!==near){world.set(camera,Camera,{...perspective({fov,aspect:a,near,far:4000}),tonemap:TONEMAP_ACES_FILMIC,exposure:brightness}).unwrap();aspect=a;exposure=brightness;lastFov=fov;lastNear=near;}
     },
+    setReducedEffects(enabled:boolean){
+      reducedEffects=enabled;
+      world.set(camera,Camera,{bloom:enabled?BLOOM_DISABLED:BLOOM_ENABLED}).unwrap();
+    },
     lighting(home:boolean,tower=false){
  for(const [entities,visible] of [[indoor,home],[outdoor,!home]] as const){
    for(const id of entities)world.set(id,Visibility,{state:visible?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();
  }
  world.set(camera,Camera,{
-   bloom:BLOOM_ENABLED,bloomThreshold:home?.98:tower?.86:.74,
+   bloom:reducedEffects?BLOOM_DISABLED:BLOOM_ENABLED,bloomThreshold:home?.98:tower?.86:.74,
    bloomSmoothWidth:.26,bloomIntensity:home?.10:tower?.18:.26,bloomRadius:home?.18:.36,
    antialias:ANTIALIAS_FXAA
  }).unwrap();

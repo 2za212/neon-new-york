@@ -2,7 +2,6 @@ export default async function(play){
  const page=play.page,read='shanghai.player';
  const ready=()=>play.waitFor(s=>s.ready&&s.cultivation.active,{read,timeoutMs:120000});
  await ready();
- if((await play.state(read)).cultivation.film)await page.getByRole('button',{name:'跳过片头，进入第二天',exact:true}).click();
  await play.screenshot('cultivation-school-arrival');
  await page.keyboard.down('KeyW');await play.advance(1.9);await page.keyboard.up('KeyW');
  await play.waitFor(s=>s.cultivation.goal<1.5,{read});

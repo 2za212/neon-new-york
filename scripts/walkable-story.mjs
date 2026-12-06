@@ -26,16 +26,11 @@ export default async function(play){
  await page.addInitScript(()=>{const u=new URL(location.href);u.searchParams.set('play','home');history.replaceState(null,'',u);});
  await play.reload();
  await play.waitFor(s=>s?.ready&&s.mode==='home',{read,timeoutMs:140000});
- const finish=await recordPlay(page,'七街至渡口全程');let filmStart=0,walk,ending;
+ const finish=await recordPlay(page,'七街至渡口全程');let walk,ending;
  try{
   await residence(play,{continueTour:true});walk=await street(play,{fromStreet:true});
-  await play.step('从街区打开上海序章，完整播放前夜',async()=>{
-   await click('上海篇 · 觉醒前夜');await until(s=>s.phase==='film');
-   const video=page.locator('#sh-prologue video');
-   await video.evaluate(async e=>{await e.play();});
-   await page.waitForFunction(()=>document.querySelector('#sh-prologue video')?.currentTime>.4);
-   filmStart=await video.evaluate(e=>Date.now()/1000-e.currentTime);
-   await until(s=>s.phase==='arrival'&&s.film==='ended',90000);await shot('school-arrival');
+  await play.step('从街区进入七街中学',async()=>{
+   await click('上海篇 · 觉醒前夜');await until(s=>s.phase==='arrival');await shot('school-arrival');
   });
   await play.step('学校觉醒，进剑道副本与林澈对练',async()=>{
    await approach();await enter();await until(s=>s.phase==='breath');
@@ -61,7 +56,7 @@ export default async function(play){
    await until(s=>s.errand==='delivered');await shot('message-delivered');ending=await state();
   });
  }finally{
-  const video=await finish();await fs.writeFile('artifacts/cultivation/walkable-take.json',JSON.stringify({video,filmStart,walk,ending}));
+  const video=await finish();await fs.writeFile('artifacts/cultivation/walkable-take.json',JSON.stringify({video,walk,ending}));
  }
  await play.reload();await play.waitFor(s=>s?.ready&&s.mode==='home',{read,timeoutMs:140000});
  await click('上海篇 · 觉醒前夜');await until(s=>s.errand==='delivered'&&s.dock==='done'&&s.shards===1);await shot('reloaded-ledger');

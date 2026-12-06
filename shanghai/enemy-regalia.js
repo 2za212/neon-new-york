@@ -104,7 +104,7 @@ export function enemyRegalia(r,rank,kind){
    const width=kind==='machine'?1.2:3.4;
    const place=(i,lx,lz,w,d,turn=0)=>{
     const a=(yaw+turn)/2;
-    r.pose(guide[i],[x+cy*lx+sy*lz,y+.043,z-sy*lx+cy*lz],[0,Math.sin(a),0,Math.cos(a)],[w,.029,d]);
+    r.pose(guide[i],[(action.guide?.[0]??x)+cy*lx+sy*lz,y+.043,(action.guide?.[1]??z)-sy*lx+cy*lz],[0,Math.sin(a),0,Math.cos(a)],[w,.029,d]);
    };
    place(0,-width*.5,length*.5,.060,length);place(1,width*.5,length*.5,.060,length);
    place(2,0,length,width,.060);

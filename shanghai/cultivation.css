@@ -1,9 +1,225 @@
-#cultivation{position:fixed;inset:0;z-index:35;color:#eee9dc;font:15px/1.55 system-ui,'Microsoft YaHei',sans-serif;pointer-events:none;background:linear-gradient(180deg,#08162560,transparent 23%,transparent 75%,#08162540)}
-#cultivation[hidden],#cultivation [hidden]{display:none!important}#cultivation button,#cultivation video,#cultivation .scroll{pointer-events:auto}#cultivation button{font:inherit;color:inherit;background:#182d38ed;border:1px solid #5b7d83;border-radius:5px;padding:9px 13px;cursor:pointer}#cultivation button:hover{border-color:#b6e5d9;background:#294952}#cultivation button:disabled{opacity:.45;cursor:default}#cultivation button.primary{background:#bd9664;color:#14242e;border-color:#e0c399;font-weight:600}
-#cultivation .journey-status{position:absolute;left:22px;top:18px;width:360px;padding:13px 17px;background:#10232de8;border-left:3px solid #c2aa83}#cultivation h2{font-size:20px;line-height:1.3;margin:4px 0 9px}#cultivation small{color:#a7c7c8;font-size:12px;letter-spacing:1px}#cultivation .vitals{font-size:13px;color:#d4dfd6}#cultivation .xp{height:4px;background:#344650;margin:9px 0 4px}#cultivation .xp i{display:block;height:100%;background:#89c8bc;transition:width .3s}#cultivation .nav{position:absolute;right:18px;top:18px;display:flex;gap:7px}
-#cultivation .journey-card{position:absolute;left:22px;bottom:24px;width:min(470px,calc(100vw - 44px));padding:16px 20px;background:#10232df2;border:1px solid #43616c;border-radius:7px;box-sizing:border-box}#cultivation .journey-card p{margin:7px 0 12px;min-height:22px}#cultivation .choices{display:flex;flex-wrap:wrap;gap:7px}#cultivation .keys{position:absolute;right:20px;bottom:24px;max-width:420px;text-align:right;color:#cbd8d4;font-size:12px;background:#11242ac9;padding:8px 12px}#cultivation .notice{position:absolute;top:156px;left:22px;color:#e6c18b;max-width:420px;text-shadow:0 2px 5px #000}#cultivation .enemy{position:absolute;top:86px;right:22px;max-width:350px;text-align:right;font-size:13px;color:#ffd2a1}
-#cultivation .modal{position:absolute;inset:11% 16%;pointer-events:auto;background:#10242ef8;border:1px solid #729595;border-radius:8px;padding:24px;box-sizing:border-box;overflow:auto}#cultivation .modal h3{margin:12px 0 8px;color:#b2d7cd}#cultivation .modal p{color:#c8d6d3}#cultivation .modal .rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#cultivation .modal .item{padding:12px;background:#1b333e;border:1px solid #395561}#cultivation .film{position:absolute;inset:0;pointer-events:auto;background:#04080d;display:grid;place-items:center}#cultivation video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}#cultivation .film button{position:absolute;bottom:24px;right:25px}#cultivation .ceremony{position:absolute;inset:22% 20%;text-align:center;background:#132832ef;border:1px solid #bba179;padding:35px;pointer-events:auto}#cultivation .ceremony h2{font-size:32px}#cultivation .pad{display:none}#cultivation .hold{height:5px;background:#48616b;margin:10px 0}#cultivation .hold i{display:block;height:100%;background:#e7bf83}
-@media(max-width:900px){#cultivation .keys{max-width:290px;bottom:9px}#cultivation .journey-card{bottom:54px;width:420px}#cultivation .nav{top:13px;right:10px;flex-wrap:wrap;max-width:280px}#cultivation .nav button{padding:5px 8px}#cultivation .modal{inset:10% 5%;padding:16px}#cultivation .journey-status{width:290px;font-size:13px}}
-@media(max-width:600px){#cultivation{font-size:13px}#cultivation .journey-status{top:8px;left:8px;width:250px;padding:8px}#cultivation .nav{top:100px;right:8px;max-width:100%;gap:4px}#cultivation .enemy{top:146px;right:8px}#cultivation .notice{left:8px;top:145px;max-width:200px}#cultivation .journey-card{left:8px;bottom:110px;width:calc(100% - 16px);padding:12px}#cultivation .keys{display:none}#cultivation .pad{display:flex;position:absolute;bottom:8px;left:8px;right:8px;gap:4px;flex-wrap:wrap;pointer-events:auto}#cultivation .pad button{padding:9px}#cultivation .modal{inset:5% 2%}#cultivation .modal .rows{grid-template-columns:1fr}}
+@import './gamepad.css';
 
-#cultivation .notice{top:184px}#cultivation[data-panel=true] .journey-status,#cultivation[data-panel=true] .journey-card,#cultivation[data-panel=true] .nav,#cultivation[data-panel=true] .notice,#cultivation[data-panel=true] .enemy,#cultivation[data-panel=true] .keys{display:none}#cultivation[data-battle=true] .journey-card{width:340px;font-size:13px}#cultivation[data-battle=true] .journey-card h2{font-size:17px}
+#cultivation {
+  --jade: #a2e2c8;
+  --gold: #efd49a;
+  --pale: #faf5df;
+  --muted: #c2d2c8;
+  --status-width: clamp(178px, 27cqw, 265px);
+  --skill: clamp(54px, 8.3cqmin, 70px);
+  --attack: clamp(72px, 11cqmin, 94px);
+  --gap: 8px;
+  position: fixed; inset: 0; z-index: 35;
+  pointer-events: none;
+  color: var(--pale);
+  font: 14px/1.45 system-ui, "Microsoft YaHei", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+#cultivation *, #cultivation *::before, #cultivation *::after { box-sizing: border-box; }
+#cultivation[hidden], #cultivation [hidden] { display: none !important; }
+#cultivation button, #cultivation .scroll { pointer-events: auto; }
+#cultivation button {
+  appearance: none; color: inherit; font: inherit; cursor: pointer;
+  border: 1px solid #597471; border-radius: 8px; background: #213d3f; padding: 9px 13px;
+}
+#cultivation button:focus-visible { outline: 3px solid #fbdb85; outline-offset: 2px; }
+#cultivation button:disabled { opacity: .65; cursor: default; }
+#cultivation button.primary { background: var(--gold); border-color: #ffe7bb; color: #1e302a; font-weight: 700; }
+#cultivation h2 { margin: 0; font-family: "Songti SC", SimSun, serif; }
+#cultivation .glyph { display: inline-block; width: 22px; height: 22px; flex: none; background: currentColor; pointer-events: none; }
+#cultivation .blade { clip-path: polygon(77% 0,72% 27%,38% 64%,49% 67%,54% 76%,37% 74%,31% 70%,17% 90%,20% 94%,13% 100%,4% 93%,10% 87%,14% 88%,26% 66%,18% 58%,17% 50%,29% 56%,34% 58%,59% 18%); }
+#cultivation .spark, #cultivation .star { clip-path: polygon(50% 0,61% 34%,88% 16%,73% 43%,100% 50%,70% 58%,83% 82%,58% 69%,50% 100%,41% 67%,16% 83%,29% 57%,0 50%,32% 42%,20% 18%,42% 33%); }
+#cultivation .bolt { clip-path: polygon(58% 0,86% 0,60% 39%,86% 39%,24% 100%,40% 57%,14% 57%); }
+#cultivation .dash { clip-path: polygon(26% 18%,49% 18%,73% 49%,49% 81%,26% 81%,50% 49%,4% 49%,4% 42%,45% 42%,26% 18%,60% 18%,74% 18%,98% 49%,74% 81%,60% 81%,84% 49%,60% 18%); }
+#cultivation .health { clip-path: polygon(34% 4%,66% 4%,66% 34%,96% 34%,96% 66%,66% 66%,66% 96%,34% 96%,34% 66%,4% 66%,4% 34%,34% 34%); }
+#cultivation .mana { clip-path: polygon(50% 0,83% 47%,92% 68%,85% 86%,68% 98%,33% 98%,15% 86%,8% 68%,17% 47%); }
+#cultivation .compass { clip-path: polygon(84% 10%,64% 66%,13% 90%,35% 35%,84% 10%,48% 47%,43% 60%,56% 54%,84% 10%); }
+#cultivation .tiles { background: conic-gradient(currentColor 0 25%,transparent 0 100%) 0 0 / 61% 61%; transform: rotate(45deg) scale(.78); }
+#cultivation .journey-status {
+  position: absolute; left: var(--left); top: var(--top); display: flex; align-items: center;
+  width: var(--status-width); height: 62px; gap: 7px; padding: 4px 17px 4px 3px;
+  border-radius: 32px 6px 15px 32px;
+  background: linear-gradient(102deg,#142f30f5 44%,#16393be3);
+  border: 1px solid #c3bc91b0; box-shadow: 0 2px 9px #0a191a4d;
+}
+#cultivation .realm-seal {
+  width: 50px; height: 50px; flex: none; display: grid; place-items: center; padding: 0;
+  border-radius: 50%; border: 1px solid #ffe5a9; color: #ffdd93; position: relative;
+  background: radial-gradient(ellipse at 36% 27%,#49675a,#224740 56%,#152f31 79%);
+  box-shadow: inset 0 0 0 3px #193c38,inset 0 0 0 4px #bfb689c2;
+}
+#cultivation .realm-seal::before {
+  content: ''; position: absolute; inset: 12px; border: 1px solid #caac6a99; transform: rotate(45deg);
+}
+#cultivation .realm-seal .blade { width: 34px; height: 34px; position: relative; }
+#cultivation .status-core { min-width: 0; flex: 1; }
+#cultivation .status-line { display: flex; align-items: baseline; justify-content: space-between; gap: 3px; margin-bottom: 2px; }
+#cultivation .stage { font-size: clamp(16px,2.4cqmin,20px); line-height: 1.1; color: #fff0cd; }
+#cultivation .day { color: #d2d6bf; font-size: 10px; white-space: nowrap; }
+#cultivation .vital { display: flex; align-items: center; gap: 4px; font-size: 10px; line-height: 13px; color: #dce5d7; }
+#cultivation .vital b { font: 10px/1 ui-monospace,Consolas,monospace; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#cultivation .track { height: 4px; background: #061f24; overflow: hidden; }
+#cultivation .vital .track { flex: 1; min-width: 12px; transform: skewX(-16deg); }
+#cultivation .track i { display: block; width: 0; height: 100%; background: #8edac3; }
+#cultivation .hp .track i { background: #ecaf83; }
+#cultivation .location-tag {
+  position: absolute; top: calc(var(--top) + 66px); left: calc(var(--left) + 7px);
+  max-width: min(47cqw,290px); display: flex; align-items: center; gap: 6px;
+  background: #142d2be0; border-radius: 12px; color: #e8edda; padding: 2px 10px;
+  font-size: 11px;
+}
+#cultivation .location { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#cultivation .location-pin { width: 7px; height: 7px; flex: none; border: 1px solid var(--gold); transform: rotate(45deg); }
+#cultivation .nav {
+  position: absolute; right: var(--right); top: var(--top); display: flex; gap: 7px;
+}
+#cultivation .nav button {
+  width: 48px; min-height: 49px; display: grid; place-items: center; align-content: center; gap: 1px;
+  padding: 4px; background: linear-gradient(160deg,#2b4445f5,#172c30ed);
+  border: 1px solid #c4b68c; border-radius: 15px 5px; color: var(--gold); font-size: 11px;
+}
+#cultivation .nav button span { color: var(--pale); }
+#cultivation[data-live-battle=true] [data-action=map] { display: none; }
+#cultivation .journey-card {
+  position: absolute; top: calc(var(--top) + 99px); left: var(--left);
+  width: clamp(154px,23cqw,238px); pointer-events: auto;
+  background: linear-gradient(100deg,#163534f5,#163333dd);
+  border-left: 2px solid #eac67f; border-radius: 2px 9px 9px 2px;
+}
+#cultivation .task-toggle {
+  border: 0; background: transparent; border-radius: 0; width: 100%; min-height: 47px;
+  display: flex; align-items: center; gap: 9px; padding: 6px 11px; text-align: left;
+}
+#cultivation .quest-mark { width: 11px; height: 11px; flex: none; border: 1px solid var(--gold); transform: rotate(45deg); position: relative; }
+#cultivation .quest-mark::after { content: ''; position: absolute; inset: 2px; background: var(--gold); }
+#cultivation .task-toggle span { display: grid; flex: 1; }
+#cultivation .task-heading { display: flex; align-items: center; }
+#cultivation .task-heading .task-toggle { min-width: 0; flex: 1; }
+#cultivation .plan-link { min-width: 44px; min-height: 44px; padding: 3px; border: 0; background: transparent; color: var(--gold); font-size: 12px; }
+#cultivation .shift-message { padding: 0 10px 6px; color: var(--jade); font-size: 12px; line-height: 1.4; }
+#cultivation .title { font-size: 14px; line-height: 1.35; }
+#cultivation .caret { width: 7px; height: 7px; border: solid #c5d7c7; border-width: 0 1px 1px 0; transform: rotate(45deg); }
+#cultivation [aria-expanded=true] .caret { transform: rotate(225deg); }
+#cultivation #cultivation-task-detail { padding: 0 10px 9px; max-height: clamp(68px,28cqh,240px); overflow: auto; overscroll-behavior: contain; }
+#cultivation .journey-card p { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+#cultivation .choices { display: grid; gap: 4px; }
+#cultivation .choices button { min-height: 44px; padding: 4px 8px; font-size: 12px; }
+#cultivation .hold i { background: var(--gold); }
+#cultivation .notice {
+  position: absolute; bottom: calc(var(--bottom) + var(--stick-size) + 25px); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: min(85cqw,420px); padding: 5px 13px;
+  border: 1px solid #a7ad8790; border-radius: 14px; background: #112a2ce8;
+  color: #f6e7bf; text-align: center; font-size: 12px;
+}
+#cultivation .notice:empty { display: none; }
+#cultivation .enemy {
+  position: absolute; top: calc(var(--top) + 61px); right: var(--right); max-width: min(43cqw,330px);
+  padding: 5px 9px; white-space: pre-line; color: #ffe3bd; background: #372426e8; border-right: 2px solid #e9aa82;
+  font-size: 12px; border-radius: 5px 0 0 5px;
+}
+#cultivation .action-wheel { position: absolute; inset: 0; pointer-events: none; }
+#cultivation .orb {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: absolute; right: calc(var(--right) + 4px); bottom: calc(var(--bottom) + 4px);
+  width: var(--skill); height: var(--skill); padding: 3px; border-radius: 50%;
+  background: radial-gradient(circle at 45% 32%,#456562ee,#203d40ed 70%);
+  border: 1px solid #c4d2b6; box-shadow: inset 0 0 0 3px #1b3335,inset 0 0 0 4px #a9c1aa77,0 2px 8px #1123234d;
+  touch-action: none; color: var(--jade); font-size: 12px; line-height: 1.12;
+}
+#cultivation .orb span { color: var(--pale); font-weight: 650; }
+#cultivation .orb small { font: 10px/1.1 system-ui,sans-serif; color: #e9ddbc; }
+#cultivation .orb small:empty { display: none; }
+#cultivation .orb .glyph { width: 20px; height: 20px; margin: 1px 0; }
+#cultivation .touch-interact, #cultivation [data-code=KeyJ] {
+  width: var(--attack); height: var(--attack);
+  border-color: #ebcc8c; color: #ffe2a5;
+  background: radial-gradient(circle at 42% 23%,#69745aee,#334c42ee 59%,#213b37f5);
+  box-shadow: inset 0 0 0 3px #2e453a,inset 0 0 0 4px #e0c78a9c,0 2px 9px #10222266;
+}
+#cultivation [data-code=KeyJ] .glyph, #cultivation .touch-interact .glyph { width: 30px; height: 30px; }
+#cultivation .touch-interact:disabled { opacity: .8; }
+#cultivation .combat-dock button:not(.is-ready) { filter: saturate(.4); color: #c0c7b3; }
+#cultivation .orb[data-held] { border-color: #fff8d6; background: #557166; transform: scale(.94); }
+#cultivation [data-code=KeyK] { right: calc(var(--right) + var(--attack) + var(--gap)); }
+#cultivation [data-code=KeyQ], #cultivation .action-wheel:has(.combat-dock:not([hidden])) .touch-interact {
+  bottom: calc(var(--bottom) + var(--attack) + var(--gap)); width: var(--skill); height: var(--skill);
+}
+#cultivation .action-wheel:has(.combat-dock:not([hidden])) .touch-interact .glyph { width: 19px; height: 19px; }
+#cultivation [data-code=KeyR] { right: calc(var(--right) + var(--skill) + var(--gap) + 5px); bottom: calc(var(--bottom) + var(--skill) + var(--gap) + 7px); }
+#cultivation [data-code^=Digit] {
+  right: auto; left: calc(var(--left) + 6px); bottom: calc(var(--bottom) + var(--stick-size) + 17px);
+  width: 49px; height: 49px; line-height: 1; font-size: 10px;
+}
+#cultivation [data-code=Digit2] { left: calc(var(--left) + 60px); }
+#cultivation [data-code^=Digit] .glyph { width: 13px; height: 13px; }
+#cultivation [data-code=Digit1] .glyph { color: #f0ad91; }
+#cultivation .modal, #cultivation .ceremony {
+  pointer-events: auto; overflow: auto; overscroll-behavior: contain; color: var(--pale);
+  border: 1px solid #9caa8c; border-top: 2px solid var(--gold); border-radius: 16px;
+  background: linear-gradient(145deg,#223e3d,#112b30 68%);
+  box-shadow: 0 8px 36px #05151980; scrollbar-width: thin;
+}
+#cultivation .modal {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(550px,88cqw);
+  max-height: calc(100% - var(--top) - var(--bottom)); padding: 18px 20px;
+}
+#cultivation .modal h2 { font-size: 21px; padding-right: 55px; color: #fff0c7; margin: 0 0 12px; }
+#cultivation .modal h3 { margin: 15px 0 5px; color: var(--jade); font-size: 16px; }
+#cultivation .modal p { color: var(--muted); margin: 6px 0 12px; white-space: pre-line; }
+#cultivation .modal button, #cultivation .ceremony button { min-height: 44px; }
+#cultivation .modal button { margin: 0 5px 6px 0; }
+#cultivation .modal .sheet-heading {
+  position: sticky; top: -1px; z-index: 1; display: flex; justify-content: space-between; align-items: center;
+  padding: 0 0 8px; gap: 8px; margin: 0 0 10px; background: #203b3b; border-bottom: 1px solid #9caa8c55;
+}
+#cultivation .sheet-heading h2 { margin: 0; padding: 0; }
+#cultivation .modal .dialog-close { margin: 0; min-width: 48px; flex: none; }
+#cultivation .modal[data-page=pause] { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+#cultivation .modal[data-page=pause] :is(header,p,.resume) { grid-column: 1 / -1; }
+#cultivation .modal[data-page=pause] button { margin: 0; }
+#cultivation .modal[data-page=pause] .menu-tile { color: #f1e3bd; border-color: #a69974; }
+#cultivation .ceremony { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(450px,86cqw); padding: 22px; text-align: center; }
+#cultivation .ceremony .hold { margin: 14px 0; height: 4px; background: #061f24; }
+#cultivation .ceremony .hold i { display: block; height: 100%; }
+#cultivation[data-panel=true] { background: #061b20a6; pointer-events: auto; }
+#cultivation[data-panel=true] > :not(.modal,.ceremony) { display: none; }
+#cultivation[data-awake=false] .journey-status { display: none; }
+#cultivation[data-awake=false] .location-tag { top: var(--top); }
+#cultivation[data-awake=false] .journey-card { top: calc(var(--top) + 49px); }
+#cultivation .journey-card p:empty,
+#cultivation .choices:empty,
+#cultivation #cultivation-task-detail:has(p:empty):has(.choices:empty) { display: none; }
+#cultivation :is(.journey-status,.location-tag,.journey-card,.nav button) {
+  background: #191c2eea;
+  border: 1px solid #ffffff30;
+  border-radius: 5px;
+}
+#cultivation .location-tag {
+  left: var(--left); padding: 5px 12px; color: var(--hud-ink);
+  font-size: 13px;
+}
+#cultivation .nav button { color: var(--hud-accent); }
+#cultivation .quest-mark, #cultivation .location-pin { border-color: var(--hud-accent); }
+#cultivation .quest-mark::after { background: var(--hud-accent); }
+#cultivation .modal {
+  background: var(--hud-panel); border-color: var(--hud-border);
+  border-top-color: var(--hud-accent); border-radius: 8px;
+}
+#cultivation :is(.modal,.journey-card) button:not(.task-toggle,.plan-link,.primary) {
+  background: var(--hud-surface); border-color: var(--hud-border);
+}
+#cultivation .primary { background: var(--hud-accent); border-color: var(--hud-accent); color: #281c24; }
+@container game-screen (orientation:portrait) and (max-width:700px) {
+  #cultivation { --status-width: clamp(184px,56cqw,235px); }
+  #cultivation .stage { white-space: nowrap; font-size: 16px; }
+  #cultivation .journey-card { width: clamp(150px,46cqw,215px); }
+  #cultivation .modal { left: 0; right: 0; top: auto; bottom: 0; width: 100%; transform: none; border-radius: 20px 20px 0 0; padding: 20px var(--right) var(--bottom) var(--left); max-height: 84%; }
+  #cultivation .notice { bottom: calc(var(--bottom) + var(--attack) + var(--skill) + 25px); }
+}
+@container game-screen (max-height:480px) and (orientation:landscape) {
+  #cultivation .journey-card { top: calc(var(--top) + 88px); }
+  #cultivation .location-tag { top: calc(var(--top) + 63px); }
+  #cultivation #cultivation-task-detail { max-height: min(25cqh,calc(100cqh - 245px)); }
+  #cultivation .notice { bottom: var(--bottom); max-width: 36cqw; }
+}

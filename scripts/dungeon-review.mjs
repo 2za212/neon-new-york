@@ -1,4 +1,5 @@
 import audit from './cultivation-input-audit.mjs';
+import {encounterScene} from '../shanghai/encounter-scenes.js';
 import {readFile} from 'node:fs/promises';
 
 export default async function(play){
@@ -13,8 +14,8 @@ export default async function(play){
  await click('前往 · 变电站断流');
  await page.keyboard.down('KeyW');try{await wait(s=>s.cultivation.goal<1.3);}finally{await page.keyboard.up('KeyW');}
  const before=(await play.state('shanghai.player')).cultivation;
- await click('开始 · 变电站断流');await click('关闭');await wait(s=>!s.cultivation.modal&&!s.cultivation.battle);
- await click('开始 · 变电站断流');await click('确认进入副本');await wait(s=>s.cultivation.instance==='变电站断流');
+ await click(encounterScene('g-grid').title);await click('关闭');await wait(s=>!s.cultivation.modal&&!s.cultivation.battle);
+ await click(encounterScene('g-grid').title);await page.locator('[data-encounter-action="commit"]').click();await wait(s=>s.cultivation.instance==='变电站断流');
  await play.screenshot('substation-instance');
  await play.reload();await wait(s=>s.ready);await click('上海篇 · 开始修行');
  const restored=await play.waitFor(s=>s.cultivation.active&&!s.cultivation.battle,{read:'shanghai.player',timeoutMs:30000});

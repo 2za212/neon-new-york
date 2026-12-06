@@ -1,7 +1,8 @@
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 
 const smooth=v=>v*v*(3-2*v);
-export function opponentFigure(r,beast){
+export function opponentFigure(r,beast,combat=false){
+ const sword=combat&&!beast?r.model('blade','#b4c5c3'):null;
  const parts=[];let index=0,baseX,baseY,baseZ,sy,cy,s,c;
  function box(x,y,z,w,h,d,color,lit=false,rx=0,ry=0,rz=0,rw=1){
   const id=parts[index]??(parts[index]=r.model('cube',color,lit));index++;
@@ -16,9 +17,10 @@ export function opponentFigure(r,beast){
  return (x,y,z,yaw=0,action)=>{
   index=0;baseX=x;baseY=y;baseZ=z;sy=Math.sin(yaw/2);cy=Math.cos(yaw/2);s=Math.sin(yaw);c=Math.cos(yaw);
   const state=action?.phase,t=clamp((action?.time||0)/(action?.duration||1));
-  const wind=state==='gather'?smooth(clamp(t/.8)):state==='plant'?1:state==='strike'?1-smooth(clamp(t/.65)):0;
-  const push=state==='strike'?smooth(clamp(t/.58)):state==='recover'?1-smooth(clamp(t/.92)):0;
-  const set=state==='plant'?smooth(clamp(t/.42)):0;
+  const release=combat&&state==='plant'?smooth(clamp(1-((action.duration||1)-action.time)/.12)):0;
+  const wind=state==='gather'?smooth(clamp(t/.8)):state==='plant'?1-release:state==='strike'&&!combat?1-smooth(clamp(t/.65)):0;
+  const push=state==='plant'?release:state==='strike'?(combat?1:smooth(clamp(t/.58))):state==='recover'?1-smooth(clamp(t/.92)):0;
+  const set=state==='plant'?smooth(clamp(t/.42))*(1-release):0;
   const step=state==='approach'?Math.sin((action?.time||0)*8):0;
   if(!beast){
    const hip=.84-.12*wind-.13*push,lean=.15*push-.09*wind;
@@ -36,8 +38,14 @@ export function opponentFigure(r,beast){
    link([.21,hip+.51,lean],elbow,.16,.17,'#4b7882');link(elbow,wrist,.13,.14,'#d1c9ac');box(...wrist,.14,.14,.14,'#70584c');
    const rear=[-.32,hip+.16+.08*wind,lean-.18-.18*push];link([-.22,hip+.5,lean],rear,.15,.15,'#4b7882');box(...rear,.14,.15,.14,'#bd997d');
    const dy=.32+.49*wind-.64*set-.22*push,dz=.70-.53*wind+.44*set+.17*push,tip=[wrist[0],wrist[1]+dy,wrist[2]+dz];
-   box(wrist[0],wrist[1]+.03,wrist[2]+.04,.24,.055,.09,'#d4a964');
-   link(wrist,tip,.045,.052,'#d5eee4',true);box(...tip,.062,.066,.065,'#ffd69a',true);
+   if(sword!==null){
+    const pitch=-(Math.PI/2+Math.atan2(dy,dz))/2;
+    r.pose(sword,[x+c*wrist[0]+s*wrist[2],y+wrist[1],z-s*wrist[0]+c*wrist[2]],
+     [cy*Math.sin(pitch),sy*Math.cos(pitch),-sy*Math.sin(pitch),cy*Math.cos(pitch)],[.83,.83,.83]);
+   }else{
+    box(wrist[0],wrist[1]+.03,wrist[2]+.04,.24,.055,.09,'#d4a964');
+    link(wrist,tip,.045,.052,'#d5eee4',true);box(...tip,.062,.066,.065,'#ffd69a',true);
+   }
   }else{
    const flinch=state==='stagger'?1-.30*t:0;
    const low=.23*wind,up=.17*push,back=-.29*wind+.20*push,head=.67-low+up+.12*set-.18*flinch;

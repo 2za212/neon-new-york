@@ -10,7 +10,7 @@ export default async function(play){
  await page.addInitScript(()=>{const url=new URL(location.href);url.searchParams.set('play',sessionStorage.getItem('review-fight')||'grid');history.replaceState(null,'',url);});
  async function enter(id){
   await page.evaluate(id=>sessionStorage.setItem('review-fight',id),id);await play.reload();
-  await page.waitForFunction(id=>id==='grid'?document.querySelector('#cultivation .modal h2')?.textContent.includes('进入副本'):document.querySelector('#native-site')?.textContent.includes('塔顶空域'),id,{timeout:180000});
+  await page.waitForFunction(id=>id==='grid'?!!document.querySelector('[data-encounter-action="commit"]'):document.querySelector('#native-site')?.textContent.includes('塔顶空域'),id,{timeout:180000});
   await wait(s=>s?.ready&&(id==='grid'?s.cultivation.modal==='entry':s.mode==='sky'),30000);
  }
  if(only!=='tower'){
@@ -21,7 +21,7 @@ export default async function(play){
   for(const k of wanted)if(!keys.has(k)){await page.keyboard.down(k);keys.add(k);}
  }
  try{
-  await page.getByRole('button',{name:'确认进入副本',exact:true}).click();
+  await page.locator('[data-encounter-action="commit"]').click();
   let maxTells=0,gotShot=false,firstDodge=false,lastAbility=-10;
   for(let start=Date.now();Date.now()-start<155000;){
    const s=(await state()).cultivation,b=s.battle;

@@ -6,7 +6,7 @@ export default async function(play){
  await page.addInitScript(()=>{const url=new URL(location.href);url.searchParams.set('play',sessionStorage.getItem('tempo-fight')||'grid');history.replaceState(null,'',url);});
  for(const id of ['grid','rail','crown']){
   await page.evaluate(value=>sessionStorage.setItem('tempo-fight',value),id);await play.reload();
-  const start=page.getByRole('button',{name:'确认进入副本',exact:true});await start.waitFor({timeout:180000});
+  const start=page.locator('[data-encounter-action="commit"]');await start.waitFor({timeout:180000});
   const finish=await recordPlay(page,'节奏-'+id,{fps:24});
   if(id==='grid'){
  const keys=new Set();
@@ -15,7 +15,7 @@ export default async function(play){
   for(const k of wanted)if(!keys.has(k)){await page.keyboard.down(k);keys.add(k);}
  }
  try{
-  await page.getByRole('button',{name:'确认进入副本',exact:true}).click();
+  await page.locator('[data-encounter-action="commit"]').click();
   let maxTells=0,gotShot=false,firstDodge=false,lastAbility=-10;
   for(let start=Date.now();Date.now()-start<155000;){
    const s=(await state()).cultivation,b=s.battle;

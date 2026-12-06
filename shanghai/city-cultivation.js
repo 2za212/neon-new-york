@@ -1,4 +1,4 @@
-import {routeMissions} from './golden-route.js';
+import {routeMissions,routeRecipe} from './golden-route.js';
 // City coordinates use the native Shanghai map's metre scale, with Z pointing north.
 const site = (id,label,x,z,area,person,line) => ({id,label,x,z,area,person,line});
 export const CITY_SITES = [
@@ -48,6 +48,17 @@ export const CITY_RECIPES=[
  {stage:9,id:'starCopper',from:'westport',at:'eastfreight',fee:80,proof:'复秤联单'},
  {stage:9,id:'pureDew',from:'cold',at:'sea',fee:80,proof:'净水样'}
 ];
+export function cityRecipeAvailable(data,row){
+ if(!row)return false;
+ if(row.stage===3)return data.stage===3&&!!data.contract;
+ if(!data.flags.goldenBrief||data.stage<4||data.stage>9)return false;
+ const finalStage=data.stage<7?6:9;
+ return row.stage===finalStage&&routeRecipe(data,finalStage).materials.includes(row.id);
+}
+export function neededCityRecipes(data){
+ return CITY_RECIPES.filter(row=>cityRecipeAvailable(data,row)&&!data.items[row.id]
+  &&!data.samples.includes(row.id)&&!data.city?.made?.[row.id]);
+}
 export function routeSite(area,q,data){
  const ids=q>=14?routeMissions(data,q):({3:['field'],5:['job-'+data.flags.accepted],13:['final'],15:['g-river'],17:['g-grid'],19:['g-tide','g-coil'],20:['g-crystal'],22:['g-viaduct'],24:['g-clinic'],26:['g-fire','g-metal','g-dew'],27:['g-golden'],30:['g-release']})[q]||[];
  return ids.map(id=>FIELD_SITES[id]).find(id=>SITES[id]?.area===area)||({clinic:'cold'}[area]||area);

@@ -56,5 +56,26 @@ export function routeMissions(s,q){
  return ids.filter(id=>recipe.materials.includes(EXPEDITIONS[id].reward));
 }
 export function goldenQuest(s){const f=s.flags,w=s.wins;if(!f.goldenBrief)return 14;if(s.branch==='east'?!f.weaknessRead:!w.includes(routeMissions(s,15)[0]))return 15;if(s.stage<5)return 16;if(!w.includes('g-grid'))return 17;if(s.stage<6)return 18;if(s.stage===6&&!routeMissions(s,19).every(id=>s.items[EXPEDITIONS[id].reward]>0))return 19;if(!w.includes('g-crystal'))return 20;if(s.stage<7)return 21;if(!w.includes(routeMissions(s,22)[0]))return 22;if(s.stage<8)return 23;if(!w.includes('g-clinic'))return 24;if(s.stage<9)return 25;if(s.stage===9&&!routeMissions(s,26).every(id=>s.items[EXPEDITIONS[id].reward]>0))return 26;if(!w.includes('g-golden'))return 27;if(s.stage<10)return 28;if(!s.goldenTrait)return 29;if(!w.includes('g-release'))return 30;if(!f.goldenComplete)return 31;return 32;}
-export function requireExpedition(s,id){const e=EXPEDITIONS[id];if(!e)throw Error('未知调查');if(!s.flags.chapter||!s.flags.goldenBrief||s.stage<e.stage)throw Error('先按修炼路线完成前置阶段');const q=goldenQuest(s),allowed=routeMissions(s,q);if(!allowed.includes(id))throw Error('先完成当前修炼目标');return e;}
+const DISTRICT_OPEN_STAGE={station:4,viaduct:7,clinic:7,tower:7};
+export function areaOpenStage(area){return DISTRICT_OPEN_STAGE[area]??0;}
+
+// A realm opens its district. Expedition.stage is the recommended strength,
+// while quest numbers continue to guide saves that follow the original order.
+export function openExpeditions(s){
+ if(!s.flags.chapter||!s.flags.goldenBrief)return [];
+ if(s.stage===10)return goldenQuest(s)===30?['g-release']:[];
+ if(s.stage<4||s.stage>9)return [];
+ const chapters=s.stage<7?[15,17,19,20]:[22,24,26,27];
+ return chapters.flatMap(q=>routeMissions(s,q).filter(id=>{
+  if(s.wins.includes(id))return false;
+  const canPrepareInTown=q===19||q===26;
+  return !canPrepareInTown||!(s.items[EXPEDITIONS[id].reward]>0);
+ }));
+}
+export function requireExpedition(s,id){
+ const expedition=EXPEDITIONS[id];
+ if(!expedition)throw Error('未知调查');
+ if(!openExpeditions(s).includes(id))throw Error('此处调查尚未开放或已经完成，请查看本境可去的地点');
+ return expedition;
+}
 export const ROUTE_TITLES={14:'筑基之后',15:'滨江巡防',16:'筑基中期',17:'变电站断流',18:'筑基后期',19:'潮息与磁蕴',20:'争取凝晶灵核',21:'凝气成晶',22:'高架守线',23:'结晶中期',24:'隔离通道',25:'结晶后期',26:'结丹三材',27:'塔下灵脉',28:'凝结金丹',29:'选择本命道印',30:'金丹初试',31:'守住这座城',32:'上海篇 · 金丹初成'};

@@ -1,55 +1,198 @@
-import {CITY_RECIPES,SITES,resolveStops} from './city-cultivation.js';
-import {NAMES,STAGES} from './cultivation-state.js';
+import {renderTechniques,renderInventory} from './cultivation-folios.js';
+import {cornerHud,bindCorners,renderProfile} from './journey-hud.js';
+import {CITY_RECIPES,SITES,cityRecipeAvailable,neededCityRecipes,resolveStops} from './city-cultivation.js';
+import {cityPracticeSchedule,practiceCount} from './city-opportunities.js';
+import {renderCultivationPlan} from './golden-interface.js';
+import {NAMES} from './cultivation-state.js';
+import {mountStick} from './gamepad.js';
+import {createPierGauge} from './pier-gauge.js';
+import {pierTide,canVisitTide} from './pier-tide.js';
 import {figure} from './prologue-set.js';
 import {streetWall} from './street-walls.js';
+import {siteEncounter} from './site-encounter.js';
+import {encounterScene} from './encounter-scenes.js';
 import './street-journey.css';
 
-export function streetJourney({r,ui,height,move,position,stopWalking,getJourney}){
- const stops=resolveStops(height,streetWall),yards=new Map();let npc;
- const root=document.createElement('section');root.id='city-journey';root.hidden=true;
- root.innerHTML='<aside><b></b><span></span><button data-map>全城线路 M</button><button data-talk>现场互动 E</button></aside><article hidden></article><div class="street-pad" aria-label="街道移动"></div>';
+export function streetJourney({r,ui,height,move,position,headingAngle,stopWalking,getJourney}){
+ const stops=resolveStops(height,streetWall),sites=Object.values(stops),yards=new Map();let npc,visibleNpc=null;
+ const gauge=createPierGauge(r);
+ const root=document.createElement('section');root.id='city-journey';root.className='scroll-hud';root.hidden=true;
+ root.innerHTML=`
+  ${cornerHud(true)}
+  <section class="street-hud"><button type="button" class="street-quest"><small class="quest-label">主线任务</small><strong></strong></button><button class="street-route" hidden></button></section>
+  <button data-talk type="button" hidden><kbd aria-hidden="true">E</kbd><span></span></button>
+  <article role="dialog" aria-modal="true" aria-labelledby="street-panel-title" tabindex="-1" hidden></article>
+  <div class="street-pad" role="group" aria-label="街道摇杆"></div>`;
  ui.parentElement.append(root);
- const aside=root.querySelector('aside'),box=root.querySelector('article'),talk=root.querySelector('[data-talk]');
- let enabled=false,target='school',nearest=null,lastSaved=null,saveTimer=0,lastStatus='',currentPanel='';
+ const stick=mountStick(root.querySelector('.street-pad'));
+ const box=root.querySelector('article'),talk=root.querySelector('[data-talk]'),talkLabel=talk.querySelector('span');
+ const updateCorners=bindCorners(root),questName=root.querySelector('.street-quest strong'),route=root.querySelector('.street-route');
+ let enabled=false,target='school',walkingRoute=false,nearest=null,lastSaved=null,saveTimer=0,currentPanel='',returnFromMap=null;
  const j=()=>getJourney(),data=()=>j().data();
  function save(force=false){
   if(!enabled)return true;
   const {x,z}=position();if(!force&&lastSaved&&Math.hypot(lastSaved.x-x,lastSaved.z-z)<.75)return true;
   if(!j().command('cityMove',target,{x,z}))return false;lastSaved={x,z};return true;
  }
- function dismiss(){currentPanel='';box.hidden=true;box.replaceChildren();}
- function hide(){enabled=false;root.hidden=true;delete ui.dataset.journey;dismiss();npc?.(0,-900,0);}
- function show(id,{restore=false,walk=false}={}){
+ function dismiss(restore=true){
+  const back=returnFromMap;returnFromMap=null;currentPanel='';
+  box.hidden=true;box.replaceChildren();delete root.dataset.overlay;
+  if(!enabled)root.hidden=true;
+  if(restore)back?.();
+ }
+ function hide(){stick.reset();enabled=false;root.hidden=true;delete ui.dataset.journey;dismiss(false);npc?.(0,-900,0);visibleNpc=null;gauge.hide();}
+ function show(id,{restore=false,walk=false,facePier=false}={}){
+  stick.reset();
   const stop=stops[id]||stops.school,city=data().city;
   let seat=stop.arrival,angle=stop.yaw;
-  if(restore&&city&&height(city.x,city.z)!==null){seat=[city.x,height(city.x,city.z),city.z];angle=Math.atan2(city.x-stop.x,city.z-stop.z);}
+  if(facePier&&stop.id==='cargo'){
+   // Keep the staff and gauge offset from the player's silhouette.
+   angle=Math.atan2(seat[0]-stops.westpier.x,seat[2]-stops.westpier.z)+.18;
+  }
+  else if(restore&&city&&height(city.x,city.z)!==null){seat=[city.x,height(city.x,city.z),city.z];angle=Math.atan2(city.x-stop.x,city.z-stop.z);}
   else if(walk){const start=stops[city?.site]||stops.school;seat=enabled?position().toArray():start.arrival;}
-  enabled=true;target=stop.id;root.hidden=false;ui.dataset.journey='true';dismiss();move(seat,angle);lastSaved=null;save(true);tick(0);
+  // After work the player is still heading home, even if they pause at the water.
+  target=facePier&&stop.id==='cargo'?'home':stop.id;
+  walkingRoute=walk;
+  enabled=true;root.hidden=false;ui.dataset.journey='true';dismiss(false);move(seat,angle);lastSaved=null;save(true);tick(0);
  }
- function heading(title,detail){stopWalking();box.hidden=false;box.replaceChildren();const h=document.createElement('h2'),p=document.createElement('p');h.textContent=title;p.textContent=detail;box.append(h,p);}
+ function heading(title,detail){stick.reset();stopWalking();box.hidden=false;box.replaceChildren();const h=document.createElement('h2'),p=document.createElement('p');h.id='street-panel-title';h.textContent=title;p.textContent=detail;box.append(h,p);box.focus({preventScroll:true});}
  function button(label,cb,disabled=false){const b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=cb;box.append(b);return b;}
- function map(){
-  currentPanel='map';heading('上海全城线路','选定站点可沿街寻路，或搭乘公共接驳到站后步行。现场登记过的站点会显示勾号。');
+ function map(){openMap(show);}
+ function menu(){
+  currentPanel='menu';
+  heading('菜单','');
+  button('继续游戏',dismiss).className='primary';
+  if(data().flags.field)button('修行打算',plan);
+  button('操作',()=>{
+   currentPanel='controls';
+   heading('操作','WASD 或方向键移动 · 拖动转向 · E 交谈 · M 地图');
+   button('返回菜单',menu);
+  });
+ }
+ function plan(){
+  currentPanel='plan';
+  heading('修行打算','');
+  renderCultivationPlan(data(),{box,button,go:show,continueLabel:'继续行走',continueAction:dismiss});
+  button('关闭',dismiss);
+ }
+ function previewMap(navigate,back,initial){openMap(navigate,back,initial);}
+ function shiftEnd(hour){return '第 '+(Math.floor(hour/24)+1)+' 天 '+String(hour%24).padStart(2,'0')+':00';}
+ function postLine(text){const p=document.createElement('p');p.textContent=text;box.append(p);return p;}
+ function mapShift(navigate){
+  const d=data(),schedule=cityPracticeSchedule(d);
+  if(!schedule)return;
+  const {current,next,completed,endsAt}=schedule;
+  const site=SITES[current.site],heading=document.createElement('h3');
+  heading.textContent='城市换班 · '+current.title;box.append(heading);
+  postLine(site.label+' · '+site.person+'。'+current.detail);
+  const minutes=Math.ceil((endsAt-d.hours)*60);
+  const remaining=[Math.floor(minutes/60)?Math.floor(minutes/60)+' 小时':'',minutes%60?minutes%60+' 分钟':''].filter(Boolean).join(' ');
+  postLine('距换班约 '+remaining+'。'+shiftEnd(endsAt)+' 起，'+SITES[next.site].label+'接班办理「'+next.title+'」。');
+  if(completed)postLine('本班已完成。休息、打坐或办理其他作业时，游戏时间会向前走。');
+  else{
+   postLine('投入 '+current.cost+'，报酬为'+current.reward+'。'+(current.blocked?'办理条件：'+current.blocked+'。':'换班前到场登记即可。'));
+   button('步行去'+site.label,()=>navigate(current.site,{walk:true}));
+   button('接驳去'+site.label,()=>navigate(current.site));
+  }
+  postLine('本境已做过 '+practiceCount(d)+' / 3 种城市委托。做过两种，大境突破时可选精修。');
+ }
+ function openMap(navigate,back=null,initial=target){
+  returnFromMap=back;root.hidden=false;
+  if(!enabled)root.dataset.overlay='true';
+  currentPanel='map';heading('上海全城线路','');
+  const known=data().city?.known||{};
+  const search=document.createElement('input');search.type='search';search.placeholder='按站点或地名搜索';search.setAttribute('aria-label','搜索站点');
   const select=document.createElement('select');select.setAttribute('aria-label','目的地');
-  for(const s of Object.values(stops))select.add(new Option((data().city?.known?.[s.id]?'✓ ':'')+s.label,s.id));
-  select.value=target;box.append(select);
-  button('步行导航',()=>show(select.value,{walk:true}));button('乘车到站',()=>show(select.value));
+  box.append(search,select);
+  const walk=button('步行导航',()=>navigate(select.value,{walk:true}));
+  const ride=button('乘车到站',()=>navigate(select.value));ride.className='primary';
+  function filter(){
+   const query=search.value.trim().toLowerCase(),previous=select.value||initial;
+   const matches=sites.filter(site=>(site.label+' '+site.id).toLowerCase().includes(query));
+   select.replaceChildren(...matches.map(site=>new Option((known[site.id]?'✓ ':'')+site.label,site.id)));
+   if(matches.some(site=>site.id===previous))select.value=previous;
+   if(!matches.length)select.add(new Option('无匹配站点',''));
+   select.disabled=walk.disabled=ride.disabled=!matches.length;
+  }
+  search.addEventListener('input',filter);filter();
   const h=document.createElement('p');h.textContent=materials(data());box.append(h);
+  if(enabled&&data().flags.field)button('修行打算',plan);
+  mapShift(navigate);
   button('合上线路图',dismiss);
  }
- function materials(d){return CITY_RECIPES.filter(row=>row.stage===d.stage&&!d.items[row.id]).map(row=>NAMES[row.id]+'：'+SITES[row.from].label+' → '+SITES[row.at].label+'（'+row.fee+' 信用点）').join('；');}
+ function hasDewProofToUse(d){
+  return d.city?.proofs?.dew&&!d.city.made?.dew&&!d.items.dew&&!d.samples.includes('dew');
+ }
+ function dewRoute(d){
+  return d.contract?'水样已编号，可直接到西南岸冷库制备凝露（2 小时，免费）。'
+   :'水样已编号。炼气后期签订调查合同后，可直接到西南岸冷库制备凝露。';
+ }
+ function materials(d){
+  const hasProof=hasDewProofToUse(d);
+  const routes=neededCityRecipes(d).filter(row=>!(hasProof&&row.id==='dew'))
+   .map(row=>NAMES[row.id]+'：'+SITES[row.from].label+' → '+SITES[row.at].label+'（'+row.fee+' 信用点）');
+  return [hasProof?dewRoute(d):'',routes.join('；')].filter(Boolean).join(' ');
+ }
+ function pierContact(d){
+  const line=document.createElement('p');
+  box.append(line);
+  if(hasDewProofToUse(d)){
+   line.textContent=dewRoute(d);
+   if(d.contract&&d.stage===3)button('去西南岸冷库',()=>show('cold'));
+   return;
+  }
+  if(d.city?.proofs?.dew){line.textContent='水样编号已登记，你的凝露已取得。';return;}
+  if(!canVisitTide(d)){line.remove();return;}
+  const tide=pierTide(d.hours);
+  function act(type,success){
+   const ok=j().command(type);
+   renderContact(stops.westpier,ok?success:'这次办理未完成，请重新与值班员交谈。');
+  }
+  if(tide.low){
+   line.textContent='值班员指着水尺：“三格都露出来了。取一瓶，我给你编个号。以后签了调查合同，拿号去西南岸冷库就能制备凝露。”';
+   button('封存低潮水样',()=>act('pierSample','低潮水样已封存。值班员把水样编号交给了你。'));
+  }else{
+   const next=d.hours+tide.waitHours,minutes=Math.ceil(tide.waitHours*60),hours=Math.floor(minutes/60);
+   const wait=(hours?hours+' 小时':'')+(minutes%60?' '+minutes%60+' 分钟':'');
+   const when='第 '+(Math.floor(next/24)+1)+' 天 '+String(Math.round(next)%24).padStart(2,'0')+':00';
+   line.textContent='水尺只亮一格。值班员说：“等下面两格也露出来，就能封水样。下次低潮是'+when+'。”';
+   button('候潮至 '+when+' · 等约 '+wait.trim(),()=>act('waitForPierTide','已等到低潮。三格水尺灯亮起，可以封存水样了。'));
+  }
+ }
  function contact(){
   if(!enabled||!nearest||Math.hypot(position().x-nearest.x,position().z-nearest.z)>2.6)return;
   const s=nearest;if(!save(true)||!j().command('cityVisit',s.id,{x:s.x,z:s.z}))return;
+  renderContact(s);
+ }
+ function renderContact(s,feedback=''){
   currentPanel='contact';const d=data();
-  heading(s.label+' · '+s.person,s.line);
+  const incident=siteEncounter(d,s.id);
+  const greeting=s.id==='cargo'&&d.flags.fieldEvacuated
+   ?'赵芷朝侧门扬了扬下巴：“那天你抬闸放出来的两个人，今天都回来上工了。”':s.line;
+  heading(s.label+' · '+s.person,incident?encounterScene(incident).brief:greeting);
+  if(feedback)postLine(feedback).setAttribute('role','status');
+  if(s.id==='westpier')pierContact(d);
+  const schedule=cityPracticeSchedule(d);
+  if(schedule?.current.site===s.id){
+   const job=schedule.current;
+   if(schedule.completed)postLine('「'+job.title+'」本班已结清。下班见。');
+   else{
+    postLine(job.detail+' 工时及用料：'+job.cost+'。报酬：'+job.reward+'。');
+    if(job.blocked)postLine(job.blocked+'。');
+    button(job.action,()=>{
+     const ok=j().command('cityPractice',job.id);
+     renderContact(s,ok?'「'+job.title+'」已办结。用去'+job.cost+'，获得'+job.reward+'。':'委托未结算，请核对本班时段和办理条件。');
+    },!!job.blocked);
+   }
+  }
   if(d.branch==='east'&&d.stage===4&&!d.flags.weaknessRead){
    if(s.id==='nav'&&!d.flags.tideEcho)button('抄录守兽潮声',()=>{if(j().command('readEcho'))contact();});
    if(s.id==='nav'&&d.flags.tideEcho)button('前往东岸机电工场',()=>show('station'));
    if(s.id==='station'&&d.flags.tideEcho)button('对齐潮声与电网波形',()=>{if(j().command('decodeEcho'))contact();});
   }
   if(s.id==='station'&&d.flags.weaknessRead){const note=document.createElement('p');note.textContent='频谱已校准。守兽出招后腹甲松动，等它收势再打。相谱与淬脉砂已交付，回仓街静室修炼。';box.append(note);if(d.stage===4)button('回仓街监护静室',()=>show('lab'));}
-  for(const recipe of CITY_RECIPES.filter(v=>v.stage===d.stage&&(v.stage===3?d.contract:d.flags.goldenBrief))){
+  for(const recipe of CITY_RECIPES.filter(v=>cityRecipeAvailable(d,v))){
    if(s.id===recipe.from&&!d.city.proofs?.[recipe.id]&&!d.items[recipe.id])button('领取'+recipe.proof,()=>{if(j().command('cityProof',recipe.id))contact();});
    if(s.id===recipe.at&&!d.items[recipe.id]&&!d.city.made?.[recipe.id])button('制备'+NAMES[recipe.id]+' · '+recipe.fee+' 信用点',()=>{if(j().command('cityMake',recipe.id))contact();},!d.city.proofs?.[recipe.id]||d.credits<recipe.fee);
    if(s.id===recipe.from&&d.city.proofs?.[recipe.id]&&!d.items[recipe.id])button('去'+SITES[recipe.at].label,()=>show(recipe.at));
@@ -62,19 +205,57 @@ export function streetJourney({r,ui,height,move,position,stopWalking,getJourney}
  }
  function tick(dt){
   if(!enabled)return;
-  const p=position(),distance=s=>Math.hypot(p.x-s.x,p.z-s.z);
-  nearest=Object.values(stops).reduce((a,b)=>distance(a)<distance(b)?a:b);
-  const s=stops[target],d=distance(s),close=distance(nearest)<=2.6;
-  npc??=figure(r,'staff');npc(nearest.x,distance(nearest)<45?nearest.y:-900,nearest.z,nearest.yaw);
-  talk.disabled=!close;talk.textContent=close?'与'+nearest.person+'交谈 E':'走近现场互动 E';
-  const dx=s.x-p.x,dz=s.z-p.z,dir=(Math.abs(dz)>1?(dz>0?'北':'南'):'')+(Math.abs(dx)>1?(dx>0?'东':'西'):'');
-  const name=(distance(nearest)<65?nearest.label:'上海街道')+' · '+STAGES[data().stage],guide='导航：'+s.label+'　'+Math.round(d)+' 米 '+dir;
-  if(lastStatus!==name+guide){aside.querySelector('b').textContent=name;aside.querySelector('span').textContent=guide;lastStatus=name+guide;}
+  const p=position();
+  const distanceSquared=site=>(p.x-site.x)**2+(p.z-site.z)**2;
+  if(distanceSquared(stops.westpier)<65**2)gauge.show(stops.westpier,pierTide(data().hours).low);
+  else gauge.hide();
+  let nearestDistance=Infinity;
+  for(const site of sites){const squared=distanceSquared(site);if(squared<nearestDistance){nearest=site;nearestDistance=squared;}}
+  const s=stops[target],d=Math.sqrt(distanceSquared(s)),close=nearestDistance<=2.6**2;
+  const nextNpc=nearestDistance<45**2?nearest:null;
+  if(nextNpc!==visibleNpc){
+   if(nextNpc){npc??=figure(r,'staff');npc(nextNpc.x,nextNpc.y,nextNpc.z,nextNpc.yaw);}else npc?.(0,-900,0);
+   visibleNpc=nextNpc;
+  }
+  talk.hidden=!close;
+  if(close&&talkLabel.textContent!=='与'+nearest.person+'交谈')talkLabel.textContent='与'+nearest.person+'交谈';
+  const name=nearestDistance<65**2?nearest.label:'上海街道';
+  const player=data();
+  updateCorners(player,player,name,p.x,p.z,headingAngle(),walkingRoute?target:null);
+  const title=j().questTitle();if(questName.textContent!==title)questName.textContent=title;
+  if(d<=2.6)walkingRoute=false;
+  route.hidden=!walkingRoute;
+  if(walkingRoute){
+   const dx=s.x-p.x,dz=s.z-p.z;
+   const dir=(Math.abs(dz)>1?(dz>0?'北':'南'):'')+(Math.abs(dx)>1?(dx>0?'东':'西'):'');
+   const label=s.label+' · '+Math.round(d)+' 米'+(dir?' · '+dir:'');
+   if(route.textContent!==label)route.textContent=label;
+  }
   if(currentPanel==='contact'&&!close)dismiss();
   if(!currentPanel&&(saveTimer+=dt)>3){saveTimer=0;save();}
  }
- root.querySelector('[data-map]').onclick=map;talk.onclick=contact;
- function key(code,down,repeat){if(!enabled)return false;if(currentPanel){if(code==='Escape'&&down)dismiss();return down;}if(!['KeyM','KeyE'].includes(code))return false;if(down&&!repeat)(code==='KeyM'?map:contact)();return true;}
+ function characterPage(page){
+  currentPanel=page;const d=data();
+  heading({profile:'人物属性',skills:'技法与配招',bag:'随身物品'}[page],'');
+  const header=document.createElement('header'),close=button('关闭',dismiss);
+  header.className='sheet-heading';close.className='dialog-close';
+  header.append(box.querySelector('h2'),close);box.replaceChildren(header);
+  if(page==='profile')renderProfile(box,d);
+  if(page==='skills')renderTechniques(box,data,id=>j().command('equip',id));
+  if(page==='bag')renderInventory(box,d);
+ }
+ const pages={map,profile:()=>characterPage('profile'),skills:()=>characterPage('skills'),bag:()=>characterPage('bag'),pause:menu};
+ for(const el of root.querySelectorAll('[data-action]'))el.onclick=pages[el.dataset.action];
+ root.querySelector('.street-quest').onclick=plan;
+ talk.onclick=contact;route.onclick=()=>{walkingRoute=false;route.hidden=true;};
+ function key(code,down,repeat){
+  if(currentPanel){if(code==='Escape'&&down&&!repeat)dismiss();return true;}
+  if(!enabled)return false;
+  const action={KeyM:map,KeyE:contact,Escape:menu}[code];
+  if(!action)return false;
+  if(down&&!repeat)action();
+  return true;
+ }
  window.addEventListener('pagehide',saveOnHide);
  function saveOnHide(){save();}
  // Keep street fights in the native city wherever a flat, unobstructed 19 m square fits.
@@ -90,5 +271,5 @@ export function streetJourney({r,ui,height,move,position,stopWalking,getJourney}
   }
   yards.set(id,null);return null;
  }
- return {battleYard,show,hide,map,tick,key,save,active:()=>enabled,stops,root,inspect:()=>enabled?{target,nearest:nearest?.id,panel:currentPanel,distance:nearest?Math.hypot(position().x-nearest.x,position().z-nearest.z):null}:null,dispose(){hide();window.removeEventListener('pagehide',saveOnHide);root.remove();}};
+ return {stick,battleYard,show,hide,map,previewMap,materials,tick,key,save,active:()=>enabled,stops,root,inspect:()=>enabled?{target,nearest:nearest?.id,panel:currentPanel,distance:nearest?Math.hypot(position().x-nearest.x,position().z-nearest.z):null}:null,dispose(){hide();window.removeEventListener('pagehide',saveOnHide);root.remove();}};
 }

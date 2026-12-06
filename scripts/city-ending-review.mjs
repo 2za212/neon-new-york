@@ -2,7 +2,6 @@ import {resolve} from 'node:path';
 export default async function(play){
  const page=play.page,read='shanghai.player';
  await play.waitFor(s=>s.cultivation.active&&s.ready,{read,timeoutMs:120000});
- if((await play.state(read)).cultivation.film)await page.getByRole('button',{name:'跳过片头，进入第二天'}).click();
  await page.getByRole('button',{name:'暂停',exact:true}).click();
  const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'导入修行存档'}).click();
  await (await chooser).setFiles(resolve('artifacts/全城修行验收/金丹整线完成.json'));

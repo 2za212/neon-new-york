@@ -88,8 +88,8 @@ export function createMotor(world, spawn, walkingSpeed = 3.4) {
       const moveSpeed = (input.sprint ? 6.6 : walkingSpeed) * (input.speedScale ?? 1);
       const tx = (Math.cos(yaw) * strafe - Math.sin(yaw) * forward) * moveSpeed;
       const tz = (-Math.sin(yaw) * strafe - Math.cos(yaw) * forward) * moveSpeed;
-      const response = grounded ? (strafe || forward ? 16 : 25) : 5;
-      const blend = 1 - Math.exp(-dt * response);
+      const response = grounded ? 16 : 5;
+      const blend = grounded && !strafe && !forward ? 1 : 1 - Math.exp(-dt * response);
       velocity.x = T.MathUtils.lerp(velocity.x, tx, blend);
       velocity.z = T.MathUtils.lerp(velocity.z, tz, blend);
       if (input.jump && grounded) { velocity.y = 6.25; grounded = false; }

@@ -4,7 +4,56 @@ import {fresh,stats} from '../cultivation-state.js';
 import {createBattle,ENEMIES} from '../cultivation-battle.js';
 const hero=(stage=3)=>{const s=fresh();s.stage=stage;s.learned=['sword','edge','bolt','storm'];s.items={health:3,mana:3};Object.assign(s,{hp:stats(s).hp,mp:stats(s).mp});return s;};
 const advance=(b,seconds,dt=.01)=>{for(let t=0;t<seconds-.00001;t+=dt)b.update(dt);};
+const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 describe('actual combat rules',()=>{
+ it('wins the first dock visit with ordinary beginner swings after exactly its two visible guards fall',()=>{
+  for(const dt of [1/24,1/30,1/60,1/120]){
+   const b=createBattle(hero(1),'field'),guards=b.enemies;
+   expect(guards.map(e=>e.kind)).toEqual(['rat','rat']);
+   let singleGuard=false,minPlayer=Infinity,minGuards=Infinity;
+   for(let t=0;t<15&&!b.outcome;t+=dt){
+    const live=guards.filter(e=>e.hp>0).sort((a,c)=>gap(a,b.p)-gap(c,b.p));
+    const target=live[0];if(live.length===1)singleGuard=true;
+    const walk=gap(b.p,target)>1.65;
+    b.update(dt,{x:walk?target.x-b.p.x:0,z:walk?target.z-b.p.z:0,attack:!walk});
+    for(const e of guards)if(e.hp>0)minPlayer=Math.min(minPlayer,gap(b.p,e));
+    if(guards.every(e=>e.hp>0))minGuards=Math.min(minGuards,gap(...guards));
+   }
+   expect(singleGuard).toBe(true);expect(b.outcome).toBe('won');
+   expect(b.enemies).toBe(guards);expect(b.wave).toBe(1);expect(b.ally).toBeNull();
+   expect(b.p.hp).toBeGreaterThan(0);expect(b.hits.has('sword')).toBe(true);
+   expect(minPlayer).toBeGreaterThanOrEqual(1.4899);expect(minGuards).toBeGreaterThanOrEqual(2.1799);
+  }
+  expect(createBattle(hero(3),'boss',{coop:true}).ally).toBeTruthy();
+  const final=createBattle(hero(4),'final');for(const e of final.enemies)e.hp=0;
+  final.update(.01);expect(final.outcome).toBeNull();expect(final.enemies.map(e=>e.kind)).toEqual(['armor','machine']);
+ });
+ it('stops head-on lunges and dodges at contact and keeps a lateral dodge available',()=>{
+  for(const dt of [1/24,1/60,1/120]){
+   const b=createBattle(hero(4),'island-a'),e=b.enemies[0];b.enemies[1].hp=0;
+   Object.assign(b.p,{x:0,z:1.6});Object.assign(e,{x:0,z:0,yaw:0,phase:'strike',time:0});
+   expect(b.command('dodge',{x:0,z:-1})).toBe(true);
+   for(let t=0;t<.45;t+=dt){b.update(dt);expect(b.p.z-e.z).toBeGreaterThanOrEqual(1.4899);}
+   expect(e.hit).toBe(true);
+   b.cd.dodge=0;b.p.stun=0;const x=b.p.x;
+   expect(b.command('dodge',{x:1,z:0})).toBe(true);
+   advance(b,.38,dt);expect(b.p.x-x).toBeCloseTo(2.2,6);
+  }
+ });
+ it('keeps both charging bodies and the player separate at a wall corner, with a guard still reachable by sword',()=>{
+  const b=createBattle(hero(4),'field'),[first,second]=b.enemies;
+  Object.assign(b.p,{x:8.9,z:8.9});
+  Object.assign(first,{x:8.9,z:6.4,yaw:0,phase:'strike',time:0});
+  Object.assign(second,{x:6.4,z:8.9,yaw:Math.PI/2,phase:'strike',time:0});
+  for(let i=0;i<40;i++){
+   b.update(.02,{x:1,z:1});
+   for(const e of b.enemies)expect(gap(b.p,e)).toBeGreaterThanOrEqual(1.4899);
+   expect(gap(first,second)).toBeGreaterThanOrEqual(2.1799);
+   expect(b.p.x).toBeLessThanOrEqual(9);expect(b.p.z).toBeLessThanOrEqual(9);
+  }
+  expect(b.command('basic')).toBe(true);advance(b,.18);
+  expect(b.hits.has('sword')).toBe(true);
+ });
  it('locks the direction before a strike and leaves recovery after it',()=>{
   const b=createBattle(hero(),'facility-b'),e=b.enemies[0];b.p.x=e.x;b.p.z=e.z+1;advance(b,.7);expect(['gather','plant']).toContain(e.phase);const yaw=e.yaw;b.p.x=7;advance(b,.2);expect(e.yaw).toBeCloseTo(yaw);advance(b,.5);expect(e.phase).toBe('recover');
  });

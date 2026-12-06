@@ -4,7 +4,6 @@ export default async function(play){
  const button=name=>page.getByRole('button',{name,exact:true}).click();
  const next=()=>play.advance(.12);
  await play.waitFor(s=>s.cultivation.active&&s.ready,{read,timeoutMs:120000});
- if((await state()).cultivation.film)await button('跳过片头，进入第二天');
  await button('走上街道');await next();const visited=[];
  for(const s of CITY_SITES){
   await button('全城线路 M');await page.getByRole('combobox',{name:'目的地'}).selectOption(s.id);

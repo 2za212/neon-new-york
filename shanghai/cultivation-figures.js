@@ -1,10 +1,11 @@
 import {opponentFigure} from './opponent-pose.js';
 import {enemyRegalia} from './enemy-regalia.js';
+import {ratFigure} from './rat-figure.js';
 export function enemyFigure(r,kind,theme,rank='earth'){
  const regalia=rank==='earth'?null:enemyRegalia(r,rank,kind);
  if(rank==='crown')return regalia;
  let origin=[0,0,0];const scale=kind==='boss'?1.65:kind==='armor'?1.15:1;
- const draw=opponentFigure({model:(shape,color,lit)=>r.model(shape,kind==='armor'&&color==='#648b87'?'#8c8b85':color,lit),pose:(id,pos,q,size)=>r.pose(id,pos.map((v,i)=>origin[i]+(v-origin[i])*scale),q,size.map(v=>v*scale))},kind!=='student');
+ const draw=kind==='rat'?ratFigure(r):opponentFigure({model:(shape,color,lit)=>r.model(shape,kind==='armor'&&color==='#648b87'?'#8c8b85':color,lit),pose:(id,pos,q,size)=>r.pose(id,pos.map((v,i)=>origin[i]+(v-origin[i])*scale),q,size.map(v=>v*scale))},kind!=='student',true);
  const parts=[];const add=(x,y,z,w,h,d,c,lit=false)=>parts.push({x,y,z,w,h,d,id:r.model('cube',c,lit)});
  if(kind==='machine'){
   for(const x of [-.38,.38]){add(x,.25,0,.3,.5,.6,'#344c5e');for(const z of [-.2,.2])add(x,.16,z,.34,.1,.16,'#677d87');}
@@ -25,7 +26,14 @@ export function enemyFigure(r,kind,theme,rank='earth'){
  }
  return (x,y,z,yaw=0,action)=>{
   regalia?.(x,y,z,yaw,action);origin=[x,y,z];if(!['machine','spore'].includes(kind))draw(x,y,z,yaw,action);
-  const c=Math.cos(yaw),s=Math.sin(yaw),pulse=action?.phase==='gather'?1+Math.sin((action.time||0)*6)*.045:1;
-  for(const p of parts)r.pose(p.id,[x+(c*p.x+s*p.z)*scale,y+p.y*scale*pulse,z+(-s*p.x+c*p.z)*scale],[0,Math.sin(yaw/2),0,Math.cos(yaw/2)],[p.w*scale,p.h*scale*pulse,p.d*scale]);
+  const c=Math.cos(yaw),s=Math.sin(yaw),phase=action?.phase;
+  const charge=phase==='plant'?1:phase==='gather'?Math.min(1,action.time/(action.duration||1)):0;
+  const kick=phase==='strike'?Math.max(0,1-action.time/.22):0;
+  for(const p of parts){
+   const cannon=kind==='machine'&&p.x>.5,bulb=kind==='spore'&&p.y>.3;
+   const stretch=bulb?1+.18*charge-.12*kick:1;
+   const localZ=p.z+(cannon?-.25*charge+.38*kick:0);
+   r.pose(p.id,[x+(c*p.x+s*localZ)*scale,y+p.y*scale*stretch,z+(-s*p.x+c*localZ)*scale],[0,Math.sin(yaw/2),0,Math.cos(yaw/2)],[p.w*scale*stretch,p.h*scale*stretch,p.d*scale]);
+  }
  };
 }

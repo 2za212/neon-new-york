@@ -6,7 +6,7 @@ export default async function(play){
  await page.addInitScript(()=>{const url=new URL(location.href);url.searchParams.set('play',sessionStorage.getItem('fx-review')||'grid');history.replaceState(null,'',url);});
  for(const entry of ['grid','rail','crown']){
   await page.evaluate(value=>sessionStorage.setItem('fx-review',value),entry);await play.reload();
-  const start=page.getByRole('button',{name:'确认进入副本',exact:true});await start.waitFor({timeout:160000});
+  const start=page.locator('[data-encounter-action="commit"]');await start.waitFor({timeout:160000});
   const finish=await recordPlay(page,'术法-'+entry,{fps:24});
   let strikeAt=null,charged=false,ended=false;
   try{

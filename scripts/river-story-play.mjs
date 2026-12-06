@@ -23,7 +23,6 @@ export default async function(play) {
     await click('上海篇 · 觉醒前夜');
   }
   async function school(outcome){
-    await click('跳过片头');
     await walk();await enter();await wait(s=>s.phase==='breath');
     await page.keyboard.down('Space');await wait(s=>s.charge>=1.05);await page.keyboard.up('Space');
     await click('附锋试纸 · 长按 J');await wait(s=>s.cut);await enter();
@@ -73,7 +72,7 @@ export default async function(play) {
   const completed=await state();
   await play.step('现有战斗模块 · 通过同一入口进出',async()=>{
     await page.evaluate(()=>sessionStorage.setItem('story-review-real','1'));
-    await boot();await click('跳过片头');await walk();await enter();
+    await boot();await walk();await enter();
     await page.keyboard.down('Space');await wait(s=>s.charge>=1.05);await page.keyboard.up('Space');
     await click('附锋试纸 · 长按 J');await wait(s=>s.cut);await enter();
     await wait(s=>s.phase==='duel');await click('返回场边');await wait(s=>s.phase==='practice'&&!s.duel);

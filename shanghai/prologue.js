@@ -1,8 +1,8 @@
+import {SCREEN_ASPECT} from './landscape.js';
 import './prologue.css';
 import {encounterPort} from './chapter-encounters.js';
 import {ferryErrand} from './river-errand.js';
 import {chapterProps,fightNotes,schoolNote,dockNote} from './chapter-feedback.js';
-import movie from './prologue-opening.mp4?url';
 import {createExchange} from './exchange.js';
 import {opponentFigure} from './opponent-pose.js';
 import {hallX,figure} from './prologue-set.js';
@@ -18,7 +18,7 @@ function read(){try{return {...fresh(),...JSON.parse(localStorage.getItem(saveKe
 const market={start:[121,-187],target:[114,-189.8]},dock={start:[128,160],target:[128,165.5]};
 const names={arrival:'上海 · 市立七街中学',breath:'体育馆 · 觉醒检测',practice:'体育馆 · 准备区',duel:'体育馆 · 剑道',ledger:'诸天万界系统 · 上海',market:'七街 · 旧交易所夜市',dock:'滨江 · 渡口',beast:'渡口 · 浮桥泊位'};
 export function chapter({r,sim,ui,travel,street,height,cameraQ,free,startEncounter}){
- let data=read(),phase='',actor,local,az=0,face=Math.PI,charge=0,holding=false,score=[0,0],enemy={x:0,z:0},exchange,pointDelay=0,dodgeX=0,dodgeZ=0,impactTime=0,impactX=0,impactY=0,impactZ=0,pending=null,impacts=0,avoided=0,counters=0,cool=0,evade=0,swing=0,charged=0,heldAttack=false,hitCount=0,hp=3,choice=null,last='',renderKey='',film=null,review=false,clock=0,actors=null,firstLoad=false;
+ let data=read(),phase='',actor,local,az=0,face=Math.PI,charge=0,holding=false,score=[0,0],enemy={x:0,z:0},exchange,pointDelay=0,dodgeX=0,dodgeZ=0,impactTime=0,impactX=0,impactY=0,impactZ=0,pending=null,impacts=0,avoided=0,counters=0,cool=0,evade=0,swing=0,charged=0,heldAttack=false,hitCount=0,hp=3,choice=null,last='',renderKey='',clock=0,actors=null;
  let passengerDeparture=-100,props,backdrop='',age=0,cutAge=5,tapAge=10,edgeGlow=0,notes=fightNotes(),lesson=null,firstHand=false;
  let bufferedSword=null,bodyYaw=null,frameTarget=null,frameDistance=0,contactCue=null,landedChains=0,chainArmed=false;
  let finishBuiltin,pendingPreview, ledgerReturn=null, returnPlace=null, visitAgainst=null;
@@ -28,15 +28,15 @@ export function chapter({r,sim,ui,travel,street,height,cameraQ,free,startEncount
  }),settleEncounter);
  let roomMotor=null,entryPosition=null;
  const dockFloor=height(128,165.5)??0;
- const keys=new Set(),root=document.createElement('section');root.id='sh-prologue';root.hidden=true;root.innerHTML='<div class="readout"><small>上海篇</small><b></b><div class="objective"></div></div><button class="nav">离开序章</button><div class="card"><small></small><p aria-live="polite"></p><div class="meter" hidden><i></i></div><div class="buttons"></div></div><div class="pad"></div><div class="film" hidden><video playsinline controls preload="none"></video><div class="filmtools"><span></span><button>跳过片头</button></div></div>';(document.getElementById('game-ui')||document.body).append(root);
+ const keys=new Set(),root=document.createElement('section');root.id='sh-prologue';root.hidden=true;root.innerHTML='<div class="readout"><small>上海篇</small><b></b><div class="objective"></div></div><button class="nav">离开序章</button><div class="card"><small></small><p aria-live="polite"></p><div class="meter" hidden><i></i></div><div class="buttons"></div></div><div class="pad"></div>';(document.getElementById('game-ui')||document.body).append(root);
  const hitLabel=document.createElement('span');hitLabel.className='combat-contact';hitLabel.hidden=true;root.append(hitLabel);
  function feedbackAt(text,x,y,z,tone){contactCue={text,x,y,z,tone,time:.46};}
- const get=s=>root.querySelector(s),video=get('video'),pad=get('.pad');
+ const get=s=>root.querySelector(s),pad=get('.pad');
  for(const [ch,k] of [['↑','KeyW'],['←','KeyA'],['↓','KeyS'],['→','KeyD']]){const b=document.createElement('button');b.textContent=ch;pad.append(b);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);key(k,true)};b.onpointerup=b.onpointercancel=()=>key(k,false);}
- get('.nav').onclick=()=>{if(fight())finishBuiltin?.({outcome:'withdrawn'});else leave();};get('.filmtools button').onclick=finishFilm;
+ get('.nav').onclick=()=>{if(fight())finishBuiltin?.({outcome:'withdrawn'});else leave();};
  function save(){try{localStorage.setItem(saveKey,JSON.stringify(data));}catch{last='浏览器存储不可用，本次进度仅在当前页面保留。';}}
  function stopInput(){bufferedSword=null;chainArmed=false;keys.clear();holding=false;heldAttack=false;charged=0;}
- function stage(s){bodyYaw=null;frameTarget=null;contactCue=null;hitLabel.hidden=true;if(fight()&&!['duel','beast'].includes(s)){r.closeInstance();roomMotor=null;if(entryPosition)(local?actor:street).position.copy(entryPosition);entryPosition=null;}age=0;lesson=null;edgeGlow=0;swing=0;phase=s;root.dataset.stage=s;last='';renderKey='';stopInput();get('.film').hidden=s!=='film';get('.nav').hidden=s==='film';get('.nav').textContent=['duel','beast'].includes(s)?'返回场边':'离开序章';get('.readout b').textContent=names[s]||'黄浦江 · 觉醒前夜';}
+ function stage(s){bodyYaw=null;frameTarget=null;contactCue=null;hitLabel.hidden=true;if(fight()&&!['duel','beast'].includes(s)){r.closeInstance();roomMotor=null;if(entryPosition)(local?actor:street).position.copy(entryPosition);entryPosition=null;}age=0;lesson=null;edgeGlow=0;swing=0;phase=s;root.dataset.stage=s;last='';renderKey='';stopInput();get('.nav').textContent=['duel','beast'].includes(s)?'返回场边':'离开序章';get('.readout b').textContent=names[s]||'黄浦江 · 觉醒前夜';}
  function selectMotor(s,x,z,angle=0){
   local=s==='hall';az=angle;face=angle+Math.PI;
   if(local){actor??=createMotor({ground:()=>0,bounds:{minX:-4.9,maxX:4.9,minZ:-8.8,maxZ:7.4},colliders:[]},new Vec(0,0,4),2.8);travel('home',new Vec(-3.1,3.06,-2.23));actor.reset();actor.position.set(x,0,z);}
@@ -47,12 +47,9 @@ export function chapter({r,sim,ui,travel,street,height,cameraQ,free,startEncount
   if(actors)return;props=chapterProps(r);actors={lin:opponentFigure(r,false),teacher:figure(r,'teacher'),staff:figure(r,'staff'),passenger:figure(r,'passenger'),animal:opponentFigure(r,true),flecks:Array.from({length:6},()=>r.model('cube','#eed5a7',true)),blade:r.model('cube','#c3eeeb',true)};
  }
  function hideFigures(){props?.hide();if(actors){for(const id of actors.flecks)r.pose(id,[0,-900,0],[0,0,0,1],[.01,.01,.01]);for(const k of ['lin','teacher','staff','passenger','animal'])actors[k](0,-900,0);r.pose(actors.blade,[0,-900,0],[0,0,0,1],[.01,.01,.01]);}}
- function open(){if(phase)return;prepare();root.hidden=false;ui.hidden=true;data=read();if(!data.received)showFilm(false);else if(!data.awake)school('arrival');else if(!data.duel)school('practice');else if(data.dock==='secured'||data.dock==='checking')dockAftermath();else if(data.resume==='dismissal')school('dismissal');else if(data.resume==='market')go('market');else if(data.dock==='done')showFerry();else go('dock');}
- function leave(){if(!phase)return;if(fight()){r.closeInstance();roomMotor=null;}port.cancel();video.pause();hideFigures();phase='';root.hidden=true;ui.hidden=false;stopInput();free();}
- function showFilm(replay){review=replay;stage('film');film=null;get('.filmtools span').textContent='觉醒前夜 · 黄浦江';get('.filmtools button').textContent=replay?'返回界印':'跳过片头';if(!video.src)video.src=movie;video.currentTime=0;video.play().catch(()=>{if(phase==='film')get('.filmtools span').textContent='点击播放 · 觉醒前夜';});}
- video.addEventListener('ended',finishFilm);video.addEventListener('error',()=>{get('.filmtools span').textContent='片源加载失败，可跳过片头进入序章';});
- function finishFilm(){if(phase!=='film')return;video.pause();film=video.ended?'ended':'skipped';if(review){ledger();return;}data.received=true;save();school('arrival');}
- function ledger(){if(phase==='ledger')return;if(phase!=='ledger'&&phase!=='film')ledgerReturn=phase;backdrop=local?'hall':['market','dock','safe','retry'].includes(phase)?phase:data.dock==='done'?'safe':'hall';hideFigures();if(!actor&&!local&&data.dock!=='done')selectMotor('hall',0,1.4);else if(!actor&&!local)selectMotor('street',128,165.5,Math.PI);stage('ledger');update();}
+ function open(){if(phase)return;prepare();root.hidden=false;ui.hidden=true;data=read();if(!data.received){data.received=true;save();}if(!data.awake)school('arrival');else if(!data.duel)school('practice');else if(data.dock==='secured'||data.dock==='checking')dockAftermath();else if(data.resume==='dismissal')school('dismissal');else if(data.resume==='market')go('market');else if(data.dock==='done')showFerry();else go('dock');}
+ function leave(){if(!phase)return;if(fight()){r.closeInstance();roomMotor=null;}port.cancel();hideFigures();phase='';root.hidden=true;ui.hidden=false;stopInput();free();}
+ function ledger(){if(phase==='ledger')return;ledgerReturn=phase;backdrop=local?'hall':['market','dock','safe','retry'].includes(phase)?phase:data.dock==='done'?'safe':'hall';hideFigures();if(!actor&&!local&&data.dock!=='done')selectMotor('hall',0,1.4);else if(!actor&&!local)selectMotor('street',128,165.5,Math.PI);stage('ledger');update();}
  function transition(){
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
    root.animate([{backgroundColor:'rgba(10,24,30,.68)'},{backgroundColor:'transparent'}],{duration:420,easing:'ease-out'});
@@ -208,7 +205,6 @@ export function chapter({r,sim,ui,travel,street,height,cameraQ,free,startEncount
  case 'retry':requestEncounter('ferry');break;}
  update();}
  function key(code,down,repeat=false){if(!phase)return false;if(phase==='handoff'&&startEncounter)return true;if(down)keys.add(code);else keys.delete(code);if(repeat)return true;
-  if(phase==='film')return true;
   if(code==='Escape'&&down&&phase==='ledger'){closeLedger();return true;}if(code==='KeyE'&&down)primary();if(code==='KeyI'&&down&&['result','safe','market','dock'].includes(phase))ledger();
   if(phase==='breath'&&code==='Space'){if(down)beginBreath();else release();}
   if((fight()||phase==='practice')&&code==='KeyJ'){if(down){heldAttack=true;charged=0;}else if(heldAttack){heldAttack=false;bladeInput(charged>=.22);}}
@@ -227,7 +223,7 @@ export function chapter({r,sim,ui,travel,street,height,cameraQ,free,startEncount
   case 'ledger':return data.resume==='dismissal'?'学校 · 首次修行记录':data.dock==='done'?'上海 · 修行手记':'当前主线 · 到渡口查看停航原因';case 'dock':return '沿步道找到浮桥值班员';case 'beast':return '让开扑击，抓它回身的一瞬';
   case 'brief':return '泊位值班处 · 确认停航原因';case 'handoff':return visitAgainst==='school'?'体育馆 · 对练':'渡口 · 泊位疏散';case 'safe':return '泊位恢复通航 · 上海序章完成';case 'market':return ferryErrand(data)==='deliver'?'阿琴的旧船票 · 到候车亭捎信':data.market==='done'?'旧市候车亭 · 搭接驳去渡口':'沿途见闻 · 到候车亭留下界印';case 'retry':return '在安全线重整，再进泊位';default:return '';
  }}
- function update(){if(!phase||phase==='film')return;const near=['arrival','market','dock'].includes(phase)?distance():0;let title='',body='',acts=[],tag=names[phase]||({dismissal:'17:20 · 七街中学',rescue:'滨江 · 浮桥口',inspection:'滨江 · 值班处',brief:'滨江 · 泊位值班处',result:'上海 · 市立七街中学',safe:'滨江 · 渡口'}[phase])||'上海篇';
+ function update(){if(!phase)return;const near=['arrival','market','dock'].includes(phase)?distance():0;let title='',body='',acts=[],tag=names[phase]||({dismissal:'17:20 · 七街中学',rescue:'滨江 · 浮桥口',inspection:'滨江 · 值班处',brief:'滨江 · 泊位值班处',result:'上海 · 市立七街中学',safe:'滨江 · 渡口'}[phase])||'上海篇';
   const task=ferryErrand(data);
   switch(phase){
   case 'arrival': title='次日 08:10 · 周老师';body='昨夜从江边带回的界印还在掌心。体育馆里，前一个同学刚测完。周老师翻到你的名字：“到白线上来。今天测你能不能自己引气。”';tag+='　'+near.toFixed(0)+' 米';acts=[[near<=1.65?'报到  E':'W 向前 · 前往觉醒线',primary]];break;
@@ -247,13 +243,13 @@ export function chapter({r,sim,ui,travel,street,height,cameraQ,free,startEncount
   case 'ledger':
    title='界印 · 上海手记';
    if(data.resume==='dismissal'){
-    body='周老师已经登记了你的觉醒。首页是今天的对练，再往前翻，竟还有一段两剑相交的旧记录。';
-    acts=[['等到放学  E',primary],['找林澈复练',()=>requestEncounter('school')],['重看前夜',()=>showFilm(true)]];break;
+    body='周老师已经登记了你的觉醒。首页是今天的对练。';
+    acts=[['等到放学  E',primary],['找林澈复练',()=>requestEncounter('school')]];break;
    }
    body=(data.duel?'校内对练 · '+data.duel+'。':'')+(data.schoolLog&&'charged' in data.schoolLog?schoolNote(data.schoolLog):'')+(data.dock==='done'?(data.dockLog?dockNote(data.dockLog,data.firstEdge):'渡口已复航。'):'放学时林澈收到父亲的语音。去浮桥值班处找他。')+
     (task==='deliver'?' 阿琴还在旧市等回音。':task==='delivered'?' 阿琴已收到船讯。':'')+
     (data.market==='done'?'　入藏 · 界隙晶片 ×1':'');
-   acts=[['收起手记',closeLedger],[data.market==='done'?'旧市留痕 · 已领取':'旧市留痕 · 去夜市',()=>go('market')],[data.dock==='done'?'渡口 · 已复航':'渡口停航 · 去现场',()=>data.dock==='done'?showFerry():go('dock')],['找林澈复练',()=>requestEncounter('school')],['重看前夜',()=>showFilm(true)]];
+   acts=[['收起手记',closeLedger],[data.market==='done'?'旧市留痕 · 已领取':'旧市留痕 · 去夜市',()=>go('market')],[data.dock==='done'?'渡口 · 已复航':'渡口停航 · 去现场',()=>data.dock==='done'?showFerry():go('dock')],['找林澈复练',()=>requestEncounter('school')]];
    if(data.dock==='done')acts.push(['重访渡口遭遇',()=>requestEncounter('ferry')]);
    break;
   case 'market':
@@ -293,7 +289,7 @@ export function chapter({r,sim,ui,travel,street,height,cameraQ,free,startEncount
   const signature=JSON.stringify([phase,title,last||body,acts.map(a=>a[0]),tag]);if(signature!==renderKey){renderKey=signature;get('.objective').textContent=objective();get('.readout b').textContent=tag;get('.card small').textContent=title;get('.card p').textContent=last||body;buttons(acts);}
   const meter=get('.meter');meter.hidden=phase!=='breath';if(!meter.hidden)get('.meter i').style.transform='scaleX('+Math.min(1,charge/3)+')';
  }
- function tick(dt){if(!phase)return false;if(phase==='handoff'&&startEncounter)return true;if(phase==='film'){if(!firstLoad){firstLoad=true;r.actor([0,-900,0],0,false);}return true;}
+ function tick(dt){if(!phase)return false;if(phase==='handoff'&&startEncounter)return true;
   clock+=dt;age+=dt;tapAge+=dt;cutAge+=dt;edgeGlow=Math.max(0,edgeGlow-dt);
   if(phase==='inspection'&&age>=4.5){data.dock='done';showFerry();}
   if(lesson){lesson.time-=dt;if(lesson.time<=0){tapAge=0;
@@ -352,7 +348,7 @@ export function chapter({r,sim,ui,travel,street,height,cameraQ,free,startEncount
   const target=new Vec(p.x+ox,p.y+1.0,p.z);if(fight()){target.x+=clamp((enemy.x-p.x)*.43,-1.6,1.6);target.z+=clamp((enemy.z-p.z)*.43,-1.6,1.6);}let offset=local?4.35:phase==='beast'?4.9:3.65;
   if(fight()){
    const span=Math.hypot(enemy.x-p.x,enemy.z-p.z);
-   const wanted=clamp((local?3.75:4.10)+span*.29,4.12,7.1)*Math.max(1,1.1/(innerWidth/innerHeight));
+   const wanted=clamp((local?3.75:4.10)+span*.29,4.12,7.1)*Math.max(1,1.1/(SCREEN_ASPECT));
    if(!frameTarget){frameTarget=target.clone();frameDistance=wanted;}
    frameTarget.addScaledVector(target.clone().sub(frameTarget),1-Math.exp(-dt*8));
    frameDistance+=(wanted-frameDistance)*(1-Math.exp(-dt*3.4));target.copy(frameTarget);offset=frameDistance;
@@ -371,12 +367,12 @@ export function chapter({r,sim,ui,travel,street,height,cameraQ,free,startEncount
    const cue=contactCue;cue.time-=dt;
    const forward=target.clone().sub(eye).normalize(),cy=Math.cos(camAz),sy=Math.sin(camAz);
    const x=ox+cue.x-eye.x,y=cue.y-eye.y,z=cue.z-eye.z,depth=x*forward.x+y*forward.y+z*forward.z;
-   const focal=innerHeight*.5/Math.tan(Math.PI/6);
+   const focal=root.clientHeight*.5/Math.tan(Math.PI/6);
    hitLabel.hidden=depth<=.1||cue.time<=0;hitLabel.dataset.tone=cue.tone;hitLabel.textContent=cue.text;
-   if(!hitLabel.hidden){hitLabel.style.left=(innerWidth*.5+(cy*x-sy*z)*focal/depth)+'px';hitLabel.style.top=(innerHeight*.5-(Math.hypot(forward.x,forward.z)*y+forward.y*(sy*x+cy*z))*focal/depth-12*(1-cue.time/.46))+'px';}
+   if(!hitLabel.hidden){hitLabel.style.left=(root.clientWidth*.5+(cy*x-sy*z)*focal/depth)+'px';hitLabel.style.top=(root.clientHeight*.5-(Math.hypot(forward.x,forward.z)*y+forward.y*(sy*x+cy*z))*focal/depth-12*(1-cue.time/.46))+'px';}
    if(cue.time<=0)contactCue=null;
   }else hitLabel.hidden=true;
-  const d=eye.clone().sub(target);r.camera(eye.toArray(),cameraQ(Math.atan2(d.x,d.z),Math.atan2(d.y,Math.hypot(d.x,d.z))),innerWidth/innerHeight);update();return true;
+  const d=eye.clone().sub(target);r.camera(eye.toArray(),cameraQ(Math.atan2(d.x,d.z),Math.atan2(d.y,Math.hypot(d.x,d.z))),SCREEN_ASPECT);update();return true;
  }
- return {open,active:()=>!!phase,key,tick,blur:stopInput,inspect:()=>({phase,instance:fight()?phase:null,landedChains,evadeRemaining:evade,film,at:phase&&phase!=='film'?pos().toArray():null,range:fight()?Math.hypot(pos().x-enemy.x,pos().z-enemy.z):null,ai:enemy.phase,tell:enemy.duration?enemy.time/enemy.duration:0,impacts,avoided,counters,notes:{...notes},score:[...score],hp,hitCount,charge,goal:['arrival','market','dock'].includes(phase)?distance():null,...data,errand:ferryErrand(data),shards:Number(data.market==='done')}),dispose(){port.cancel();video.pause();video.removeAttribute('src');video.load();root.remove();}};
+ return {open,active:()=>!!phase,key,tick,blur:stopInput,inspect:()=>({phase,instance:fight()?phase:null,landedChains,evadeRemaining:evade,at:phase?pos().toArray():null,range:fight()?Math.hypot(pos().x-enemy.x,pos().z-enemy.z):null,ai:enemy.phase,tell:enemy.duration?enemy.time/enemy.duration:0,impacts,avoided,counters,notes:{...notes},score:[...score],hp,hitCount,charge,goal:['arrival','market','dock'].includes(phase)?distance():null,...data,errand:ferryErrand(data),shards:Number(data.market==='done')}),dispose(){port.cancel();root.remove();}};
 }

@@ -1,7 +1,7 @@
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
-// Use the checked-in opening and city assets for a reproducible standalone build.
+// Use the checked-in city assets for a reproducible standalone build.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const cli = fileURLToPath(new URL('../node_modules/@forgeax/engine/dist/bin/forgeax.mjs', import.meta.url));
 const result = spawnSync(process.execPath, [cli, 'project', 'build', '--json'], {

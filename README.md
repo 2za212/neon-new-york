@@ -13,7 +13,7 @@ cd project2
 git lfs pull
 ```
 
-以后在这个目录运行 `git pull --ff-only` 即可更新。场景模型和开场影片使用 Git LFS；看到模型文件只有几行文本时，在项目目录重新运行 `git lfs pull`。
+以后在这个目录运行 `git pull --ff-only` 即可更新。场景模型使用 Git LFS。看到模型文件只有几行文本时，在项目目录重新运行 `git lfs pull`。
 
 ## 构建和试玩
 

@@ -1,0 +1,42 @@
+#app { touch-action: none; }
+:is(#cultivation,#city-journey) {
+  --edge: clamp(12px, 2.6cqmin, 26px);
+  --left: max(var(--edge), env(safe-area-inset-left));
+  --right: max(var(--edge), env(safe-area-inset-right));
+  --top: max(var(--edge), env(safe-area-inset-top));
+  --bottom: max(var(--edge), env(safe-area-inset-bottom));
+  --stick-size: clamp(94px, 17cqmin, 132px);
+}
+.game-stick {
+  width: var(--stick-size);
+  height: var(--stick-size);
+  position: absolute;
+  left: calc(var(--left) + 8px);
+  bottom: calc(var(--bottom) + 7px);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #e1ecdd91;
+  background: radial-gradient(circle, transparent 49%, #d4e4d11f 50% 51%, transparent 52%), #10252e70;
+  box-shadow: inset 0 0 0 5px #14293055, inset 0 0 0 6px #e4eed43d, 0 2px 9px #111c2540;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.game-stick::before {
+  content: '';
+  width: 86%; height: 86%;
+  position: absolute;
+  border-radius: 50%;
+  background: conic-gradient(from -3deg, #f2f4e6b8 6deg, transparent 6deg 90deg, #f2f4e6b8 90deg 96deg, transparent 96deg 180deg, #f2f4e6b8 180deg 186deg, transparent 186deg 270deg, #f2f4e6b8 270deg 276deg, transparent 276deg);
+  mask: radial-gradient(circle, transparent 60%, black 61%);
+}
+.stick-thumb {
+  width: 41%; height: 41%; border-radius: 50%;
+  border: 1px solid #f1efce;
+  background: radial-gradient(ellipse at 40% 24%,#7a938ddd,#394e51e6 65%,#20373e);
+  box-shadow: inset 0 0 0 3px #1c35384d,inset 0 0 0 4px #d8dbbf75,0 2px 7px #08151a66;
+  pointer-events: none;
+}
+.game-stick[data-held] .stick-thumb { border-color: #fff3b8; }

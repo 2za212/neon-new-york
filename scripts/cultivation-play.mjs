@@ -23,7 +23,7 @@ export default async function(play,{recording=false,lightning=false,coop=false,i
   if(text==='上海篇 · 开始修行'&&(await state()).active)return;
   await page.getByRole('button',{name:text,exact:true}).click();await play.advance(.1);
   if((await readPlayer()).city){await arrive();if(text==='开始本次委托'){await page.getByRole('button',{name:text,exact:true}).click();await play.advance(.1);}}
-  const confirm=page.getByRole('button',{name:'确认进入副本',exact:true});if(await confirm.isVisible()){await confirm.click();await play.advance(.1);if(!(await state()).instance)throw Error('Missing battle instance');}};
+  const confirm=page.locator('[data-encounter-action="commit"]');if(await confirm.isVisible()){await confirm.click();await play.advance(.1);if(!(await state()).instance)throw Error('Missing battle instance');}};
  const press=k=>page.keyboard.press(k);const keys=new Set();
  async function input(wanted){for(const k of [...keys])if(!wanted.includes(k)){await page.keyboard.up(k);keys.delete(k);}for(const k of wanted)if(!keys.has(k)){await page.keyboard.down(k);keys.add(k);}}
  async function walk(){for(let n=0;n<70;n++){const s=await state();if(s.goal<1.45){await input([]);return;}const [x,z]=s.position;await input([...(Math.abs(x)>.5?[x>0?'KeyA':'KeyD']:[]),...(Math.abs(z+3)>.7?[z>-3?'KeyW':'KeyS']:[])]);await play.advance(.15);}await input([]);throw Error('Could not reach visible interaction marker');}
@@ -39,7 +39,7 @@ export default async function(play,{recording=false,lightning=false,coop=false,i
  async function close(){const el=page.getByRole('button',{name:'关闭',exact:true});if(await el.isVisible())await click('关闭');}
  async function go(place){await click('接驳地图');await click(place);await walk();}
  async function fight(allowLoss=false){
-  if((await state()).modal==='entry')await click('确认进入副本');await wait(s=>s.battle&&s.instance);let dodged=-9,photographed=false,phaseTwo=false;
+  if((await state()).modal==='entry'){await page.locator('[data-encounter-action="commit"]').click();await play.advance(.1);}await wait(s=>s.battle&&s.instance);let dodged=-9,photographed=false,phaseTwo=false;
   for(let i=0;i<3500;i++){
    const s=await state(),b=s.battle;if(b.outcome){await input([]);return b;}
    if(!recording&&!photographed&&b.time>4&&b.enemies.some(e=>e.hp>0&&e.phase==='gather')){photographed=true;await play.screenshot('telegraph-'+s.quest);}if(!recording&&!phaseTwo&&s.quest===9&&b.enemies[0]?.hp<720){phaseTwo=true;await play.screenshot('boss-second-phase');}
@@ -78,7 +78,7 @@ export default async function(play,{recording=false,lightning=false,coop=false,i
  async function meditate(){await click('打坐至当前瓶颈');await play.advance(6.3);}
  async function saveSnapshot(name){const text=await page.evaluate(()=>localStorage.getItem('shanghai.cultivation.v1'));await mkdir('artifacts/cultivation/saves',{recursive:true});await writeFile('artifacts/cultivation/saves/'+name+'.json',text||'{}');}
  const encounters=[];let retries=0;
- await play.waitFor(s=>s.ready,{read,timeoutMs:120000});if(recording)finishRecord=await recordPlay(page,recordLabel||(lightning?'雷系':'剑系')+(coop?'协战':'独战'));await play.waitFor(s=>s.cultivation.active,{read:'shanghai.player',timeoutMs:120000});if((await state()).film)await click('跳过片头，进入第二天');
+ await play.waitFor(s=>s.ready,{read,timeoutMs:120000});if(recording)finishRecord=await recordPlay(page,recordLabel||(lightning?'雷系':'剑系')+(coop?'协战':'独战'));await play.waitFor(s=>s.cultivation.active,{read:'shanghai.player',timeoutMs:120000});
  if(continueFile){
   await click('暂停');const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'导入修行存档',exact:true}).click();await (await chooser).setFiles(continueFile);
   await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.getByRole('button',{name:'确认载入此角色',exact:true}).click()]);
@@ -88,13 +88,13 @@ export default async function(play,{recording=false,lightning=false,coop=false,i
  await play.step('觉醒与学校对练',async()=>{await walk();await page.keyboard.down('KeyE');await play.advance(2.2);await page.keyboard.up('KeyE');await press('KeyJ');await play.advance(.6);await press('KeyK');await play.advance(.5);await walk();await click('开始护具对练');encounters.push(await settle(true));await wait(s=>s.quest===3);await play.screenshot('school-complete');});
 
  if(inputAuditOnly){
-  await go('滨江货场 · 调查警戒线');await click('进入见习区域');await play.advance(1);await page.keyboard.down('KeyQ');await page.mouse.move(710,310);await play.advance(1);const before=await state();if(!before.aiming)throw Error('Missing manual preview');await play.screenshot('manual-direction-preview');await page.mouse.click(710,310,{button:'right'});await page.keyboard.up('KeyQ');await play.advance(.2);if((await state()).mp<before.mp||(await state()).aiming)throw Error('Cancel spent spirit');await page.keyboard.down('KeyQ');await page.mouse.move(560,320);await page.keyboard.up('KeyQ');await play.advance(.1);if((await state()).mp>before.mp-9)throw Error('Manual cast did not consume its cost');await play.screenshot('manual-cast');await click('撤回安全线');await click('暂停');await click('关闭音效');await click('开启音效');await click('继续游戏');await play.reload();await play.waitFor(s=>s.ready,{read,timeoutMs:120000});await play.waitFor(s=>s.cultivation.active,{read:'shanghai.player',timeoutMs:120000});await wait(s=>s.quest===3&&s.stage===1);await play.screenshot('input-audit-reloaded');return {manualAim:true,cancelWithoutCost:true,castCost:true,withdrawAndReload:true};
+  await go('滨江货场 · 调查警戒线');await click('查看东侧卸货门');await play.advance(1);await page.keyboard.down('KeyQ');await page.mouse.move(710,310);await play.advance(1);const before=await state();if(!before.aiming)throw Error('Missing manual preview');await play.screenshot('manual-direction-preview');await page.mouse.click(710,310,{button:'right'});await page.keyboard.up('KeyQ');await play.advance(.2);if((await state()).mp<before.mp||(await state()).aiming)throw Error('Cancel spent spirit');await page.keyboard.down('KeyQ');await page.mouse.move(560,320);await page.keyboard.up('KeyQ');await play.advance(.1);if((await state()).mp>before.mp-9)throw Error('Manual cast did not consume its cost');await play.screenshot('manual-cast');await click('撤回安全线');await click('暂停');await click('关闭音效');await click('开启音效');await click('继续游戏');await play.reload();await play.waitFor(s=>s.ready,{read,timeoutMs:120000});await play.waitFor(s=>s.cultivation.active,{read:'shanghai.player',timeoutMs:120000});await wait(s=>s.quest===3&&s.stage===1);await play.screenshot('input-audit-reloaded');return {manualAim:true,cancelWithoutCost:true,castCost:true,withdrawAndReload:true};
  }
- await play.step('现场见习与第一次突破',async()=>{await go('滨江货场 · 调查警戒线');await click('进入见习区域');encounters.push(await settle());await go('七街里 · 201 室');await meditate();await click('确认突破至炼气中期');await play.advance(4.3);await wait(s=>s.stage===2);await play.screenshot('qi-middle');});
+ await play.step('现场见习与第一次突破',async()=>{await go('滨江货场 · 调查警戒线');await click('查看东侧卸货门');encounters.push(await settle());await go('七街里 · 201 室');await meditate();await click('确认突破至炼气中期');await play.advance(4.3);await wait(s=>s.stage===2);await play.screenshot('qi-middle');});
  await play.step('两类委托与配招',async()=>{
   await click('研究站样本 · 首次 160');await go('滨江货场 · 调查警戒线');await click('开始本次委托');encounters.push(await settle());await click('交付研究站样本');
   await click('民间清场 · 首次 160');await walk();await click('开始本次委托');encounters.push(await settle());await click('交付民间清场');
-  await click('功法 C');await page.getByRole('button',{name:/^✓ 贯锋/}).click();await play.advance(.1);await click('守元心法');await close();if(lightning){await click('功法 C');await click('领取雷系入门两法');await page.getByRole('button',{name:/^引雷诀/}).click();await play.advance(.1);await page.getByRole('button',{name:/^落雷/}).click();await close();}await wait(s=>s.quest===6);
+  await click('功法 C');await page.getByRole('button',{name:/^✓ 贯锋/}).click();await click('确认装配');await click('守元心法');await click('装配心法');await close();if(lightning){await click('功法 C');await click('领取雷系入门两法');await page.getByRole('button',{name:/^引雷诀/}).click();await click('装配基础招式');await page.getByRole('button',{name:/^落雷/}).click();await click('装配绝技');await close();}await wait(s=>s.quest===6);
  });
  await play.step('炼气后期与登岛',async()=>{await go('滨江研究站 · 监护静室');await click('购买通脉丹 · 100');await meditate();await click('确认突破至炼气后期');await play.advance(4.3);await go('滨江货场 · 调查警戒线');await click('练习采样与返程设备');await play.advance(2.3);await click(independent?'独立调查 · 报告报酬 240 / 制丹 240':'研究站资助 · 药品各 2 / 免费制丹');await walk();});
  await play.step('三处勘察与捷径',async()=>{

@@ -1,6 +1,7 @@
 import {CITY_RECIPES,FIELD_SITES} from '../shanghai/city-cultivation.js';
 import {NAMES} from '../shanghai/cultivation-state.js';
 import foundation from './cultivation-play.mjs';
+import {encounterScene} from '../shanghai/encounter-scenes.js';
 import {BRANCHES,routeRecipe,routeMissions,EXPEDITIONS} from '../shanghai/golden-route.js';
 import {PLACES} from '../shanghai/cultivation-set.js';
 import {STAGES} from '../shanghai/cultivation-state.js';
@@ -34,7 +35,7 @@ export default function runGolden(play,options={}){
    if((await readPlayer()).city)await investigate(FIELD_SITES[id]);
    else await go(PLACES[EXPEDITIONS[id].area].label);
    await click('背包');await click('免费休息 · 2 小时');await close();
-   await walk();await play.screenshot('arrival-'+id);await click('开始 · '+EXPEDITIONS[id].label);const outcome=await settle();results.push({id,seconds:outcome.time,outcome:outcome.outcome,branchHits:outcome.branchHits});
+   await walk();await play.screenshot('arrival-'+id);await click(encounterScene(id).title);const outcome=await settle();results.push({id,seconds:outcome.time,outcome:outcome.outcome,branchHits:outcome.branchHits});
    if(['g-crystal','g-golden'].includes(id)&&(!options.lightning||branch==='east')&&!outcome.branchHits[branch==='river'?'returningBlade':'weakness'])throw Error('首领战没有实际触发传承 '+id);
    if(!(await state()).wins.includes(id))throw Error('Missing victory '+id);
   });
@@ -46,7 +47,7 @@ export default function runGolden(play,options={}){
    await saveSnapshot(STAGES[next]);
   });
  }
- await click('选择本命道印');await click(options.lightning?'雷心道印':'剑魄道印');await go(PLACES.cargo.label);await click('开始 · '+EXPEDITIONS['g-release'].label);const result=await settle();results.push({id:'g-release',seconds:result.time,outcome:result.outcome});
+ await click('选择本命道印');await click(options.lightning?'雷心道印':'剑魄道印');await go(PLACES.cargo.label);await click(encounterScene('g-release').title);const result=await settle();results.push({id:'g-release',seconds:result.time,outcome:result.outcome});
  await go(PLACES.lab.label);await click('交付金丹调查记录');await click('修炼路线');await play.screenshot('golden-route-complete');await close();await saveSnapshot('金丹整线完成');
  await play.reload();await play.waitFor(s=>s.ready,{read:'shanghai.player',timeoutMs:120000});await play.waitFor(s=>s.cultivation.active,{read:'shanghai.player',timeoutMs:120000});const end=await state();if(end.stage!==10||end.quest!==32||end.branch!==branch||end.coreForm!==(branch==='river'?'潮剑金丹':'定相金丹'))throw Error('Golden ending did not persist');await play.screenshot('golden-reloaded');return {end,results};
 }});
