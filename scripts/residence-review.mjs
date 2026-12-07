@@ -1,3 +1,4 @@
+import {walkToSchool} from './school-walk-review.mjs';
 import {recordPlay} from './record-play.mjs';
 export default async function(play,{continueTour=false,opening=false,checkIntro=false}={}){
  const read='shanghai.player',p=play.page,state=()=>play.state(read),wait=(fn,timeoutMs=30000)=>play.waitFor(fn,{read,timeoutMs});
@@ -72,10 +73,11 @@ export default async function(play,{continueTour=false,opening=false,checkIntro=
  await play.step('从住宅走到单元出口',async()=>{
    for(const [x,z] of [[2.78,.43],[5.8,.45],[6.65,.43],[6.65,-1.75],[7.77,-1.75],[7.77,4.9]])await walk(x,z);
    await captureLocation('stair-landing');
-   if(opening)await p.getByRole('button',{name:'出门去学校 E',exact:true}).waitFor();
+   if(opening)await p.getByRole('button',{name:'走出单元门 E',exact:true}).waitFor();
    await play.keyboard.press('KeyE');
-   await wait(s=>opening?s.cultivation.active&&s.cultivation.area==='school':s.mode==='street');
+   await wait(s=>s.mode==='street'&&!s.cultivation.active);
  });
+ if(opening)await play.step('从住宅楼下沿城市街道步行到校门并入校',()=>walkToSchool(play));
  if(continueTour)return {animated,exitReached:true};
  const tour=await finishRecording();
  await play.reload();await wait(s=>s.mode==='home'&&s.ready,110000);await captureLocation('reloaded');

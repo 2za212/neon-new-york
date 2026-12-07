@@ -2,6 +2,7 @@ import {SCREEN_ASPECT,mountLandscape} from './landscape.js';
 import {mountStick,movementAxes} from './gamepad.js';
 import {createHomeOpening} from './home-opening.js';
 import {landings,onFreightDeck,nearestLift,bridgeHeading,freightLiftSigns} from './freight-deck.js';
+import {schoolGate,schoolGateWall} from './school-gate.js';
 import {streetJourney} from './street-journey.js';
 import {cultivation} from './cultivation.js';
 import {cultivationSet} from './cultivation-set.js';
@@ -31,11 +32,11 @@ export function startGame(sim,r,{startEncounter}={}){
  const pieces=[];
  for(const [line,sub,x,y,z,w,h,rot] of [['二楼','七街里 · 2 号楼',7.63,4.48,-2.53,.68,.28,0],['201','二单元',6.16,4.83,-.46,.45,.22,Math.PI/2],['单元出口','七街里',7.76,2.66,5.51,.76,.29,Math.PI]])pieces.push({kind:'sign',image:sign(line,sub),position:[H+x,y,z],scale:[w,h,1],rotation:quaternion(0,rot,0),color:'#ffffff'});
  const signs=[...sportsHall(sign),...cultivationSet(sign),...streetStops(sign)].filter(p=>p.kind==='sign');
- r.view.install([...pieces,...signs.filter(p=>p.position[0]>10000)],[...serviceFront(),...feederCrossing(),...freightLiftSigns(sign),...signs.filter(p=>p.position[0]<=10000)]);
+ r.view.install([...pieces,...signs.filter(p=>p.position[0]>10000)],[...schoolGate(sign),...serviceFront(),...feederCrossing(),...freightLiftSigns(sign),...signs.filter(p=>p.position[0]<=10000)]);
  const colliders=home.filter(p=>p.solid).map(p=>({min:position(p.position.map((v,i)=>v-p.scale[i]/2)),max:position(p.position.map((v,i)=>v+p.scale[i]/2))}));
  const spawn=new Vec(-3.1,3.06,-2.23),inside=createMotor({ground:(x,z)=>floor(x,z)??-20,isPlayable:(x,z)=>floor(x,z)!==null,bounds:{minX:-6.05,maxX:8.64,minZ:-4.85,maxZ:5.75},colliders},spawn,1.35);
  let freightLevel=false;
- let street;street=createMotor({ground:(x,z)=>freightLevel?32:height(x,z)??street?.position.y??door.y,isPlayable:(x,z,radius)=>{if(freightLevel)return onFreightDeck(x,z,radius);const y=height(x,z);return y!==null&&(y>.65||y<-.42||!streetWall(x,z));},bounds:{minX:-2200,maxX:2200,minZ:-1350,maxZ:1550},colliders:[]},door,1.35);
+ let street;street=createMotor({ground:(x,z)=>freightLevel?32:height(x,z)??street?.position.y??door.y,isPlayable:(x,z,radius)=>{if(freightLevel)return onFreightDeck(x,z,radius);const y=height(x,z);return y!==null&&(y>.65||y<-.42||(!streetWall(x,z)&&!schoolGateWall(x,z)));},bounds:{minX:-2200,maxX:2200,minZ:-1350,maxZ:1550},colliders:[]},door,1.35);
  let altitude=0;const airWorld={spawn:new Vec(0,0,1),ground:()=>altitude,bounds:{minX:-13,maxX:13,minZ:-13,maxZ:13},colliders:[]},air=createMotor(airWorld,airWorld.spawn,1.35);
  let boom=null,followY=null;
  let mode='',motor=inside,yaw=.252,pitch=.16,heading=0,impulse={},lastAct=null,actTime=0,held=new Set(),heldSkills=new Map(),history=[],fights=0,drag=null,ready=false,headline='',elapsed=0;
@@ -70,7 +71,7 @@ export function startGame(sim,r,{startEncounter}={}){
  function interact(){
   if(opening.phase==='leave'){
    if(near(exit,1.22)){
-    journey.command('leaveHome');
+    if(!journey.command('leaveHome')){act.textContent='存档未写入，重试出门 E';return;}
     homeStick.reset();
     opening.finish();
     act.textContent='互动 E';
@@ -117,7 +118,12 @@ export function startGame(sim,r,{startEncounter}={}){
  }
  const text=loc+sub;if(text!==previousText){label.textContent=loc;info.textContent=sub;hint.textContent=leaving?'WASD 移动':mode==='sky'?'WASD 移动 · R/F 升降 · J 普攻 · K 闪避 · 1–7 技能':'WASD 移动 · 拖动转向 · Shift 跑 · 空格跳 · E 互动';previousText=text;}}
  const story=chapter({r,sim,ui,travel,street,height,cameraQ,startEncounter,free:()=>travel("home",spawn)});ui.querySelector("[data-act=chapter]").onclick=story.open;
- const city=streetJourney({r,ui,height,move:(seat,angle)=>{travel('street',new Vec(...seat));yaw=angle;},position:()=>motor.position,headingAngle:()=>heading,stopWalking:()=>{held.clear();impulse={};},getJourney:()=>journey});
+ function returnToDoor(){
+  travel('home',exit);
+  opening.atDoor();
+  act.textContent='走出单元门 E';
+ }
+ const city=streetJourney({r,ui,height,returnToDoor,move:(seat,angle)=>{travel('street',new Vec(...seat));yaw=angle;},position:()=>motor.position,headingAngle:()=>heading,stopWalking:()=>{held.clear();impulse={};},getJourney:()=>journey});
  const journey=cultivation({r,sim,ui,travel,cameraQ,city});ui.querySelector('[data-act=cultivation]').onclick=journey.resume;
  function key(code,down,repeat=false){
   if(opening.phase&&opening.phase!=='leave'){
@@ -167,8 +173,13 @@ export function startGame(sim,r,{startEncounter}={}){
  let previewBattle=entry;
  const startsJourney=entry==='cultivation'||(!query.has('play')&&!query.has('view')&&!query.has('walk')&&mode==='home');
  const saved=journey.data();
+ // The previous opening wrote only leftHome before placing an unawakened player in the gym.
+ if(startsJourney&&saved.flags.leftHome&&saved.stage===0&&saved.area==='school'&&!saved.city&&!saved.active){
+  journey.command('leaveHome');
+ }
+ if(startsJourney&&saved.city?.mode==='doorway')returnToDoor();
  if(startsJourney&&mode==='home'&&saved.stage===0&&!saved.flags.leftHome&&!saved.city){
-  act.textContent='出门去学校 E';
+  act.textContent='走出单元门 E';
   act.hidden=true;
   opening.start();
  }
@@ -188,6 +199,7 @@ export function startGame(sim,r,{startEncounter}={}){
   if(!gameUI?.inert&&!document.hidden)opening.tick(dt);
   return;
  }
+ if(opening.phase==='leave'&&cityAssets==='idle')loadExterior();
  if(!city.active())yaw+=((held.has('ArrowLeft')?1:0)-(held.has('ArrowRight')?1:0))*dt*1.8;
  const axes=movementAxes(held,opening.phase==='leave'?homeStick.axis:city.stick.axis,city.active());
  const input={moveX:axes.x,moveZ:-axes.z,sprint:held.has('ShiftLeft')||held.has('ShiftRight'),jump:impulse.jump,skillAim:heldSkills.size?skillBindings[Number([...heldSkills.keys()][0].slice(5))-1].id:null};

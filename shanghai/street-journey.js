@@ -1,5 +1,6 @@
+import {schoolWalk,schoolDirections} from './school-walk.js';
 import {renderTechniques,renderInventory} from './cultivation-folios.js';
-import {cornerHud,bindCorners,renderProfile} from './journey-hud.js';
+import {cornerHud,bindCorners,renderProfile,drawWalkMap} from './journey-hud.js';
 import {CITY_RECIPES,SITES,cityRecipeAvailable,neededCityRecipes,resolveStops} from './city-cultivation.js';
 import {cityPracticeSchedule,practiceCount} from './city-opportunities.js';
 import {renderCultivationPlan} from './golden-interface.js';
@@ -13,7 +14,7 @@ import {siteEncounter} from './site-encounter.js';
 import {encounterScene} from './encounter-scenes.js';
 import './street-journey.css';
 
-export function streetJourney({r,ui,height,move,position,headingAngle,stopWalking,getJourney}){
+export function streetJourney({r,ui,height,move,position,headingAngle,stopWalking,getJourney,returnToDoor}){
  const stops=resolveStops(height,streetWall),sites=Object.values(stops),yards=new Map();let npc,visibleNpc=null;
  const gauge=createPierGauge(r);
  const root=document.createElement('section');root.id='city-journey';root.className='scroll-hud';root.hidden=true;
@@ -45,6 +46,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   stick.reset();
   const stop=stops[id]||stops.school,city=data().city;
   let seat=stop.arrival,angle=stop.yaw;
+  if(city?.schoolWalk&&!restore){map();return;}
   if(facePier&&stop.id==='cargo'){
    // Keep the staff and gauge offset from the player's silhouette.
    angle=Math.atan2(seat[0]-stops.westpier.x,seat[2]-stops.westpier.z)+.18;
@@ -53,12 +55,22 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   else if(walk){const start=stops[city?.site]||stops.school;seat=enabled?position().toArray():start.arrival;}
   // After work the player is still heading home, even if they pause at the water.
   target=facePier&&stop.id==='cargo'?'home':stop.id;
-  walkingRoute=walk;
+  walkingRoute=walk||!!city?.schoolWalk;
+  if(city?.schoolWalk)angle=schoolDirections(seat[0],seat[2]).angle;
   enabled=true;root.hidden=false;ui.dataset.journey='true';dismiss(false);move(seat,angle);lastSaved=null;save(true);tick(0);
  }
  function heading(title,detail){stick.reset();stopWalking();box.hidden=false;box.replaceChildren();const h=document.createElement('h2'),p=document.createElement('p');h.id='street-panel-title';h.textContent=title;p.textContent=detail;box.append(h,p);box.focus({preventScroll:true});}
  function button(label,cb,disabled=false){const b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=cb;box.append(b);return b;}
- function map(){openMap(show);}
+ function map(){
+  if(!data().city?.schoolWalk){openMap(show);return;}
+  currentPanel='map';
+  heading('上学路线','七街里 2 号楼 → 市立七街中学校门');
+  const canvas=document.createElement('canvas');
+  canvas.className='school-walk-map';canvas.width=520;canvas.height=380;
+  canvas.setAttribute('aria-label','上学步行路线和当前位置');box.append(canvas);
+  const {x,z}=position();drawWalkMap(canvas,schoolWalk,x,z);
+  button('收起地图',dismiss);
+ }
  function menu(){
   currentPanel='menu';
   heading('菜单','');
@@ -163,6 +175,12 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  function contact(){
   if(!enabled||!nearest||Math.hypot(position().x-nearest.x,position().z-nearest.z)>2.6)return;
   const s=nearest;if(!save(true)||!j().command('cityVisit',s.id,{x:s.x,z:s.z}))return;
+  if(data().city?.schoolWalk){
+   if(s.id==='school'){if(j().enterSite('school'))hide();return;}
+   if(s.id==='home'){if(j().command('returnHome')){hide();returnToDoor();}return;}
+   currentPanel='contact';heading(s.label+' · '+s.person,s.line);button('结束交谈',dismiss);
+   return;
+  }
   renderContact(s);
  }
  function renderContact(s,feedback=''){
@@ -212,23 +230,30 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   let nearestDistance=Infinity;
   for(const site of sites){const squared=distanceSquared(site);if(squared<nearestDistance){nearest=site;nearestDistance=squared;}}
   const s=stops[target],d=Math.sqrt(distanceSquared(s)),close=nearestDistance<=2.6**2;
-  const nextNpc=nearestDistance<45**2?nearest:null;
+  const commute=!!data().city?.schoolWalk;
+  const isDoor=commute&&(nearest.id==='home'||nearest.id==='school');
+  const nextNpc=!isDoor&&nearestDistance<45**2?nearest:null;
   if(nextNpc!==visibleNpc){
    if(nextNpc){npc??=figure(r,'staff');npc(nextNpc.x,nextNpc.y,nextNpc.z,nextNpc.yaw);}else npc?.(0,-900,0);
    visibleNpc=nextNpc;
   }
   talk.hidden=!close;
-  if(close&&talkLabel.textContent!=='与'+nearest.person+'交谈')talkLabel.textContent='与'+nearest.person+'交谈';
+  if(close){
+   const action=commute&&nearest.id==='school'?'进校门 · 去体育馆':commute&&nearest.id==='home'?'回单元楼':'与'+nearest.person+'交谈';
+   if(talkLabel.textContent!==action)talkLabel.textContent=action;
+  }
   const name=nearestDistance<65**2?nearest.label:'上海街道';
   const player=data();
-  updateCorners(player,player,name,p.x,p.z,headingAngle(),walkingRoute?target:null);
-  const title=j().questTitle();if(questName.textContent!==title)questName.textContent=title;
-  if(d<=2.6)walkingRoute=false;
+  updateCorners(player,player,name,p.x,p.z,headingAngle(),walkingRoute?target:null,commute?schoolWalk:null);
+  const title=commute?'步行去七街中学':j().questTitle();if(questName.textContent!==title)questName.textContent=title;
+  if(commute)walkingRoute=d>2.6;
+  else if(d<=2.6)walkingRoute=false;
   route.hidden=!walkingRoute;
   if(walkingRoute){
    const dx=s.x-p.x,dz=s.z-p.z;
    const dir=(Math.abs(dz)>1?(dz>0?'北':'南'):'')+(Math.abs(dx)>1?(dx>0?'东':'西'):'');
-   const label=s.label+' · '+Math.round(d)+' 米'+(dir?' · '+dir:'');
+   const next=commute?schoolDirections(p.x,p.z):null;
+   const label=next?'向'+next.direction+' · 距校门 '+Math.ceil(next.remaining)+' 米':s.label+' · '+Math.round(d)+' 米'+(dir?' · '+dir:'');
    if(route.textContent!==label)route.textContent=label;
   }
   if(currentPanel==='contact'&&!close)dismiss();
@@ -246,8 +271,8 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  }
  const pages={map,profile:()=>characterPage('profile'),skills:()=>characterPage('skills'),bag:()=>characterPage('bag'),pause:menu};
  for(const el of root.querySelectorAll('[data-action]'))el.onclick=pages[el.dataset.action];
- root.querySelector('.street-quest').onclick=plan;
- talk.onclick=contact;route.onclick=()=>{walkingRoute=false;route.hidden=true;};
+ root.querySelector('.street-quest').onclick=()=>data().city?.schoolWalk?map():plan();
+ talk.onclick=contact;route.onclick=()=>{if(data().city?.schoolWalk){map();return;}walkingRoute=false;route.hidden=true;};
  function key(code,down,repeat){
   if(currentPanel){if(code==='Escape'&&down&&!repeat)dismiss();return true;}
   if(!enabled)return false;

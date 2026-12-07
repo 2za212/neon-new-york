@@ -113,7 +113,16 @@ export function evolve(input,event){
   break;
  }
  case 'film':s.film=true;break;
- case 'leaveHome':s.flags.leftHome=true;break;
+ case 'leaveHome':{
+  need(s.stage===0&&!s.active&&(!s.city||s.city.mode==='doorway'),'请从住宅单元门出发');
+  s.flags.leftHome=true;
+  s.city={...s.city,mode:'street',schoolWalk:true,site:'home',target:'school',contact:null,x:SITES.home.x,z:SITES.home.z};
+  break;
+ }
+ case 'returnHome':{
+  need(s.city?.schoolWalk&&s.city.mode==='street'&&s.city.contact==='home','请先走到单元门');
+  s.city.mode='doorway';break;
+ }
  case 'elapsed':{need(!s.active&&Number.isFinite(event.seconds)&&event.seconds>0&&event.seconds<=30,'非安全行动时间');s.hours+=event.seconds/720;s.metrics.seconds+=event.seconds;s.mp=Math.min(stats(s).mp,s.mp+3*Math.max(0,Math.min(event.seconds,event.recovery||0)));break;}
  case 'awake':need(!s.flags.awake,'已经觉醒');s.stage=1;s.flags.awake=true;s.credits+=200;learn(s,'sword');add(s,'health');add(s,'mana');refill(s);break;
  case 'schoolSignoff':{
@@ -169,6 +178,10 @@ export function evolve(input,event){
   if(id==='island')need(s.contract,'请先准备出发');
   const min=areaOpenStage(id);
   if(min)need(s.flags.goldenBrief&&s.stage>=min,'先完成修炼路线的前置阶段');
+  if(s.city?.schoolWalk){
+   need(id==='school'&&s.city.mode==='street'&&s.city.contact==='school','请步行至七街中学校门');
+   delete s.city.schoolWalk;
+  }
   s.area=id;if(s.city)s.city.mode='activity';
   s.hours+=id==='island'||input.area==='island'?.5:.25;break;
  }

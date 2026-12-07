@@ -96,5 +96,5 @@ export function createHomeOpening(ui,canvas) {
   }
  }
 
- return {get phase(){return phase;},start:()=>change('wake'),tick,confirm,finish:()=>change(null)};
+ return {get phase(){return phase;},start:()=>change('wake'),atDoor:()=>change('leave'),tick,confirm,finish:()=>change(null)};
 }

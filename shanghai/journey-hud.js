@@ -24,7 +24,7 @@ export function cornerHud(street=false){
     <button class="hud-chart" type="button" data-action="map" title="小地图 · 探索" aria-label="${street?'全城线路':'接驳地图'}"><canvas width="452" height="156" aria-hidden="true"></canvas><span class="chart-caption"><i aria-hidden="true"></i><span class="location"></span></span></button>`;
 }
 
-function drawMap(canvas,x,z,heading,target){
+function drawMap(canvas,x,z,heading,target,path){
   const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,scale=.45;
   const left=Math.round(x/160)*160-w/(2*scale),north=Math.round(z/65)*65+h/(2*scale);
   ctx.fillStyle='#506f68';ctx.fillRect(0,0,w,h);
@@ -34,6 +34,11 @@ function drawMap(canvas,x,z,heading,target){
   for(let lon=Math.ceil(left/100)*100;lon<left+w/scale;lon+=100){const cx=(lon-left)*scale;ctx.moveTo(cx,0);ctx.lineTo(cx,h);}
   for(let lat=Math.floor(north/100)*100;lat>north-h/scale;lat-=100){const cy=(north-lat)*scale;ctx.moveTo(0,cy);ctx.lineTo(w,cy);}
   ctx.stroke();
+  if(path){
+    ctx.strokeStyle='#ffe08a';ctx.lineWidth=4;ctx.lineJoin='round';ctx.beginPath();
+    path.forEach(([px,pz],i)=>ctx[i?'lineTo':'moveTo']((px-left)*scale,(north-pz)*scale));
+    ctx.stroke();
+  }
   for(const site of Object.values(SITES)){
     const cx=(site.x-left)*scale,cy=(north-site.z)*scale;
     if(cx<0||cy<0||cx>w||cy>h)continue;
@@ -46,13 +51,29 @@ function drawMap(canvas,x,z,heading,target){
   ctx.fillStyle='#263f37';ctx.font='bold 19px serif';ctx.fillText('北',w-30,25);
 }
 
+export function drawWalkMap(canvas,path,x,z){
+  const xs=path.map(p=>p[0]).concat(x),zs=path.map(p=>p[1]).concat(z);
+  const west=Math.min(...xs),east=Math.max(...xs),south=Math.min(...zs),north=Math.max(...zs);
+  const {width:w,height:h}=canvas,scale=Math.min((w-72)/(east-west),(h-54)/(north-south));
+  const px=v=>w/2+(v-(west+east)/2)*scale,py=v=>h/2-(v-(south+north)/2)*scale;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#506f68';ctx.fillRect(0,0,w,h);
+  if(chart.complete&&chart.naturalWidth)ctx.drawImage(chart,px(-2102.5),py(1547.5),4300*scale,2800*scale);
+  ctx.strokeStyle='#ffe08a';ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();
+  path.forEach(([a,b],i)=>ctx[i?'lineTo':'moveTo'](px(a),py(b)));ctx.stroke();
+  for(const [point,label] of [[path[0],'家'],[path.at(-1),'校门']]){
+    const cx=px(point[0]),cy=py(point[1]);ctx.fillStyle='#243e38';ctx.fillRect(cx-5,cy-5,10,10);
+    ctx.font='bold 16px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='#243e38';ctx.strokeText(label,cx+10,cy+5);
+    ctx.fillStyle='#fff2cd';ctx.fillText(label,cx+10,cy+5);
+  }
+  ctx.beginPath();ctx.arc(px(x),py(z),5,0,Math.PI*2);ctx.fillStyle='#ec9361';ctx.fill();ctx.strokeStyle='#fff1cf';ctx.lineWidth=2;ctx.stroke();
+}
 export function bindCorners(root){
   const find=s=>root.querySelector(s);
   const day=find('.day'),stage=find('.stage'),atk=find('.attack-stat'),def=find('.defense-stat'),loc=find('.location'),canvas=find('.hud-chart canvas');
   const meters=['hp','mp','xp'].map(key=>[find('.'+key+' b'),find('.'+key+' i')]);
   let previousMap='';
   const put=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
-  return (d,v,location,x,z,heading,target)=>{
+  return (d,v,location,x,z,heading,target,path)=>{
     const a=stats(d);
     put(day,timeOfDay(d.hours));put(stage,STAGES[d.stage]);put(atk,'攻 '+a.atk);put(def,'防 '+a.def);put(loc,location);
     [[Math.ceil(v.hp),a.hp],[Math.floor(v.mp),a.mp],[Math.floor(d.xp),a.cap]].forEach(([current,max],i)=>{
@@ -61,8 +82,8 @@ export function bindCorners(root){
       const width=Math.min(100,Math.round((max?current/max:i===2&&d.stage>0?1:0)*100))+'%';
       if(bar.style.width!==width)bar.style.width=width;
     });
-    const mapKey=[Math.round(x),Math.round(z),Math.round(heading*32),target,chart.complete].join('/');
-    if(previousMap!==mapKey){previousMap=mapKey;drawMap(canvas,x,z,heading,target);}
+    const mapKey=[Math.round(x),Math.round(z),Math.round(heading*32),target,!!path,chart.complete].join('/');
+    if(previousMap!==mapKey){previousMap=mapKey;drawMap(canvas,x,z,heading,target,path);}
   };
 }
 
