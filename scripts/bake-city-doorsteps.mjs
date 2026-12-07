@@ -1,5 +1,6 @@
 // Bake local pavement and body-height obstacles from the shipped city geometry.
 import fs from 'node:fs';
+import encodeHeightmap from './encode-heightmap.cjs';
 import {CITY_SITES} from '../shanghai/city-cultivation.js';
 const step=.5,w=201,h=201;
 const tiles=CITY_SITES.filter(s=>s.id!=='island').map(s=>({id:s.id,x:Math.floor(s.x)-50,z:Math.floor(s.z)-50,w,h,step,ground:new Uint8Array(w*h).fill(255),wall:new Uint8Array(w*h)}));
@@ -33,5 +34,5 @@ for(const name of fs.readdirSync('shanghai/city').filter(f=>/^bank-.*\.glb$/.tes
   }
  }
 }
-const output=tiles.map(({ground,wall,...t})=>{for(let i=0;i<wall.length;i++)if(wall[i])ground[i]=254;return {...t,data:Buffer.from(ground).toString('base64')};});
+const output=tiles.map(({ground,wall,...t})=>{for(let i=0;i<wall.length;i++)if(wall[i])ground[i]=254;return {...t,...encodeHeightmap(ground)};});
 fs.writeFileSync('shanghai/city-doorsteps.json',JSON.stringify(output));

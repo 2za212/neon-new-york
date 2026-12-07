@@ -35,5 +35,8 @@ const {chromium}=require(path.join(process.env.TEMP,'west-map-check/node_modules
  const data=await p.evaluate(()=>{const door=heroAudit.position.toArray();const tiles=[];for(const [x,z,w,h,step] of [[door[0]-35,door[2]-35,80,80,.75],[-16,372,110,102,.7],[-265,-755,585,1270,1.8],[-2100,-1250,4300,2800,5]]){
  let vals=[];for(let j=0;j<h/step;j++)for(let i=0;i<w/step;i++){let q=streetPatrol.stand(x+i*step,.315,z+j*step,.26);if(q?.error)q=streetPatrol.stand(x+i*step,0,z+j*step,.26);vals.push(q&&!q.error?Math.max(0,Math.min(254,Math.round((q.y+2)*12))):255);}
  tiles.push({x,z,w:Math.ceil(w/step),h:Math.ceil(h/step),step,data:btoa(vals.map(v=>String.fromCharCode(v)).join(''))});}
- return {door,tiles};});fs.writeFileSync(path.resolve(__dirname,'../shanghai/walk-grid.json'),JSON.stringify(data));console.log('door',data.door);
+ return {door,tiles};});
+ const encodeHeightmap=require('./encode-heightmap.cjs');
+ data.tiles=data.tiles.map(({data,...tile})=>({...tile,...encodeHeightmap(Buffer.from(data,'base64'))}));
+ fs.writeFileSync(path.resolve(__dirname,'../shanghai/walk-grid.json'),JSON.stringify(data));console.log('door',data.door);
  }finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1});

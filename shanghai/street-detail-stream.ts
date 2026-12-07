@@ -11,7 +11,7 @@ type Cell = { key:string; guid:string; x:number; z:number; wanted:boolean; pendi
   remove?:()=>void; retryAt:number };
 type DetailLayer = { entries:readonly {key:string;guid:string}[]; size:number; halfExtent:number;
   enter:number; leave:number; concurrency:number };
-const facadeLayer:DetailLayer={entries:[...survey,...relief],size:128,halfExtent:64,enter:84,leave:104,concurrency:3};
+const facadeLayer:DetailLayer={entries:[...survey,...relief],size:128,halfExtent:64,enter:84,leave:104,concurrency:1};
 export function streamStreetDetails(world:World,assets:AssetRegistry,material:AssetHandle<'material'>,layer=facadeLayer){
  const {size,halfExtent,enter,leave,concurrency}=layer;
  const reach=Math.ceil((leave+halfExtent)/size);

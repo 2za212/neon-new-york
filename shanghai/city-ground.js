@@ -1,12 +1,21 @@
 import survey from './walk-grid.json';
 import doorsteps from './city-doorsteps.json';
-function decode(t){
- if(typeof Uint8Array.fromBase64==='function')return {...t,bytes:Uint8Array.fromBase64(t.data)};
- const raw=atob(t.data),bytes=new Uint8Array(raw.length);
- for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
- return {...t,bytes};
+function fromBase64(data){
+ if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(data);
+ return Uint8Array.from(atob(data),c=>c.charCodeAt(0));
 }
-const local=doorsteps.map(decode),tiles=survey.tiles.map(decode);
+function decode(tile){
+ if(!tile.runs)return fromBase64(tile.data);
+ const pairs=fromBase64(tile.runs),bytes=new Uint8Array(tile.w*tile.h);
+ let offset=0;
+ for(let i=0;i<pairs.length;i+=2){
+  const end=offset+pairs[i]+1;
+  bytes.fill(pairs[i+1],offset,end);offset=end;
+ }
+ return bytes;
+}
+const local=doorsteps,tiles=survey.tiles;
+const samples=new WeakMap();
 // Index the doorstep rasters in their original priority order, including half-sample borders.
 const blocks=new Map(),empty=[];
 for(const t of local){
@@ -20,7 +29,13 @@ for(const t of local){
  }
 }
 let lastX,lastZ,nearby=empty;
-function sample(t,x,z){const i=Math.round((x-t.x)/t.step),j=Math.round((z-t.z)/t.step);return i<0||j<0||i>=t.w||j>=t.h?undefined:t.bytes[j*t.w+i];}
+function sample(t,x,z){
+ const i=Math.round((x-t.x)/t.step),j=Math.round((z-t.z)/t.step);
+ if(i<0||j<0||i>=t.w||j>=t.h)return undefined;
+ let bytes=samples.get(t);
+ if(!bytes){bytes=decode(t);samples.set(t,bytes);}
+ return bytes[j*t.w+i];
+}
 export function streetHeight(x,z){
  // The camp is an authored platform added after the original city ground survey.
  if(x>=-1111.8&&x<=-1088.2&&z>=244.6&&z<=261.8)return 1;

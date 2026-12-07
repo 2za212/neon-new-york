@@ -4,7 +4,6 @@ import {createHomeOpening} from './home-opening.js';
 import {landings,onFreightDeck,nearestLift,bridgeHeading,freightLiftSigns} from './freight-deck.js';
 import {rooftopPieces} from './rooftop.js';
 import {schoolGate,schoolGateWall} from './school-gate.js';
-import {rooftopDirections} from './school-walk.js';
 import {streetJourney} from './street-journey.js';
 import {cultivation} from './cultivation.js';
 import {cultivationSet} from './cultivation-set.js';
@@ -190,21 +189,10 @@ export function startGame(sim,r,{startEncounter}={}){
   return true;
  }
  let enterJourney=startsJourney&&!openAtResidence();
- let warmingEntrance=opening.phase==='wake',disposed=false;
- const entranceYaw=rooftopDirections(door.x,door.z).angle;
- if(warmingEntrance){
-   doorstepStarted=true;
-   r.region('street');
-   r.warmEntrance(door.x,door.z).catch(error=>console.warn('Apartment street preload',error)).finally(()=>{
-     if(disposed)return;
-     r.region('home');warmingEntrance=false;ready=true;
-   });
- }else ready=true;
+ ready=true;
  sim.attach((dt)=>{dt=Math.min(.05,dt);
- if(warmingEntrance){
-   r.camera([door.x+Math.sin(entranceYaw)*4,door.y+2.5,door.z+Math.cos(entranceYaw)*4],cameraQ(entranceYaw,.18),SCREEN_ASPECT);
-   return;
- }
+ // Stream the street during the story panel while the player is still at home.
+ if(opening.phase==='world')prepareExit();
  elapsed+=dt;
  if(ready&&(['grid','rail','crystal','crown','wild','tower'].includes(previewBattle))&&!document.getElementById('game-ui')?.inert){
   if(previewBattle==='tower')travel('sky',airWorld.spawn);else journey.previewEncounter();
@@ -252,5 +240,5 @@ export function startGame(sim,r,{startEncounter}={}){
  const direction=eye.clone().sub(focus);r.camera(eye.add(offset).toArray(),cameraQ(Math.atan2(direction.x,direction.z),Math.atan2(direction.y,Math.hypot(direction.x,direction.z))),SCREEN_ASPECT);
  r.actor(pos.clone().add(offset).toArray(),skyFrame?.bodyYaw??heading,!tight);r.blend(dt);if(mode==='sky')combat.afterAvatar(yaw,true);scene.finish(mode==='sky');sim.position(pos.x,pos.y,pos.z);updateUI();});
  function cameraQ(az,el){const sy=Math.sin(az/2),cy=Math.cos(az/2),sx=Math.sin(-el/2),cx=Math.cos(el/2);return [cy*sx,sy*cx,-sy*sx,cy*cx];}
- return {inspect:()=>({city:city.inspect(),cultivation:journey.inspect(),prologue:story.inspect(),mode,ready:ready&&(mode==='home'||cityAssets==='ready'),cityAssets,eyeLevel,position:motor.position.toArray(),heading,yaw,fights,history,combat:mode==='sky'?combat.getState():null}),dispose(){disposed=true;opening.finish();releaseScreen();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('pagehide',blur);window.removeEventListener('hashchange',openSurveyView);city.dispose();journey.dispose();story.dispose();sim.attach(undefined);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku,true);window.removeEventListener('blur',blur);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('lostpointercapture',up);canvas.removeEventListener('pointercancel',up);ui.remove();}};
+ return {inspect:()=>({city:city.inspect(),cultivation:journey.inspect(),prologue:story.inspect(),mode,ready:ready&&(mode==='home'||cityAssets==='ready'),cityAssets,eyeLevel,position:motor.position.toArray(),heading,yaw,fights,history,combat:mode==='sky'?combat.getState():null}),dispose(){opening.finish();releaseScreen();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('pagehide',blur);window.removeEventListener('hashchange',openSurveyView);city.dispose();journey.dispose();story.dispose();sim.attach(undefined);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku,true);window.removeEventListener('blur',blur);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('lostpointercapture',up);canvas.removeEventListener('pointercancel',up);ui.remove();}};
 }

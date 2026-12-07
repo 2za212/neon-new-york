@@ -99,7 +99,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  });
  const coreTiles=cityMeshes.filter(t=>!t.key.startsWith('detail_'));
  const districts:{id:EntityHandle;x:number;z:number;visible:boolean}[]=[];
- let focusX=Infinity,focusZ=Infinity,cityView='',baseReady=false,streaming=false;
+ let focusX=Infinity,focusZ=Infinity,focusYaw=Infinity,cityView='',baseReady=false,streaming=false;
  let wanted:typeof coreTiles=[];
  let readyTiles=0,stopped=false;
  async function loadTile(t:typeof coreTiles[number]){
@@ -125,8 +125,12 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  }
  const loadedCore=new Set<string>();
  let releaseFrame:(()=>void)|undefined;
+ let lastFrame=0,lastSlowFrame=0;
  function presented(event:Event){
-   if((event as CustomEvent).detail?.presentation==='ready')releaseFrame?.();
+   if((event as CustomEvent).detail?.presentation!=='ready')return;
+   const now=performance.now();
+   if(lastFrame&&now-lastFrame>40)lastSlowFrame=now;
+   lastFrame=now;releaseFrame?.();
  }
  window.addEventListener('forgeax:frame-completed',presented,true);
  function nextCityFrame(){
@@ -149,7 +153,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
      loadedCore.add(tile.key);
    }
  }
- let doorstep:Promise<void>|undefined,keepEntranceDetails=false;
+ let doorstep:Promise<void>|undefined;
  let entranceApproach:V|null=null;
  function prepareDoorstep(x:number,z:number){
    // Only the neighbouring blocks are needed from the apartment entrance.
@@ -157,21 +161,10 @@ export async function nativeRender(world:World,assets:AssetRegistry){
    return doorstep??=loadDistrict(orderedDistrict(x,z).filter(t=>t.distance<310))
      .catch(error=>{doorstep=undefined;throw error;});
  }
- async function warmEntrance(x:number,z:number){
-   await prepareDoorstep(x,z);
-   // Wait for the street materials and near meshes to appear in a completed frame.
-   // The opening camera stays covered by the closed eyelids during this first draw.
-   let settledFrames=0;
-   while(!stopped&&settledFrames<2){
-     await nextCityFrame();
-     const settled=[streetDetails.stats(),nearDetails.stats()].every(s=>s.loaded===s.wanted||s.failures>0);
-     settledFrames=settled?settledFrames+1:0;
-   }
-   keepEntranceDetails=true;
- }
  async function loadCity(x:number,z:number){
    await doorstep?.catch(()=>{}); // A failed prefetch gets a fresh attempt on entry.
-   await loadDistrict(orderedDistrict(x,z).filter(t=>t.distance<1024||t.tile.key.startsWith('moving-')));
+   // Admit the nearby street first. More distant blocks follow the active camera.
+   await loadDistrict(orderedDistrict(x,z).filter(t=>t.distance<310||t.tile.key.startsWith('moving-')));
    if(stopped)return;
    const signScene=(await assets.load(guid('01a23710-ae55-7fd8-9410-dd167c95b0fe'),'scene')).unwrap();
    if(stopped){assets.release(signScene).unwrap();return;}
@@ -180,29 +173,46 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const snapshot:{id:EntityHandle;pos:V;rotation:{y:number};size:number}[]=[];
  let lastTraffic=-Infinity;
  let advanceTraffic:((time:number,actor?:{x:number,y:number,z:number})=>void)|undefined;
+ let lastBackgroundLoad=0;
  async function loadSurroundings(){
    if(streaming)return;
    streaming=true;
    try{
     while(wanted.length&&!stopped){
      await nextCityFrame();
+     // Leave headroom for nearby detail, movement and camera turns between
+     // background uploads. Even a slow device gets a slot within half a second.
+     const now=performance.now(),sinceLoad=now-lastBackgroundLoad;
+     if(sinceLoad<120||(sinceLoad<500&&now-lastSlowFrame<100))continue;
      const tile=wanted.shift();
      if(!tile||stopped||loadedCore.has(tile.key))continue;
-     await loadTile(tile);loadedCore.add(tile.key);
+     await loadTile(tile);loadedCore.add(tile.key);lastBackgroundLoad=performance.now();
     }
    }catch(error){console.warn('District streaming',error);cityView='';}
    finally{streaming=false;}
  }
- function updateDistricts(p:V){
+ function updateDistricts(p:V,q:Q){
    if(!baseReady)return;
    const view=skyVisit||(!shift&&mode==='panorama')||(!shift&&mode==='street'&&p[1]>18)?'vista':shift||mode==='home'?'inside':'street';
-   if(view===cityView&&Math.hypot(p[0]-focusX,p[2]-focusZ)<64)return;
-   focusX=p[0];focusZ=p[2];cityView=view;
+   // Camera forward (-Z) projected onto the street.
+   const dx=-2*(q[0]*q[2]+q[3]*q[1]),dz=2*(q[0]*q[0]+q[1]*q[1])-1;
+   const yaw=Math.atan2(dx,dz);
+   if(view===cityView&&Math.hypot(p[0]-focusX,p[2]-focusZ)<64&&
+      (view!=='street'||Math.cos(yaw-focusYaw)>.97))return;
+   focusX=p[0];focusZ=p[2];focusYaw=yaw;cityView=view;
    for(const tile of districts){
     const visible=view==='vista'||view==='street'&&Math.hypot(tile.x-focusX,tile.z-focusZ)<(tile.visible?1060:960);
     if(visible!==tile.visible){world.set(tile.id,Visibility,{state:visible?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();tile.visible=visible;}
    }
-   wanted=view==='inside'?[]:orderedDistrict(focusX,focusZ).filter(t=>!loadedCore.has(t.tile.key)&&(view==='vista'||t.distance<960)).map(t=>t.tile);
+   wanted=view==='inside'?[]:orderedDistrict(focusX,focusZ).filter(({tile,distance})=>{
+     if(loadedCore.has(tile.key)||!Number.isFinite(distance))return false;
+     if(view==='vista'||distance<400)return true;
+     if(distance>=960)return false;
+     const [ix,iz]=tile.key.split('_').map(Number);
+     const forward=((ix+.5)*256-focusX)*Math.sin(yaw)+((iz+.5)*256-focusZ)*Math.cos(yaw);
+     // Keep a half-diagonal margin for buildings straddling the edge of the view.
+     return forward+182>distance*.38;
+   }).map(t=>t.tile);
    if(wanted.length)void loadSurroundings();
  }
  let loadingCity:Promise<void>|undefined;
@@ -210,7 +220,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
   return loadingCity??=loadCity(x,z).then(()=>{if(stopped)return;advanceTraffic=traffic((kind:string,size=1,trail?:string)=>{const model=fleet.get('moving-'+kind);if(!model)throw Error('Missing transit mesh '+kind);const id=drawable(model,facade,[0,-800,0]),pos:V=[0,0,0],rotation={y:0};const effect=trail??kind+'-lights';if(projections.has(effect))projection(effect,[0,0,0],id);snapshot.push({id,pos,rotation,size});return {position:{set(x:number,y:number,z:number){pos[0]=x;pos[1]=y;pos[2]=z;}},rotation};});});
  }
 let mode='';
- let shift:V|null=null,skyVisit=false;
+ let shift:V|null=null,skyVisit=false,retainStreetUntil=0;
  const visit:EntityHandle[]=[];
  const cutaway:{id:EntityHandle;x:number;z:number;visible:boolean}[]=[];
  function project(p:V):V{return shift?[p[0]+shift[0],p[1]+shift[1],p[2]+shift[2]]:p;}
@@ -226,6 +236,7 @@ let mode='';
  function openInstance(theme:string,origin:V){
    closeInstance();
    shift=[24000-origin[0],-origin[1],-origin[2]];
+   retainStreetUntil=performance.now()+45000;
    if(theme==='sky'){
      skyVisit=true;
      for(const geom of skylineMeshes)addSkyline(geom);
@@ -241,15 +252,15 @@ let mode='';
    }
  }
 
- return {view,spellPlane,openInstance,closeInstance,ensureCity,prepareDoorstep,warmEntrance,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded};},
+ return {view,spellPlane,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded};},
  setReducedEffects(enabled:boolean){reducedEffects=enabled;view.setReducedEffects(enabled);},
  transit(time:number,actor?:{x:number,y:number,z:number}){if(!advanceTraffic||time>=lastTraffic&&time-lastTraffic<1/30)return;lastTraffic=time;advanceTraffic(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
  poseSample(){const joint=wrists.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},
  hand(name:string){const e=wrists.get(name);if(!e)return;const t=world.get(e,GlobalTransform);if(!t.ok)return;return Array.from(t.value.world.slice(12,15),(v,i)=>v-(shift?.[i]??0));},
- region(next:string){if(mode===next)return;mode=next;view.lighting(next==="home",next==="sky");world.set(fog,Fog,{density:next==='home'?0:.00063}).unwrap();},
+ region(next:string){if(mode===next)return;if(next==='home'&&mode==='street')retainStreetUntil=performance.now()+45000;mode=next;view.lighting(next==="home",next==="sky");world.set(fog,Fog,{density:next==='home'?0:.00063}).unwrap();},
  camera(p:V,q:Q,a:number){
   p=project(p);
-  updateDistricts(p);
+  updateDistricts(p,q);
   if(shift&&cutaway.length){
     const dx=p[0]-24000,dz=p[2],distance=Math.hypot(dx,dz);
     for(const part of cutaway){
@@ -263,9 +274,10 @@ let mode='';
   if(mode==='home'&&entranceApproach&&!shift){
     streetDetails.update(entranceApproach[0],entranceApproach[2],true);
     nearDetails.update(entranceApproach[0],entranceApproach[2],true);
-  }else if(mode!=='home'||!keepEntranceDetails){
+  }else if((!shift&&mode!=='home')||performance.now()>=retainStreetUntil){
+    // The home and instances sit outside the street camera range. Keep the last
+    // neighbourhood through a short visit so returning reuses its meshes.
     entranceApproach=null;
-    keepEntranceDetails=false;
     streetDetails.update(p[0],p[2],!shift&&mode!=="home"&&p[1]<135);
     nearDetails.update(p[0],p[2],!shift&&mode!=="home"&&p[1]<100);
   }
