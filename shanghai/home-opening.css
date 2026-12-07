@@ -35,38 +35,20 @@
 }
 
 .home-world {
-  display: flex;
-  justify-content: center;
-  overflow: auto;
-  padding: 5cqh 6cqw;
+  display: grid;
   background: linear-gradient(90deg, #0d191adb, #0f1d20e8 35% 65%, #0d191adb);
   pointer-events: auto;
 }
 
-.home-world-card {
-  box-sizing: border-box;
-  width: min(100%, 76cqw, 29em);
-  margin: auto 0;
-  padding: clamp(16px, 4cqmin, 38px);
+.home-world button {
+  border: 0;
+  padding: 0;
+  background: transparent;
   color: #eeeada;
-  font-family: "Songti SC", SimSun, serif;
-  font-size: clamp(16px, 2.8cqmin, 22px);
+  font: clamp(20px, 3cqmin, 28px)/1.5 "Songti SC", SimSun, serif;
+  cursor: pointer;
 }
 
-.home-world-card h1 {
-  margin: 0 0 .7em;
-  color: #fff5dc;
-  font-size: clamp(22px, 5cqmin, 42px);
-  line-height: 1.2;
-}
-
-.home-world-card p {
-  margin: 0 0 .9em;
-  font-size: clamp(16px, 2.85cqmin, 23px);
-  line-height: 1.72;
-}
-
-#native-shanghai .home-world button,
 #native-shanghai[data-opening=leave] [data-act=interact] {
   min-width: 110px;
   min-height: 44px;
@@ -81,9 +63,10 @@
   pointer-events: auto;
 }
 
-.home-world button:focus-visible {
-  outline: 2px solid #e6c994;
-  outline-offset: 3px;
+.home-world button:focus-visible { outline: none; }
+.home-world button:focus-visible span {
+  outline: 1px solid #e6c994;
+  outline-offset: 6px;
 }
 
 #native-shanghai[data-opening=leave] .actions {

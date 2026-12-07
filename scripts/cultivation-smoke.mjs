@@ -19,5 +19,5 @@ export default async function(play){
  const result=(await play.state(read)).cultivation;
  await play.reload();await ready();
  await play.waitFor(s=>s.cultivation.stage===1&&s.cultivation.flags.attackLesson,{read});
- return {wokeAtHome:true,eyelids:true,monologue:true,worldIntroduction:true,walkedToExit:true,walkedToSchool:true,resumedInStreet:true,reloadedAtSchool:true,stage:result.stage,attack:result.flags.attackLesson,dodge:result.flags.dodgeLesson};
+ return {wokeAtHome:true,eyelids:true,monologue:true,openingPlaceholder:true,walkedToExit:true,walkedToSchool:true,resumedInStreet:true,reloadedAtSchool:true,stage:result.stage,attack:result.flags.attackLesson,dodge:result.flags.dodgeLesson};
 }

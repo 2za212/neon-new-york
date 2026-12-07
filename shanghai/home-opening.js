@@ -30,13 +30,8 @@ export function createHomeOpening(ui,canvas) {
    <path></path><path></path>
   </svg>
   <p class="home-thought" aria-live="polite" hidden></p>
-  <section class="home-world" role="dialog" aria-modal="true" aria-labelledby="home-world-title" hidden>
-   <div class="home-world-card">
-    <h1 id="home-world-title">昨夜</h1>
-    <p>灵气刚复苏那会儿，引气台还只在新闻里见过。如今学校体育馆里就有一座。</p>
-    <p>昨夜，多年后的我送回了诸天万界系统。我翻到战录末页，那个败下阵来的仙帝，长着我的脸。</p>
-    <button type="button">起身</button>
-   </div>
+  <section class="home-world" role="dialog" aria-modal="true" aria-labelledby="home-world-placeholder" hidden>
+   <button type="button" aria-label="【占位】，继续游戏"><span id="home-world-placeholder">【占位】</span></button>
   </section>`;
  ui.append(overlay);
  const lids=overlay.querySelector('.home-lids');

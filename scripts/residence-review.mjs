@@ -8,7 +8,7 @@ export default async function(play,{continueTour=false,opening=false,checkIntro=
  const finishRecording=continueTour?null:await recordPlay(p,'七街里201室');
  if(opening){
   if((await state()).cultivation.active)throw Error('新档在起床前进入了学校');
-  const world=p.getByRole('dialog',{name:'昨夜'});
+  const world=p.getByRole('dialog',{name:'【占位】',exact:true});
   if(checkIntro){
    const lids=ui.locator('.home-lids');
    await lids.waitFor();
@@ -25,15 +25,22 @@ export default async function(play,{continueTour=false,opening=false,checkIntro=
    await captureLocation('bedroom-monologue');
   }
   await world.waitFor();
-  if(await ui.locator('.home-thought').isVisible())throw Error('世界观卡叠在了独白上');
-  if(await world.getByRole('button').count()!==1)throw Error('世界观卡出现了多余按钮');
-  await captureLocation('world-introduction');
+  if(await ui.locator('.home-thought').isVisible())throw Error('占位界面叠在了独白上');
+  if((await world.innerText()).trim()!=='【占位】'||await world.getByRole('button').count()!==1)throw Error('占位界面出现了额外内容');
+  await captureLocation('opening-placeholder');
   const position=(await state()).position;
   await p.keyboard.down('KeyW');
   await play.advance(.3);
   await p.keyboard.up('KeyW');
-  if((await state()).position.some((value,index)=>value!==position[index]))throw Error('世界观卡打开时角色移动了');
-  await world.getByRole('button',{name:'起身',exact:true}).click();
+  if((await state()).position.some((value,index)=>value!==position[index]))throw Error('占位界面打开时角色移动了');
+  if(checkIntro){
+   await p.keyboard.press('KeyE');
+   await world.waitFor({state:'hidden'});
+   if(await ui.getAttribute('data-opening')!=='leave')throw Error('按 E 未进入住宅行走');
+   await play.reload();
+   await world.waitFor();
+  }
+  await world.getByRole('button',{name:'【占位】，继续游戏',exact:true}).click();
   await world.waitFor({state:'hidden'});
   if(await ui.locator('.hint').isVisible()||await p.locator('#forgeax-status').isVisible())throw Error('卧室仍显示常驻操作或调试文字');
  }
