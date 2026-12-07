@@ -22,7 +22,7 @@ function wingMeshes(r,side){
 
 export function flightEffects(r){
  let wings,sparks,orb,bolts,ring;
- let sparkActive=false,stormActive=false;
+ let sparkActive=false,orbActive=false,trailActive=false;
  const park=id=>r.pose(id,hidden,identity,[.001,.001,.001]);
  function init(){
   wings=[wingMeshes(r,-1),wingMeshes(r,1)];
@@ -32,9 +32,10 @@ export function flightEffects(r){
   ring=r.spellPlane(13);
  }
  function clearStorm(){
-  if(stormActive){park(orb);park(ring);bolts.forEach(park);stormActive=false;}
+  if(orbActive){park(orb);orbActive=false;}
+  if(trailActive){park(ring);bolts.forEach(park);trailActive=false;}
  }
- function draw(p,yaw,bank,lean,spread,phase,age,t,speed,trailStart){
+ function draw(p,yaw,bank,lean,spread,phase,age,t,speed,trail){
   if(!wings)init();
   const sin=Math.sin(yaw),cos=Math.cos(yaw),dash=phase==='dash';
   const span=.5+.5*spread;
@@ -60,19 +61,23 @@ export function flightEffects(r){
    });
   }else if(sparkActive){sparks.forEach(park);sparkActive=false;}
   if(phase==='charge'||dash){
-   stormActive=true;
-   const size=dash?4.25:1.3+age*7;
+   orbActive=true;
+   const size=dash?3.7:1.3+age*7;
    r.pose(orb,[p.x,p.y+1.05,p.z],quaternion(0,yaw,0),[size,size,1]);
-   if(dash&&trailStart){
-    const x=p.x-trailStart.x,z=p.z-trailStart.z,len=Math.hypot(x,z),angle=Math.atan2(x,z);
-    const center=[trailStart.x+x*.5,p.y+1.03,trailStart.z+z*.5];
-    const width=2.6+.6*Math.sin(age*38);
-    r.pose(bolts[0],center,quaternion(Math.PI/2,angle,0),[width,Math.max(.02,len),1]);
-    r.pose(bolts[1],center,quaternion(0,angle-Math.PI/2,-Math.PI/2),[width,Math.max(.02,len),1]);
-    const pulse=12*clamp(age/.33,0,1)+1;
-    r.pose(ring,[trailStart.x,p.y+.25,trailStart.z],quaternion(-Math.PI/2,0,0),[pulse,pulse,1]);
-   }
-  }else clearStorm();
+  }else if(orbActive){park(orb);orbActive=false;}
+
+  if(trail&&t-trail.time<.38){
+   trailActive=true;
+   const {start,end}=trail;
+   const x=end.x-start.x,z=end.z-start.z,len=Math.hypot(x,z),angle=Math.atan2(x,z);
+   const center=[start.x+x*.5,end.y+1.03,start.z+z*.5];
+   const width=(3.85+.48*Math.sin(t*38))*Math.max(.01,1-(t-trail.time)/.38);
+   const sy=Math.sin(angle/2)*Math.SQRT1_2,cy=Math.cos(angle/2)*Math.SQRT1_2;
+   r.pose(bolts[0],center,[cy,sy,-sy,cy],[width,Math.max(.02,len),1]);
+   r.pose(bolts[1],center,quaternion(0,angle-Math.PI/2,-Math.PI/2),[width,Math.max(.02,len),1]);
+   const pulse=(2+Math.min(len*.28,10))*Math.max(.01,1-(t-trail.time)/.38);
+   r.pose(ring,[start.x,end.y+1.05,start.z],quaternion(0,angle,0),[pulse,pulse,1]);
+  }else if(trailActive){park(ring);bolts.forEach(park);trailActive=false;}
  }
  return {draw,clear(){if(!wings)return;wings.flat().forEach(park);if(sparkActive)sparks.forEach(park);sparkActive=false;clearStorm();}};
 }

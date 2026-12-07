@@ -50,12 +50,15 @@ export function entranceMarkers(r,height){
     marker={parts,shown:false,live:false};visible.set(rift.id,marker);
    }
    const yaw=Math.round(Math.atan2(dx,dz)*12)/12,ground=height(rift.x,rift.z)??0;
-   const labelY=Math.hypot(dx,dz)<12?3.2:6.25;
+   const nearby=Math.hypot(dx,dz)<12;
+   const labelY=nearby?2.95:4.75;
    if(!marker.shown||marker.yaw!==yaw||marker.labelY!==labelY){
     const q=quaternion(0,yaw,0);
     const p=[rift.x,ground+1.35,rift.z];
     r.pose(marker.parts[0],p,q,[.92,1.3,.8]);r.pose(marker.parts[1],p,q,[1.8,2.6,1]);
-    r.pose(marker.parts[2],[rift.x,ground+labelY,rift.z],q,[3.1,.87,1]);
+    const labelWidth=nearby?1.85:2.55;
+    r.pose(marker.parts[2],[rift.x+Math.sin(yaw)*.25,ground+labelY,rift.z+Math.cos(yaw)*.25],
+     q,[labelWidth,labelWidth*.28,1]);
     r.pose(marker.parts[3],[rift.x,ground+4,rift.z],q,[1.66,7.8,1]);
     marker.shown=true;marker.yaw=yaw;marker.labelY=labelY;
    }

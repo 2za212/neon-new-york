@@ -71,7 +71,7 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
    }
   }else{
    if(phase==='charge'&&age>=.28){
-    enter('dash');lastBoost=p.clone();sound('thunder');
+    enter('dash');lastBoost={start:p.clone(),end:p.clone(),time:clock};sound('thunder');
    }
    const forward=phase==='dash'?headingLocked:yaw+Math.PI;
    const [sin,cos]=[Math.sin(forward),Math.cos(forward)];
@@ -91,6 +91,7 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
     velocity.set(0,0,0);
     if(phase==='dash')enter('flight');
    }
+   if(phase==='dash'){lastBoost.end.copy(p);lastBoost.time=clock;}
    pace=Math.hypot(velocity.x,velocity.z);
    const goal=pace>.3?Math.atan2(velocity.x,velocity.z):forward;
    bearing+=angleDelta(bearing,goal)*(1-Math.exp(-dt*9));
