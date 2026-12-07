@@ -20,6 +20,29 @@ describe('freight bridge',()=>{
  });
 });
 describe('streamed facade meshes',()=>{
+ it('loads the 32 m props around the camera and retires them beyond the exit radius',async()=>{
+  const ids=['28d92b67-385a-53e7-b54b-8719b351a5bb','90156544-1c76-53d4-b760-f328911fa823'];
+  const assets={load:vi.fn(async()=>({ok:true,value:7})),release:vi.fn(()=>({unwrap(){}}))};
+  const world={spawn:()=>({unwrap:()=>42}),despawn:vi.fn(()=>({unwrap(){}}))};
+  const stream=streamStreetDetails(world,assets,1,{
+   entries:[{key:'detail_-4_-1',guid:ids[0]},{key:'detail_18_3',guid:ids[1]}],
+   size:32,halfExtent:0,enter:105,leave:120,concurrency:1
+  });
+  stream.update(-112,-16,false);
+  expect(assets.load).not.toHaveBeenCalled();
+  stream.update(-212,-16,true);
+  await Promise.resolve();await Promise.resolve();
+  expect(stream.stats().loaded).toBe(1);
+  stream.update(-224,-16,true);
+  expect(world.despawn).not.toHaveBeenCalled();
+  stream.update(-240,-16,true);
+  expect(world.despawn).toHaveBeenCalledTimes(1);
+  stream.update(592,112,true);
+  await Promise.resolve();await Promise.resolve();
+  expect(assets.load.mock.calls.map(([id])=>AssetGuid.format(id))).toEqual(ids);
+  stream.dispose();
+  expect(assets.release).toHaveBeenCalledTimes(2);
+ });
  it('renders both original architecture and new fitted bays in an overlapping cell',async()=>{
   const original=new Map(cells.map(c=>[c.key.slice(7),c.guid]));
   const bay=relief.find(c=>original.has(c.key.slice(7)));

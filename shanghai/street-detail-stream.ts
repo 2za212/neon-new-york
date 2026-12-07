@@ -9,12 +9,17 @@ import relief from './facade-relief-map.json';
 
 type Cell = { key:string; guid:string; x:number; z:number; wanted:boolean; pending:boolean;
   remove?:()=>void; retryAt:number };
-export function streamStreetDetails(world:World,assets:AssetRegistry,material:AssetHandle<'material'>){
+type DetailLayer = { entries:readonly {key:string;guid:string}[]; size:number; halfExtent:number;
+  enter:number; leave:number; concurrency:number };
+const facadeLayer:DetailLayer={entries:[...survey,...relief],size:128,halfExtent:64,enter:84,leave:104,concurrency:3};
+export function streamStreetDetails(world:World,assets:AssetRegistry,material:AssetHandle<'material'>,layer=facadeLayer){
+ const {size,halfExtent,enter,leave,concurrency}=layer;
+ const reach=Math.ceil((leave+halfExtent)/size);
  const cells=new Map<string,Cell[]>();
- for(const entry of [...survey,...relief]){
+ for(const entry of layer.entries){
   const [,ix,iz]=entry.key.split('_');
   const key=ix+'_'+iz,group=cells.get(key)??[];
-  group.push({...entry,x:Number(ix)*128+64,z:Number(iz)*128+64,wanted:false,pending:false,retryAt:0});
+  group.push({...entry,x:(Number(ix)+.5)*size,z:(Number(iz)+.5)*size,wanted:false,pending:false,retryAt:0});
   cells.set(key,group);
  }
  let nearby:Cell[]=[],pending=0,disposed=false,misses=0,lastX=Infinity,lastZ=Infinity;
@@ -38,12 +43,12 @@ export function streamStreetDetails(world:World,assets:AssetRegistry,material:As
   if(!visible){for(const c of nearby){c.wanted=false;remove(c);}nearby=[];lastX=lastZ=Infinity;return;}
   if(Math.hypot(x-lastX,z-lastZ)>8){
    lastX=x;lastZ=z;const next:Cell[]=[];
-   const ix=Math.floor(x/128),iz=Math.floor(z/128);
-   for(let i=ix-2;i<=ix+2;i++)for(let j=iz-2;j<=iz+2;j++){
+   const ix=Math.floor(x/size),iz=Math.floor(z/size);
+   for(let i=ix-reach;i<=ix+reach;i++)for(let j=iz-reach;j<=iz+reach;j++){
     const group=cells.get(i+'_'+j);if(!group)continue;
     for(const c of group){
-    const distance=Math.hypot(Math.max(0,Math.abs(x-c.x)-64),Math.max(0,Math.abs(z-c.z)-64));
-    if(distance<(c.wanted?104:84))next.push(c);
+    const distance=Math.hypot(Math.max(0,Math.abs(x-c.x)-halfExtent),Math.max(0,Math.abs(z-c.z)-halfExtent));
+    if(distance<(c.wanted?leave:enter))next.push(c);
     }
    }
    for(const c of nearby)if(!next.includes(c)){c.wanted=false;remove(c);}
@@ -51,7 +56,7 @@ export function streamStreetDetails(world:World,assets:AssetRegistry,material:As
    for(const c of nearby)c.wanted=true;
   }
   for(const c of nearby){
-   if(pending>=3)break;
+   if(pending>=concurrency)break;
    if(!c.pending&&!c.remove&&performance.now()>=c.retryAt)void load(c);
   }
  }

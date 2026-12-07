@@ -6,7 +6,10 @@ export default async function(play){
  await residence(play,{continueTour:true,opening:true,checkIntro:true});
  await ready();
  await play.screenshot('cultivation-school-arrival');
- await page.keyboard.down('KeyW');await play.advance(1.9);await page.keyboard.up('KeyW');
+ await page.keyboard.down('KeyW');
+ try{
+  for(let i=0;i<30&&(await play.state(read)).cultivation.goal>=1.5;i++)await play.advance(.1);
+ }finally{await page.keyboard.up('KeyW');}
  await play.waitFor(s=>s.cultivation.goal<1.5,{read});
  const school=page.locator('#cultivation');
  if(!await school.getByRole('button',{name:'引气',exact:true}).isVisible()||await school.locator('.task-toggle').isVisible())throw Error('引气交互重复或不可用');

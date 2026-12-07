@@ -21,12 +21,13 @@ function lidContour(left,right,closed,travel,outerY) {
  return `M-20 ${outerY}H220V${rt} C189 ${rt} 174 ${r} 149 ${r} S113 ${mid} 100 ${mid} S73 ${l} 51 ${l} S12 ${lt} -20 ${lt}Z`;
 }
 
-export function createHomeOpening(ui,canvas) {
+export function createHomeOpening(ui) {
  const overlay=document.createElement('div');
  overlay.className='home-opening';
  overlay.hidden=true;
  overlay.innerHTML=`
   <svg class="home-lids" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
+   <rect width="200" height="100" fill="#090a0e" opacity=".19"></rect>
    <path></path><path></path>
   </svg>
   <p class="home-thought" aria-live="polite" hidden></p>
@@ -36,6 +37,7 @@ export function createHomeOpening(ui,canvas) {
  ui.append(overlay);
  const lids=overlay.querySelector('.home-lids');
  const [upper,lower]=lids.querySelectorAll('path');
+ const shade=lids.querySelector('rect');
  const thought=overlay.querySelector('.home-thought');
  const world=overlay.querySelector('.home-world');
  const rise=world.querySelector('button');
@@ -59,7 +61,8 @@ export function createHomeOpening(ui,canvas) {
   if(next==='wake'){
    drawLids(0,0);
    lids.style.opacity='1';
-  }else canvas.style.removeProperty('filter');
+   shade.setAttribute('opacity','.19');
+  }
   if(next==='thought')thought.textContent='该去七街中学了。';
   if(next==='world')rise.focus({preventScroll:true});
   if(next==='leave')rise.blur();
@@ -78,7 +81,7 @@ export function createHomeOpening(ui,canvas) {
    else{
     drawLids(lidOpening(age),lidOpening(age-.075));
     const defocus=1-smooth(age,wakeSeconds*.66,wakeSeconds*.98);
-    canvas.style.filter=`blur(${(1.3*defocus).toFixed(3)}vmin) brightness(${(1-.19*defocus).toFixed(3)})`;
+    shade.setAttribute('opacity',String(.19*defocus));
    }
    if(age>=(reduced?.52:wakeSeconds))change('thought');
   }else if(phase==='thought'&&age>=thoughtSeconds){
