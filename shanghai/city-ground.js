@@ -4,7 +4,7 @@ function fromBase64(data){
  if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(data);
  return Uint8Array.from(atob(data),c=>c.charCodeAt(0));
 }
-function decode(tile){
+export function decodeHeightmap(tile){
  if(!tile.runs)return fromBase64(tile.data);
  const pairs=fromBase64(tile.runs),bytes=new Uint8Array(tile.w*tile.h);
  let offset=0;
@@ -33,7 +33,7 @@ function sample(t,x,z){
  const i=Math.round((x-t.x)/t.step),j=Math.round((z-t.z)/t.step);
  if(i<0||j<0||i>=t.w||j>=t.h)return undefined;
  let bytes=samples.get(t);
- if(!bytes){bytes=decode(t);samples.set(t,bytes);}
+ if(!bytes){bytes=decodeHeightmap(t);samples.set(t,bytes);}
  return bytes[j*t.w+i];
 }
 export function streetHeight(x,z){

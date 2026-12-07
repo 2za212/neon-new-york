@@ -19,15 +19,11 @@ export default async function(play){
   await button('神识').click();
   await wait(s=>s.city?.senseRadius>1&&s.city.senseRadius<20);
   await play.screenshot('spirit-wave');
-  const dialog=page.getByRole('dialog',{name:'神识'});
-  await dialog.waitFor();
-  for(const name of ['石阶洞','苔井','断桥石窟']){
-   await dialog.getByRole('button',{name:new RegExp(name)}).waitFor();
-  }
-  assert.equal(await dialog.getByRole('button',{name:/回廊/}).count(),0);
-  await play.screenshot('spirit-results');
-  await dialog.getByRole('button',{name:/石阶洞/}).click();
-  assert.ok((await state()).cultivation.discoveredRifts.includes('rift-stair'));
+  await wait(s=>s.city?.senseRadius===null&&s.cultivation.discoveredRifts.length===3);
+  const discovery=(await state()).cultivation.discoveredRifts;
+  assert.deepEqual([...discovery].sort(),['rift-arch','rift-stair','rift-well']);
+  assert.equal(await page.getByRole('dialog',{name:'神识'}).count(),0);
+  await play.screenshot('world-rift-markers');
   assert.equal(await button('进入石阶洞').isVisible(),false);
   const canvas=page.locator('canvas#app'),rect=await canvas.boundingBox();
   for(let i=0;i<6;i++){

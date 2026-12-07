@@ -6,13 +6,14 @@ import type {World,EntityHandle} from '@forgeax/engine/ecs';
 import type {AssetRegistry} from '@forgeax/engine/assets-runtime';
 import {AssetGuid} from '@forgeax/engine/pack/guid';
 import {ChildOf,Children,Name,GlobalTransform,Transform,worldDespawnScene} from '@forgeax/engine/scene';
-import {MeshFilter,MeshRenderer,Visibility,VisibilityStateValue,Materials,SkyboxBackground,Fog,FogModeValue} from '@forgeax/engine/render';
+import {MeshFilter,MeshRenderer,Visibility,VisibilityStateValue,Materials,SkyboxBackground,Fog,FogModeValue,CanvasTexture} from '@forgeax/engine/render';
 import {AnimationPlayer,bindAnimationTargets} from '@forgeax/engine/animation';
 import {createPrimitiveMesh,createPlaneGeometry,createTorusGeometry,createCylinderGeometry} from '@forgeax/engine/geometry';
 import {surfaceId,names,packageId} from './surfaces.ts';
 import {actor,cityMeshes} from './asset-ids.ts';
 import bankProfiles from './banks.json';
 import {traffic} from './traffic.js';
+import {groupedBoxMesh,type Piece} from './static-props.ts';
 import {createApartmentView} from './apartment-view.ts';
 function guid(id:string){const r=AssetGuid.parse(id);if(!r.ok)throw r.error;return r.value;}
 import durationsByRole from './durations.json';
@@ -31,17 +32,36 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  owned.push(id);return id;}
  const spellMaterial=keep((await assets.load(AssetGuid.derive(packageId,'material/realm-spell'),'material')).unwrap(),h=>assets.release(h).unwrap());
  const spellQuads=new Map<number,typeof cube>();
- function spellPlane(tile:number){
-  let geom=spellQuads.get(tile);
+ function spellShape(tile:number,cylinder=false){
+  const key=cylinder?-tile:tile;
+  let geom=spellQuads.get(key);
   if(!geom){
-   const meshData=createPlaneGeometry(1,1).unwrap();
+   const meshData=cylinder?createCylinderGeometry(1,1,1,64,1,true).unwrap():createPlaneGeometry(1,1).unwrap();
    // Both the canonical attribute and the packed vertex stream identify the atlas cell.
    const uv=meshData.attributes?.uv;
    if(!(uv instanceof Float32Array))throw Error('Spell plane requires float UV coordinates');
-   for(let i=0;i<4;i++){uv[i*2]=uv[i*2]!+tile;meshData.vertices[i*12+6]=uv[i*2]!;}
-   geom=keep(assets.create(meshData).unwrap(),h=>assets.release(h).unwrap());spellQuads.set(tile,geom);
+   for(let i=0;i<uv.length/2;i++){uv[i*2]=Math.min(.9999,uv[i*2]!)+tile;meshData.vertices[i*12+6]=uv[i*2]!;}
+   geom=keep(assets.create(meshData).unwrap(),h=>assets.release(h).unwrap());spellQuads.set(key,geom);
   }
   return drawable(geom,spellMaterial,[0,-900,0]);
+ }
+ const spellPlane=(tile:number)=>spellShape(tile);
+ const spellCylinder=(tile:number)=>spellShape(tile,true);
+ const labelQuad=keep(assets.create(createPlaneGeometry(1,1).unwrap()).unwrap(),h=>assets.release(h).unwrap());
+ function worldLabel(text:string){
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=72;
+  const ctx=canvas.getContext('2d')!;
+  ctx.fillStyle='#12302e';ctx.fillRect(12,6,232,58);
+  ctx.strokeStyle='#8edec5';ctx.lineWidth=2;ctx.strokeRect(12,6,232,58);
+  ctx.font='bold 31px Microsoft YaHei, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#e5f8df';ctx.fillText(text,128,36,208);
+  const texture=keep(new CanvasTexture(canvas,{flipY:false}),t=>t.dispose());
+  const material=mat(Materials.unlit('#ffffff',{baseColorTexture:{source:texture.source},renderState:{cullMode:'none'}}));
+  return drawable(labelQuad,material,[0,-900,0]);
+ }
+ function bodyMesh(pieces:Piece[],color:string,lit=false){
+  const shape=keep(assets.create(groupedBoxMesh(pieces,[0,0,0])).unwrap(),h=>assets.release(h).unwrap());
+  return drawable(shape,surface(color,lit),[0,-900,0]);
  }
  const projectionMaterial=keep((await assets.load(guid(overlayAssets.material),'material')).unwrap(),h=>assets.release(h).unwrap());
  const projections=new Map<string,typeof cube>();
@@ -258,13 +278,13 @@ let mode='';
    }
  }
 
- return {view,spellPlane,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded};},
+ return {view,spellPlane,spellCylinder,worldLabel,bodyMesh,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded};},
  setReducedEffects(enabled:boolean){reducedEffects=enabled;view.setReducedEffects(enabled);},
  transit(time:number,actor?:{x:number,y:number,z:number}){if(!advanceTraffic||time>=lastTraffic&&time-lastTraffic<1/30)return;lastTraffic=time;advanceTraffic(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
  poseSample(){const joint=wrists.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},
  hand(name:string){const e=wrists.get(name);if(!e)return;const t=world.get(e,GlobalTransform);if(!t.ok)return;return Array.from(t.value.world.slice(12,15),(v,i)=>v-(shift?.[i]??0));},
  region(next:string){if(mode===next)return;if(next==='home'&&mode==='street')retainStreetUntil=performance.now()+45000;mode=next;view.lighting(next==="home",next==="sky");world.set(fog,Fog,{density:next==='home'?0:.00063}).unwrap();},
- camera(p:V,q:Q,a:number){
+ camera(p:V,q:Q,a:number,fov?:number){
   p=project(p);
   updateDistricts(p,q);
   if(shift&&cutaway.length){
@@ -291,8 +311,16 @@ let mode='';
   const streetLevel=mode==='street'||mode==='panorama'&&p[1]<8;
   // Panorama cameras do not approach surfaces as closely as the walking camera.
   const near=mode==='home'?.055:mode==='panorama'&&p[1]>=8?.55:.13;
-  view.camera(p,q,a,streetLevel?.78:1.03,mode==="panorama"?53*Math.PI/180:Math.PI/3,near);},
- actor(p:V,yaw:number,visible:boolean){world.set(anchor,Transform,{pos:project(p),quat:[0,Math.sin(yaw/2),0,Math.cos(yaw/2)],scale:visible?[1,1,1]:[.00001,.00001,.00001]}).unwrap();},
+  view.camera(p,q,a,streetLevel?.78:1.03,fov??(mode==="panorama"?53*Math.PI/180:Math.PI/3),near);},
+ actor(p:V,yaw:number,visible:boolean,pitch=0,roll=0){
+  const sy=Math.sin(yaw/2),cy=Math.cos(yaw/2);
+  let quat:Q=[0,sy,0,cy];
+  if(pitch||roll){
+   const sx=Math.sin(pitch/2),cx=Math.cos(pitch/2),sz=Math.sin(roll/2),cz=Math.cos(roll/2);
+   quat=[sx*cy*cz+cx*sy*sz,cx*sy*cz-sx*cy*sz,cx*cy*sz-sx*sy*cz,cx*cy*cz+sx*sy*sz];
+  }
+  world.set(anchor,Transform,{pos:project(p),quat,scale:visible?[1,1,1]:[.00001,.00001,.00001]}).unwrap();
+ },
  motion(name:string,restart=false,speed=1,clipTime=0){const i=clipNames.indexOf(name as keyof typeof actor.clips);if(i<0||i===active&&!restart)return;
  const p=world.get(root,AnimationPlayer).unwrap();const times=Array.from(p.times),speeds=Array.from(p.speeds);previous=active;active=i;fade=0;times[i]=clipTime;speeds[i]=speed;
  world.set(root,AnimationPlayer,{times,speeds}).unwrap();},

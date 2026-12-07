@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {evolve,fresh,SAVE_KEY} from '../shanghai/cultivation-state.js';
+import {sitOnTerrace} from './rooftop-checkpoints.mjs';
+import rifts from './rift-exploration-play.mjs';
+
+export default async function(play){
+ const read='shanghai.player',page=play.page,state=()=>play.state(read);
+ const wait=fn=>play.waitFor(fn,{read,timeoutMs:35000});
+ const button=name=>page.getByRole('button',{name,exact:true});
+ let save=fresh();
+ for(const e of [...sitOnTerrace,{type:'awake'},{type:'roofMove',x:170,z:-671}])save=evolve(save,e);
+ await page.evaluate(({key,slot,save})=>{
+  const u=new URL(location.href);u.searchParams.set('play','cultivation');u.searchParams.set('cultivation-slot',slot);
+  history.replaceState(null,'',u);localStorage.setItem(key+'.'+slot,JSON.stringify(save));
+ },{key:SAVE_KEY,slot:randomUUID(),save});
+ await play.reload();
+ await wait(s=>s.ready&&s.city?.roof==='roof');
+ await play.step('天台展翼、升降并落回屋顶',async()=>{
+  assert.equal(await button('遁').isVisible(),false);
+  await button('身法').click();
+  await wait(s=>s.city?.flight==='flight'&&s.position[1]>36);
+  await play.screenshot('spread-wings');
+  await page.keyboard.down('KeyR');
+  try{await play.advance(.36);}finally{await page.keyboard.up('KeyR');}
+  assert.ok((await state()).position[1]>41);
+  await button('降落').click();
+  await wait(s=>s.city?.roof==='roof'&&!s.city.flight&&Math.abs(s.position[1]-31.14)<.12);
+ });
+ await play.step('展翼飞过屋顶并施展风雷遁',async()=>{
+  await button('身法').click();await wait(s=>s.city?.flight==='flight');
+  const [x,y,z]=(await state()).position;
+  await page.keyboard.down('KeyW');
+  try{await play.advance(.45);}finally{await page.keyboard.up('KeyW');}
+  const before=(await state()).position;
+  assert.ok(Math.hypot(before[0]-x,before[2]-z)>2);
+  await button('遁').click();
+  await wait(s=>s.city?.flight==='dash'&&s.position[0]>before[0]+4);
+  await play.screenshot('wind-thunder-dash');
+  await wait(s=>s.city?.flight==='flight');
+  const after=(await state()).position;
+  assert.ok(after[0]-before[0]>26);
+  assert.ok(Math.abs(after[1]-y)<1);
+  await play.reload();await wait(s=>s.ready&&s.city?.roof==='roof'&&!s.city.flight);
+ });
+ await play.step('天台神识扫过并在场景标识入口',async()=>{
+  await button('神识').click();
+  await wait(s=>s.city?.senseRadius>5&&s.city.senseRadius<24);
+  await play.screenshot('rooftop-spirit-wave');
+  await wait(s=>s.city?.senseRadius===null&&s.cultivation.discoveredRifts.length===3);
+  assert.equal(await page.getByRole('dialog',{name:'神识'}).count(),0);
+ });
+ return {flight:true,dash:true,roofLanding:true,...await rifts(play)};
+}

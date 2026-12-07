@@ -148,3 +148,24 @@
     padding: 18px var(--right) var(--bottom) var(--left);
   }
 }
+
+#city-journey .flight-controls {
+ position:absolute;right:var(--right);bottom:calc(var(--bottom) + 8px);
+ display:flex;align-items:end;gap:7px;
+}
+#city-journey .flight-controls button {
+ min-width:52px;min-height:48px;border:1px solid #aa966c;
+ background:linear-gradient(135deg,#39483d,#132c2b);color:#f5db9a;
+ border-radius:10px 2px;font-weight:650;touch-action:none;
+}
+#city-journey .flight-controls [data-boost] {
+ background:linear-gradient(145deg,#5a502f,#252942);border-color:#d4b36c;
+}
+#city-journey .flight-height { display:flex;gap:5px; }
+#city-journey .flight-height button { min-width:44px; }
+#city-journey .flight-notice {
+ position:absolute;bottom:calc(100% + 9px);right:0;
+ padding:3px 9px;background:#152b2deb;color:#f5db9a;white-space:nowrap;
+}
+#city-journey:has(article:not([hidden])) .flight-controls,
+#city-journey[data-flying] :is([data-talk],.street-hud,.nav,.hud-chart) {visibility:hidden;}

@@ -17,8 +17,7 @@ export function groupPieces(pieces:Piece[]){
  return result;
 }
 const unit=createPrimitiveMesh('cube').unwrap();
-export function groupedBoxMesh(boxes:Piece[]){
- const origin=boxes[0]!.position;
+export function groupedBoxMesh(boxes:Piece[],origin=boxes[0]!.position){
  const positions=unit.attributes!.position!,normals=unit.attributes!.normal!,uv=unit.attributes!.uv!;
  const faces=unit.indices;
  if(!(positions instanceof Float32Array)||!(normals instanceof Float32Array)||!(uv instanceof Float32Array)||!faces)throw Error('Missing cube vertex data');

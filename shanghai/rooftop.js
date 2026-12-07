@@ -131,5 +131,5 @@ export function rooftopScene({r,position,command,data,yaw,turn,axes,sprinting,ca
   r.camera([p.x+Math.sin(angle)*distance,p.y+lookUp+Math.sin(pitch)*distance,p.z+Math.cos(angle)*distance],cameraQ(angle,pitch),aspect);
   r.blend(dt);return true;
  }
- return {begin,tick,save,interact,prompt,get phase(){return phase;},get heading(){return bodyYaw;},dispose:clearSky};
+ return {begin,tick,save,interact,prompt,end(){phase='';clearSky();},get phase(){return phase;},get heading(){return bodyYaw;},dispose:clearSky};
 }

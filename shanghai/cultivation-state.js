@@ -156,6 +156,15 @@ export function evolve(input,event){
   need(s.city?.mode==='rooftop'&&!s.city.meditating&&Math.hypot(s.city.x-roofSite.lift[0],s.city.z-roofSite.lift[1])<2,'请回到天台外梯');
   Object.assign(s.city,{mode:'street',x:roofSite.lift[0],z:roofSite.lift[1],target:s.stage?'school':'terrace',contact:null});break;
  }
+ case 'flightLand':{
+  const {x,z,roof}=event;
+  need(!s.active&&s.stage>0&&['street','rooftop'].includes(s.city?.mode),'当前不能飞行');
+  need(Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<=2200&&z>=-1350&&z<=1550,'降落位置无效');
+  need(!roof||onRoof(x,z),'请落在天台内');
+  Object.assign(s.city,{mode:roof?'rooftop':'street',x,z,contact:null,meditating:false});
+  if(roof)s.city.site='terrace';
+  break;
+ }
  case 'awake':need(!s.flags.awake&&s.stage===0,'已经觉醒');
   need(s.city?.mode==='rooftop'&&s.city.meditating&&atCushion(s.city.x,s.city.z),'请在楼顶入定');
   delete s.city.roofWalk;delete s.city.meditating;

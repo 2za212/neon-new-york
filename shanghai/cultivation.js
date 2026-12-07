@@ -550,10 +550,9 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   if(!site)return;
   if(!cameraState)return;
   const base=cameraState.base;
-  stop();modal='explore';paused=true;root.hidden=true;
-  const opened=city.explore({site:site.id,x:site.x+p.x,z:site.z+p.z,origin:[base[0]+p.x,base[1],base[2]+p.z],back:()=>{root.hidden=false;closePanel();},
-   track:()=>streetTo(site.id,{walk:true})});
-  if(!opened){root.hidden=false;closePanel();}
+  if(city.explore({site:site.id,x:site.x+p.x,z:site.z+p.z,origin:[base[0]+p.x,base[1],base[2]+p.z],back:()=>{paused=false;}})){
+   stop();paused=true;
+  }
  }
  root.querySelectorAll('[data-action]').forEach(b=>b.onclick=b.dataset.action==='explore'?explore:()=>panel(b.dataset.action));
  function primary(){
@@ -700,6 +699,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   if(ceremony&&!paused){ceremony.left-=dt;renderCeremony();if(ceremony.left<=0)finishAnimation();}
   if(!paused&&!modal&&!ceremony){fx=Math.max(0,fx-dt);actionTime=Math.max(0,actionTime-dt);if(!battle)advanceLesson(dt);}
   const at=city.stops[s().city?.site],field=at&&outdoor(modelArea)&&at.id!=='island',origin=field?[at.x,at.y,at.z+3]:PLACES[modelArea].base,base=cargoFloor?[0,0,0]:battle?(battleBase||[0,0,0]):modelArea==='island'&&!field?[origin[0]+(islandSite?35:0),origin[1],origin[2]-(islandSite===2?35:0)]:origin,wx=base[0]+p.x,wy=base[1],wz=base[2]+p.z;
+  city.updateMarkers(!battle&&!cargoFloor?{x:wx,z:wz}:null);
   const indoor=['school','dojo','lab','home'].includes(modelArea);
   if(!battle){
    if(modelArea==='school'&&quest(s())===2){
@@ -809,5 +809,5 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
    if(clock>=nextHudUpdate||!lastSignature)renderUI();else if(hold)updateHold();
    return true;
  }
- return {open,enterRift,previewEncounter(){if(gridPreview){open();begin(previewId);}},enterSite,locked,questTitle:()=>ROUTE_TITLES[quest(s())]||TITLES[quest(s())],command:commit,data:s,resume(){if(riftById[s().active?.id]&&!commit('recover'))return;if(s().city?.mode==='rooftop'){city.enterRoof(true);return;}if(s().city?.mode==='street'){city.show(s().city.target,{restore:true});}else open();},active:()=>active,key,tick,blur(){stop();if(active)panel('pause');},inspect:()=>({active,paused,modal,aiming,orbit,ceremony:ceremony?.label,quest:quest(s()),area:modelArea,instance:instanceLabel||null,streetBattle:outdoor(modelArea)&&!cargoFloor?battleBase:null,cargoGate:cargoFloor?{x:sideGate.x,z:sideGate.z,phase:cargoRelease!==null?'open':cargoChoice||'waiting',distance:Math.hypot(p.x-sideGate.x,p.z-sideGate.z)}:null,position:[p.x,p.z],goal:modelArea==='home'?Math.hypot(p.x+3.1,p.z+2.23):Math.hypot(p.x,p.z+3),discoveredRifts:Object.keys(s().discoveredRifts||{}),stage:s().stage,branch:s().branch,coreForm:s().coreForm,goldenTrait:s().goldenTrait,realmCap:stats(s()).cap,xp:s().xp,credits:s().credits,hp:battle?.p.hp??s().hp,mp:battle?.p.mp??s().mp,flags:{...s().flags},items:{...s().items},equipped:{...s().equipped},jobs:{...s().jobs},accepted:s().flags.accepted,trait:s().trait,wins:[...s().wins],samples:[...s().samples],battle:battle?{id:s().active?.id,outcome:battle.outcome,dodgeCasts:battle.dodgeCasts,hits:[...battle.hits],time:battle.seconds,branchHits:{...battle.branchHits},used:{...battle.used},cooldowns:{...battle.cd},player:{...battle.p},enemies:battle.enemies.map(e=>({kind:e.kind,rank:e.rank,theme:e.theme,attack:e.attack,x:e.x,z:e.z,hp:e.hp,phase:e.phase,time:e.time,duration:e.duration,yaw:e.yaw})),score:[...battle.score]}:null}),dispose(){closeCargoFloor();hide();sound.dispose();for(const [name,fn] of pointerListeners)window.removeEventListener(name,fn);root.remove();}};
+ return {open,enterRift,previewEncounter(){if(gridPreview){open();begin(previewId);}},enterSite,locked,questTitle:()=>ROUTE_TITLES[quest(s())]||TITLES[quest(s())],command:commit,effectSound(kind){sound.unlock();sound.play(kind);},data:s,resume(){if(riftById[s().active?.id]&&!commit('recover'))return;if(s().city?.mode==='rooftop'){city.enterRoof(true);return;}if(s().city?.mode==='street'){city.show(s().city.target,{restore:true});}else open();},active:()=>active,key,tick,blur(){stop();if(active)panel('pause');},inspect:()=>({active,paused,modal,aiming,orbit,ceremony:ceremony?.label,quest:quest(s()),area:modelArea,instance:instanceLabel||null,streetBattle:outdoor(modelArea)&&!cargoFloor?battleBase:null,cargoGate:cargoFloor?{x:sideGate.x,z:sideGate.z,phase:cargoRelease!==null?'open':cargoChoice||'waiting',distance:Math.hypot(p.x-sideGate.x,p.z-sideGate.z)}:null,position:[p.x,p.z],goal:modelArea==='home'?Math.hypot(p.x+3.1,p.z+2.23):Math.hypot(p.x,p.z+3),discoveredRifts:Object.keys(s().discoveredRifts||{}),stage:s().stage,branch:s().branch,coreForm:s().coreForm,goldenTrait:s().goldenTrait,realmCap:stats(s()).cap,xp:s().xp,credits:s().credits,hp:battle?.p.hp??s().hp,mp:battle?.p.mp??s().mp,flags:{...s().flags},items:{...s().items},equipped:{...s().equipped},jobs:{...s().jobs},accepted:s().flags.accepted,trait:s().trait,wins:[...s().wins],samples:[...s().samples],battle:battle?{id:s().active?.id,outcome:battle.outcome,dodgeCasts:battle.dodgeCasts,hits:[...battle.hits],time:battle.seconds,branchHits:{...battle.branchHits},used:{...battle.used},cooldowns:{...battle.cd},player:{...battle.p},enemies:battle.enemies.map(e=>({kind:e.kind,rank:e.rank,theme:e.theme,attack:e.attack,x:e.x,z:e.z,hp:e.hp,phase:e.phase,time:e.time,duration:e.duration,yaw:e.yaw})),score:[...battle.score]}:null}),dispose(){closeCargoFloor();hide();sound.dispose();for(const [name,fn] of pointerListeners)window.removeEventListener(name,fn);root.remove();}};
 }
