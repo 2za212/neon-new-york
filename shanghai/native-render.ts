@@ -1,6 +1,7 @@
 import overlayAssets from './overlay-assets.json';
 import {streamStreetDetails} from './street-detail-stream.ts';
 import walkableMeshes from './walkable.json';
+import groundSurvey from './walk-grid.json';
 import type {World,EntityHandle} from '@forgeax/engine/ecs';
 import type {AssetRegistry} from '@forgeax/engine/assets-runtime';
 import {AssetGuid} from '@forgeax/engine/pack/guid';
@@ -99,7 +100,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  });
  const coreTiles=cityMeshes.filter(t=>!t.key.startsWith('detail_'));
  const districts:{id:EntityHandle;x:number;z:number;visible:boolean}[]=[];
- let focusX=Infinity,focusZ=Infinity,focusYaw=Infinity,cityView='',baseReady=false,streaming=false;
+ let focusX=Infinity,focusZ=Infinity,focusYaw=Infinity,inCourtyard=false,cityView='',baseReady=false,streaming=false;
  let wanted:typeof coreTiles=[];
  let readyTiles=0,stopped=false;
  async function loadTile(t:typeof coreTiles[number]){
@@ -197,15 +198,20 @@ export async function nativeRender(world:World,assets:AssetRegistry){
    // Camera forward (-Z) projected onto the street.
    const dx=-2*(q[0]*q[2]+q[3]*q[1]),dz=2*(q[0]*q[0]+q[1]*q[1])-1;
    const yaw=Math.atan2(dx,dz);
-   if(view===cityView&&Math.hypot(p[0]-focusX,p[2]-focusZ)<64&&
+   const [doorX,,doorZ]=groundSurvey.door;
+   const courtyard=view==='street'&&p[1]<8&&Math.hypot(p[0]-doorX!,p[2]-doorZ!)<48;
+   if(view===cityView&&courtyard===inCourtyard&&Math.hypot(p[0]-focusX,p[2]-focusZ)<64&&
       (view!=='street'||Math.cos(yaw-focusYaw)>.97))return;
-   focusX=p[0];focusZ=p[2];focusYaw=yaw;cityView=view;
+   focusX=p[0];focusZ=p[2];focusYaw=yaw;inCourtyard=courtyard;cityView=view;
    for(const tile of districts){
     const visible=view==='vista'||view==='street'&&Math.hypot(tile.x-focusX,tile.z-focusZ)<(tile.visible?1060:960);
     if(visible!==tile.visible){world.set(tile.id,Visibility,{state:visible?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();tile.visible=visible;}
    }
    wanted=view==='inside'?[]:orderedDistrict(focusX,focusZ).filter(({tile,distance})=>{
      if(loadedCore.has(tile.key)||!Number.isFinite(distance))return false;
+     // The surrounding blocks enclose the residential lane. Its six doorstep
+     // tiles already cover the view until the player leaves or takes the lift.
+     if(courtyard)return distance<310;
      if(view==='vista'||distance<400)return true;
      if(distance>=960)return false;
      const [ix,iz]=tile.key.split('_').map(Number);
