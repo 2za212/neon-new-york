@@ -118,6 +118,11 @@ export function startGame(sim,r,{startEncounter}={}){
  }
  const text=loc+sub;if(text!==previousText){label.textContent=loc;info.textContent=sub;hint.textContent=leaving?'':mode==='sky'?'WASD 移动 · R/F 升降 · J 普攻 · K 闪避 · 1–7 技能':'WASD 移动 · 拖动转向 · Shift 跑 · 空格跳 · E 互动';previousText=text;}}
  const story=chapter({r,sim,ui,travel,street,height,cameraQ,startEncounter,free:()=>travel("home",spawn)});ui.querySelector("[data-act=chapter]").onclick=story.open;
+ function prepareExit(){
+  if(cityAssets!=='idle'||doorstepStarted)return;
+  doorstepStarted=true;
+  r.prepareDoorstep(door.x,door.z).catch(error=>console.warn('Apartment street preload',error));
+ }
  function returnToDoor(){
   travel('home',exit);
   opening.atDoor();
@@ -174,7 +179,9 @@ export function startGame(sim,r,{startEncounter}={}){
  const startsJourney=entry==='cultivation'||entry==='school'||(!query.has('play')&&!query.has('view')&&!query.has('walk')&&mode==='home');
  function openAtResidence(){
   const saved=journey.data();
-  if(saved.city?.mode==='doorway'){returnToDoor();return true;}
+  if(saved.city?.mode==='doorway'){
+   returnToDoor();prepareExit();return true;
+  }
   if(saved.stage||saved.flags.leftHome||saved.city)return false;
   if(mode!=='home')travel('home',spawn);
   act.innerHTML='<kbd aria-hidden="true">E</kbd> 出门';
@@ -212,10 +219,7 @@ export function startGame(sim,r,{startEncounter}={}){
   if(!gameUI?.inert&&!document.hidden)opening.tick(dt);
   return;
  }
- if(opening.phase==='leave'&&cityAssets==='idle'&&!doorstepStarted&&motor.position.x>0){
-   doorstepStarted=true;
-   r.prepareDoorstep(door.x,door.z).catch(error=>console.warn('Apartment street preload',error));
- }
+ if(opening.phase==='leave'&&motor.position.x>0)prepareExit();
  if(!city.active())yaw+=((held.has('ArrowLeft')?1:0)-(held.has('ArrowRight')?1:0))*dt*1.8;
  const axes=movementAxes(held,opening.phase==='leave'?homeStick.axis:city.stick.axis,city.active());
  const input={moveX:axes.x,moveZ:-axes.z,sprint:held.has('ShiftLeft')||held.has('ShiftRight'),jump:impulse.jump,skillAim:heldSkills.size?skillBindings[Number([...heldSkills.keys()][0].slice(5))-1].id:null};

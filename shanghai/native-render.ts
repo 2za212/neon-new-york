@@ -150,8 +150,10 @@ export async function nativeRender(world:World,assets:AssetRegistry){
    }
  }
  let doorstep:Promise<void>|undefined,keepEntranceDetails=false;
+ let entranceApproach:V|null=null;
  function prepareDoorstep(x:number,z:number){
    // Only the neighbouring blocks are needed from the apartment entrance.
+   if(mode==='home')entranceApproach=[x,0,z];
    return doorstep??=loadDistrict(orderedDistrict(x,z).filter(t=>t.distance<310))
      .catch(error=>{doorstep=undefined;throw error;});
  }
@@ -258,7 +260,11 @@ let mode='';
       }
     }
   }
-  if(mode!=='home'||!keepEntranceDetails){
+  if(mode==='home'&&entranceApproach&&!shift){
+    streetDetails.update(entranceApproach[0],entranceApproach[2],true);
+    nearDetails.update(entranceApproach[0],entranceApproach[2],true);
+  }else if(mode!=='home'||!keepEntranceDetails){
+    entranceApproach=null;
     keepEntranceDetails=false;
     streetDetails.update(p[0],p[2],!shift&&mode!=="home"&&p[1]<135);
     nearDetails.update(p[0],p[2],!shift&&mode!=="home"&&p[1]<100);

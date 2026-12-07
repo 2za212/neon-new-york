@@ -181,13 +181,9 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
  function stop(){battle?.clearInput();keys.clear();stick.reset();hold=0;aiming=false;aimPoint=null;drag=null;aimTouch=null;}
  function prep(){
   if(figures)return;
-  teacher=figure(figureRenderer,'teacher');crew=[figure(figureRenderer,'staff'),figure(figureRenderer,'passenger')];
-  gate=r.model('cube','#c0a16c');barrierLight=r.model('cube','#a1d3b8',true);
   figures=Array.from({length:4},()=>({}));drawSword=swordRenderer(figureRenderer);
-  target=[r.model('cube','#826751'),r.model('cube','#b69a72'),r.model('cube','#685b4e')];
   ring=r.model('ring','#80c9c7',true);glow=r.model('ring','#e5c088',true);aimLane=r.model('cube','#8bbab9',true);
-  for(let i=0;i<4;i++)tells.push([r.model('cube','#ce965d',true),r.model('cube','#ffe2a9',true)]);
-  for(let i=0;i<6;i++)projectiles.push([r.model('sphere','#93dce6',true),r.model('sphere','#ec9478',true)]);
+  tells=Array.from({length:4},()=>[]);projectiles=Array.from({length:6},()=>[]);
  }
  function hide(){
   leaveCargoView();
@@ -760,9 +756,12 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
    const reach=action?.type==='edge'?(s().trait==='blade'?5:4)+(s().flags.returningBlade&&action.stack>=2?2:0):0;
    drawSword([wx,wy,wz],r.hand('hand_r'),bodyYaw,action,live?p.timer:lessonSwing?.time||0,reach);
   }
-  if(modelArea==='school'&&(!battle||scene===encounterScene('duel')))teacher(base[0]-1.15,wy,base[2]-3.65,.60);
+  if(modelArea==='school'&&(!battle||scene===encounterScene('duel'))){
+   teacher??=figure(figureRenderer,'teacher');teacher(base[0]-1.15,wy,base[2]-3.65,.60);
+  }
   if(!battle){
    if(hasPracticePost(modelArea)){
+    target??=[r.model('cube','#826751'),r.model('cube','#b69a72'),r.model('cube','#685b4e')];
     const age=postHit?clock-postHit.at:1;
     const tilt=age<.27?Math.sin(age/.27*Math.PI*2)*.14*(1-age/.27):0;
     const sx=Math.sin(postHit?.yaw||0),cz=Math.cos(postHit?.yaw||0),q=[cz*Math.sin(tilt/2),0,-sx*Math.sin(tilt/2),Math.cos(tilt/2)];
@@ -776,7 +775,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   if(fx||ceremony)pose(glow,[wx,wy+.15,wz],[.7071,0,0,.7071],[1.3+Math.sin(clock*5)*.25,1.3+Math.sin(clock*5)*.25,1.3]);
   drawApproach(base);
   if(cargoFloor)drawCargo(base,{clock,hold,releaseAge:cargoRelease===null?null:clock-cargoRelease,eastExit:!!battle,preview:!battle,selected:cargoChoice==='side'});
-  if(!cargoFloor&&!battle&&modelArea==='cargo'){const done=s().flags.chapter;pose(gate,[base[0]+(done?7:0),wy+1.05,base[2]-9.5],[0,done?.7071:0,0,done?.7071:1],[4.5,.16,.12]);if(done){crew[0](base[0]+3.3,wy,base[2]-6.4,.7);crew[1](base[0]-5,wy,base[2]-8,-.5);pose(barrierLight,[base[0]+2.7,wy+1.25,base[2]-9.5],identity,[.2,.2,.2]);}}
+  if(!cargoFloor&&!battle&&modelArea==='cargo'){const done=s().flags.chapter;gate??=r.model('cube','#c0a16c');pose(gate,[base[0]+(done?7:0),wy+1.05,base[2]-9.5],[0,done?.7071:0,0,done?.7071:1],[4.5,.16,.12]);if(done){if(!crew.length)crew=[figure(figureRenderer,'staff'),figure(figureRenderer,'passenger')];barrierLight??=r.model('cube','#a1d3b8',true);crew[0](base[0]+3.3,wy,base[2]-6.4,.7);crew[1](base[0]-5,wy,base[2]-8,-.5);pose(barrierLight,[base[0]+2.7,wy+1.25,base[2]-9.5],identity,[.2,.2,.2]);}}
   if(battle){for(let i=0;i<battle.enemies.length;i++){const e=battle.enemies[i],f=figures[i];if(e.hp<=0)continue;if(heardPhase.get(e)!==e.phase){heardPhase.set(e,e.phase);if(e.phase==='gather')sound.play(e.kind);}const variant=[e.kind,e.theme,e.rank].join('/');const draw=f[variant]??(f[variant]=enemyFigure(figureRenderer,e.kind,e.theme,e.rank));const hitAge=e.impact?battle.seconds-e.impact.at:1;
    const recoil=hitAge<.18?Math.sin(Math.PI*hitAge/.18)*(e.kind==='boss'?.08:.16):0;
    const duration=e.phase==='strike'?.4:e.phase==='recover'?e.recover:e.duration||1;
@@ -785,7 +784,8 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
    if(live)contactFx.warning(e,i,base);
    if(live&&['gather','plant'].includes(e.phase)){const locked=e.phase==='plant',progress=locked?1:clamp(e.time/e.duration,0,1);
     const tellHeight=e.rank==='crown'?3.94:e.rank==='crystal'?(e.kind==='boss'?3.35:2.77):e.rank==='foundation'&&e.kind==='machine'?1.91:e.kind==='boss'?3.05:e.kind==='student'?2.1:e.kind==='machine'?1.65:e.kind==='armor'?1.85:1.52;
-    pose(tells[i][locked?1:0],[base[0]+e.x,wy+tellHeight,base[2]+e.z],[0,Math.sin(orbit/2),0,Math.cos(orbit/2)],[.24+.65*progress,locked?.16:.10,.12]);
+    const tell=tells[i][+locked]??=r.model('cube',locked?'#ffe2a9':'#ce965d',true);
+    pose(tell,[base[0]+e.x,wy+tellHeight,base[2]+e.z],[0,Math.sin(orbit/2),0,Math.cos(orbit/2)],[.24+.65*progress,locked?.16:.10,.12]);
    }}
    const ally=battle.ally;
    if(ally?.hp>0){
@@ -795,7 +795,8 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
    }
    if(live)for(let i=0;i<Math.min(6,battle.shots.length);i++){
     const sh=battle.shots[i],yaw=Math.atan2(sh.dx,sh.dz)/2;
-    pose(projectiles[i][sh.enemy?1:0],[base[0]+sh.x,wy+.85,base[2]+sh.z],[0,Math.sin(yaw),0,Math.cos(yaw)],sh.enemy?[.22,.22,.39]:[.12,.12,.58]);
+    const shot=projectiles[i][sh.enemy?1:0]??=r.model('sphere',sh.enemy?'#ec9478':'#93dce6',true);
+    pose(shot,[base[0]+sh.x,wy+.85,base[2]+sh.z],[0,Math.sin(yaw),0,Math.cos(yaw)],sh.enemy?[.22,.22,.39]:[.12,.12,.58]);
    }
    for(let i=0;i<Math.min(6,battle.flashes.length);i++)contactFx.impact(battle.flashes[i],i,base,orbit,clock,sound);
    if(live&&(p.action?.type==='divine'||battle.zones.length)){const z=battle.zones[0]||p;pose(glow,[base[0]+z.x,wy+.12,base[2]+z.z],[.7071,0,0,.7071],Array(3).fill(battle.zones.length?1.5:s().stage>=10?4:s().stage>=7?3.5:3));}

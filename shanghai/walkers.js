@@ -4,12 +4,23 @@ const colors=['#638988','#a46c6c','#826a83','#788879','#ad8064','#596e81'];
   const skins=['#c0987b','#a17b68','#b89079','#ceaa8e'],hairs=['#393b40','#483f42','#51464b','#6f655d'];
 
 export function pedestrians(make,place){
- const pool=new Map();let last=-Infinity;return function update(time,eye,ground,cameraYaw,aspect){if(time-last<.10)return;last=time;
- const usage=new Map();
+ const pool=new Map(),usage=new Map(),blocks=new Map();
+ // A route can cross a cell boundary while the camera is still. Include its full path.
+ for(const [i,route] of routes.entries()){
+  const xs=route.points.map(p=>p[0]),zs=route.points.map(p=>p[2]);
+  for(let x=Math.floor((Math.min(...xs)-210)/256);x<=Math.floor((Math.max(...xs)+210)/256);x++){
+   for(let z=Math.floor((Math.min(...zs)-210)/256);z<=Math.floor((Math.max(...zs)+210)/256);z++){
+    const key=x+','+z;if(!blocks.has(key))blocks.set(key,[]);blocks.get(key).push(i);
+   }
+  }
+ }
+ let last=-Infinity;return function update(time,eye,ground,cameraYaw,aspect){if(time-last<.10)return;last=time;
+ usage.clear();
  // Reject people behind the camera before allocating articulated voxel parts. The margin
  // includes the third-person boom and keeps people at the edges during camera turns.
  const fx=-Math.sin(cameraYaw),fz=-Math.cos(cameraYaw),slope=Math.max(1,aspect)*.66;
- if(eye)for(const [i,r] of routes.entries()){
+ if(eye)for(const i of blocks.get(Math.floor(eye.x/256)+','+Math.floor(eye.z/256))||[]){
+      const r=routes[i];
       const {speed,role,seed}=r,run=r.length/speed;
       const stop=role==='boarding'?Math.max(2,(46-2*run)*.5):role==='wait'?13:role==='browse'?5.5:role==='resident'?14:role==='porter'?8:2.3;
       const cycle=2*(run+stop),life=((time+r.phase)%cycle+cycle)%cycle,ret=life>=run+stop,l=ret?life-run-stop:life;

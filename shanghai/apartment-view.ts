@@ -6,13 +6,14 @@ import {createPrimitiveMesh} from '@forgeax/engine/geometry';
 
 type Vec3=[number,number,number];
 type Quat=[number,number,number,number];
-type Piece={kind:'box'|'sign',position:Vec3,scale:Vec3,rotation:Quat,color:string,image?:HTMLCanvasElement,glow:boolean};
+import {groupPieces,groupedBoxMesh,type Piece} from './static-props.ts';
 export function createApartmentView(world:World,assets:AssetRegistry){
   const ids:EntityHandle[]=[];
   const cube=assets.create(createPrimitiveMesh('cube').unwrap()).unwrap();
   const panel=assets.create(createPrimitiveMesh('quad').unwrap()).unwrap();
   const materials=new Map<string,ReturnType<typeof material>>();
   const textures:CanvasTexture[]=[];
+  const groupedMeshes:typeof cube[]=[];
   const indoor:EntityHandle[]=[], outdoor:EntityHandle[]=[];
   const shopLights=[
     {pos:[118.1,2.55,-187.8] as Vec3,color:[1,.64,.40],power:27,range:8.2},
@@ -42,11 +43,15 @@ export function createApartmentView(world:World,assets:AssetRegistry){
   return {
     install(pieces:Piece[],street:Piece[]){
       if(ready)return;
-      for(const [collection,owners] of [[pieces,indoor],[street,outdoor]] as const)for(const p of collection){
+      for(const [collection,owners] of [[pieces,indoor],[street,outdoor]] as const)for(const group of groupPieces(collection)){
+        const p=group[0]!;
         const key=p.image?'sign/'+ids.length:p.color+String(p.glow);
         let mat=materials.get(key);if(!mat){mat=material(p);materials.set(key,mat);}
-        const entity=world.spawn({component:Transform,data:{pos:p.position,quat:p.rotation,scale:p.scale}},{component:Visibility,data:{state:VisibilityStateValue.visible}},
-          {component:MeshFilter,data:{assetHandle:p.kind==='box'?cube:panel}},{component:MeshRenderer,data:{materials:[mat]}}).unwrap();owners.push(entity);ids.push(entity);
+        let geom=p.kind==='box'?cube:panel;
+        if(group.length>1){geom=assets.create(groupedBoxMesh(group)).unwrap();groupedMeshes.push(geom);}
+        const transform=group.length>1?{pos:p.position}:{pos:p.position,quat:p.rotation,scale:p.scale};
+        const entity=world.spawn({component:Transform,data:transform},{component:Visibility,data:{state:VisibilityStateValue.visible}},
+          {component:MeshFilter,data:{assetHandle:geom}},{component:MeshRenderer,data:{materials:[mat]}}).unwrap();owners.push(entity);ids.push(entity);
       }
       meshCount=pieces.length;ready=true;
     },
@@ -80,6 +85,7 @@ export function createApartmentView(world:World,assets:AssetRegistry){
 get meshes(){return meshCount;},
     dispose(){
       for(const id of ids.reverse())world.despawn(id).unwrap();
+      for(const mesh of groupedMeshes)assets.release(mesh).unwrap();
       for(const m of materials.values())assets.release(m).unwrap();assets.release(cube).unwrap();assets.release(panel).unwrap();
       for(const t of textures)t.dispose();
     }
