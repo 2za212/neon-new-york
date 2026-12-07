@@ -21,7 +21,7 @@ import './street-journey.css';
 export function streetJourney({r,ui,height,move,position,headingAngle,stopWalking,getJourney,returnToDoor,roofControls}){
  const stops=resolveStops(height,streetWall),sites=Object.values(stops),yards=new Map();let npc,visibleNpc=null;
  const gauge=createPierGauge(r),markers=entranceMarkers(r,height);
- let trackedRift=null;
+ let trackedRift=null,streetHudElapsed=0;
  const root=document.createElement('section');root.id='city-journey';root.className='scroll-hud';root.hidden=true;
  root.innerHTML=`
   ${cornerHud(true)}
@@ -278,6 +278,10 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    talk.hidden=!action;if(action&&talkLabel.textContent!==action)talkLabel.textContent=action;
    return true;
   }
+  // The motor and camera run every frame. Labels and nearby contacts only need a ten-hertz refresh.
+  streetHudElapsed+=dt;
+  if(dt>0&&streetHudElapsed<.1)return;
+  dt=streetHudElapsed;streetHudElapsed=0;
   const p=position();
   markers.update(data().discoveredRifts,p.x,p.z);
   const portal=closestEntrance(data().discoveredRifts,p.x,p.z);

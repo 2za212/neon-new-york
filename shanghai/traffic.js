@@ -28,8 +28,8 @@ export function traffic(make){
    return air(make(kind,1,trail),i+1,freight);
  });
  const afloat=[ferry(make('ferry'),-115,.29,.19),ferry(make('ferry',.64),64,.66,2.45)];const metro=make('metro');
- const trips=[];for(const sys of roads){const path={length:sys.length,at(s){const a=Math.max(0,Math.min(sys.points.length-2,Math.floor(s/2))),p=sys.points[a],q=sys.points[a+1],distance=Math.hypot(q[0]-p[0],q[1]-p[1])||1,f=Math.min(1,Math.max(0,(s-a*2)/Math.min(2,sys.length-2*a)));return {x:p[0]+(q[0]-p[0])*f,z:p[1]+(q[1]-p[1])*f,dx:(q[0]-p[0])/distance,dz:(q[1]-p[1])/distance};}};
- sys.manifest.forEach((type,k)=>{const lane=sys.use==='cargo'?1.58:1.65,slot=sys.focus&&k<4?sys.focus+[-44,14,-20,64][k]:path.length*(k+.42)/sys.manifest.length;trips.push({model:make(['bus','taxi','van','coach'][type]),type,k,sys,path,bank:sys.bank,berths:sys.stops||(sys.use==='cargo'?[path.length*.28,path.length*.78]:[]),lane,period:2*(path.length+Math.PI*lane),run:k%2?2*path.length+Math.PI*lane-slot:slot,speed:sys.base+k%3*.36,velocity:sys.base,hold:0,lastStop:-1});});}
+ const trips=[];for(const sys of roads){const laneTraffic=[];const path={length:sys.length,at(s){const a=Math.max(0,Math.min(sys.points.length-2,Math.floor(s/2))),p=sys.points[a],q=sys.points[a+1],distance=Math.hypot(q[0]-p[0],q[1]-p[1])||1,f=Math.min(1,Math.max(0,(s-a*2)/Math.min(2,sys.length-2*a)));return {x:p[0]+(q[0]-p[0])*f,z:p[1]+(q[1]-p[1])*f,dx:(q[0]-p[0])/distance,dz:(q[1]-p[1])/distance};}};
+ sys.manifest.forEach((type,k)=>{const lane=sys.use==='cargo'?1.58:1.65,slot=sys.focus&&k<4?sys.focus+[-44,14,-20,64][k]:path.length*(k+.42)/sys.manifest.length;const trip={model:make(['bus','taxi','van','coach'][type]),type,k,sys,path,bank:sys.bank,berths:sys.stops||(sys.use==='cargo'?[path.length*.28,path.length*.78]:[]),lane,period:2*(path.length+Math.PI*lane),run:k%2?2*path.length+Math.PI*lane-slot:slot,speed:sys.base+k%3*.36,velocity:sys.base,hold:0,lastStop:-1,laneTraffic};trips.push(trip);laneTraffic.push(trip);});}
  let previous=0;return function tick(time,actor){const dt=Math.min(1.25,Math.max(0,time-previous));previous=time;for(let index=0;index<trips.length;index++){      const t=trips[index],len=t.path.length,lane=t.lane,arc=Math.PI*lane,period=t.period;
       let s=t.run%period,at,u,v,dx,dz;
       if(s<=len||s>=len+arc&&s<=2*len+arc){
@@ -48,8 +48,8 @@ export function traffic(make){
       if(stop>=0&&stop!==t.lastStop){t.hold=t.type===2?9+t.k%4:4.8+t.k%3;t.lastStop=stop;}
       const pedestrian=actor&&Math.abs(actor.y-t.bank)<2.7&&Math.hypot(actor.x-(x+dx*3.7),actor.z-(z+dz*3.7))<3.6;
       let target=t.hold>0||pedestrian?0:t.speed;
-      for(const lead of trips){
-        if(lead===t||lead.sys!==t.sys)continue;
+      for(const lead of t.laneTraffic){
+        if(lead===t)continue;
         const gap=((lead.run-t.run)%period+period)%period;
         if(gap<20)target=Math.min(target,Math.max(0,(gap-(t.type===0?8.7:7.5))*.67));
       }

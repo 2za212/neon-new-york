@@ -98,6 +98,9 @@ export async function nativeRender(world:World,assets:AssetRegistry){
    entries:detailEntries,size:32,halfExtent:0,enter:105,leave:120,concurrency:1
  });
  const coreTiles=cityMeshes.filter(t=>!t.key.startsWith('detail_'));
+ const districts:{id:EntityHandle;x:number;z:number;visible:boolean}[]=[];
+ let focusX=Infinity,focusZ=Infinity,cityView='',baseReady=false,streaming=false;
+ let wanted:typeof coreTiles=[];
  let readyTiles=0,stopped=false;
  async function loadTile(t:typeof coreTiles[number]){
    const h=(await assets.load(guid(t.guid),'mesh')).unwrap();
@@ -105,10 +108,13 @@ export async function nativeRender(world:World,assets:AssetRegistry){
    keep(h,a=>assets.release(a).unwrap());
    if(t.key.startsWith('moving-'))fleet.set(t.key,h);
    else{
-     drawable(h,facade,[0,0,0]);
+     const id=drawable(h,facade,[0,0,0]);
+     const [ix,iz]=t.key.split('_').map(Number);
+     districts.push({id,x:(ix!+.5)*256,z:(iz!+.5)*256,visible:true});
+     world.addComponent(id,{component:Visibility,data:{state:VisibilityStateValue.visible}}).unwrap();
+     cityView='';
      skylineMeshes.push(h);
      if(skyVisit)addSkyline(h);
-     const [ix,iz]=t.key.split('_').map(Number);
      if(Math.abs(ix)<5&&iz>=-2&&iz<=3){
        const id=drawable(h,reflection,[0,-2.04,0],[1,-1,1]);
        world.addComponent(id,{component:Visibility,data:{state:showMirrors?VisibilityStateValue.visible:VisibilityStateValue.hidden}}).unwrap();
@@ -163,14 +169,40 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  }
  async function loadCity(x:number,z:number){
    await doorstep?.catch(()=>{}); // A failed prefetch gets a fresh attempt on entry.
-   await loadDistrict(orderedDistrict(x,z));
+   await loadDistrict(orderedDistrict(x,z).filter(t=>t.distance<1024||t.tile.key.startsWith('moving-')));
    if(stopped)return;
    const signScene=(await assets.load(guid('01a23710-ae55-7fd8-9410-dd167c95b0fe'),'scene')).unwrap();
    if(stopped){assets.release(signScene).unwrap();return;}
-   keep(signScene,h=>assets.release(h).unwrap());signage=assets.instantiate(signScene,world).unwrap();
+   keep(signScene,h=>assets.release(h).unwrap());signage=assets.instantiate(signScene,world).unwrap();baseReady=true;cityView='';
  }
  const snapshot:{id:EntityHandle;pos:V;rotation:{y:number};size:number}[]=[];
+ let lastTraffic=-Infinity;
  let advanceTraffic:((time:number,actor?:{x:number,y:number,z:number})=>void)|undefined;
+ async function loadSurroundings(){
+   if(streaming)return;
+   streaming=true;
+   try{
+    while(wanted.length&&!stopped){
+     await nextCityFrame();
+     const tile=wanted.shift();
+     if(!tile||stopped||loadedCore.has(tile.key))continue;
+     await loadTile(tile);loadedCore.add(tile.key);
+    }
+   }catch(error){console.warn('District streaming',error);cityView='';}
+   finally{streaming=false;}
+ }
+ function updateDistricts(p:V){
+   if(!baseReady)return;
+   const view=skyVisit||(!shift&&mode==='panorama')||(!shift&&mode==='street'&&p[1]>18)?'vista':shift||mode==='home'?'inside':'street';
+   if(view===cityView&&Math.hypot(p[0]-focusX,p[2]-focusZ)<64)return;
+   focusX=p[0];focusZ=p[2];cityView=view;
+   for(const tile of districts){
+    const visible=view==='vista'||view==='street'&&Math.hypot(tile.x-focusX,tile.z-focusZ)<(tile.visible?1060:960);
+    if(visible!==tile.visible){world.set(tile.id,Visibility,{state:visible?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();tile.visible=visible;}
+   }
+   wanted=view==='inside'?[]:orderedDistrict(focusX,focusZ).filter(t=>!loadedCore.has(t.tile.key)&&(view==='vista'||t.distance<960)).map(t=>t.tile);
+   if(wanted.length)void loadSurroundings();
+ }
  let loadingCity:Promise<void>|undefined;
  function ensureCity(x:number,z:number){
   return loadingCity??=loadCity(x,z).then(()=>{if(stopped)return;advanceTraffic=traffic((kind:string,size=1,trail?:string)=>{const model=fleet.get('moving-'+kind);if(!model)throw Error('Missing transit mesh '+kind);const id=drawable(model,facade,[0,-800,0]),pos:V=[0,0,0],rotation={y:0};const effect=trail??kind+'-lights';if(projections.has(effect))projection(effect,[0,0,0],id);snapshot.push({id,pos,rotation,size});return {position:{set(x:number,y:number,z:number){pos[0]=x;pos[1]=y;pos[2]=z;}},rotation};});});
@@ -209,12 +241,13 @@ let mode='';
 
  return {view,spellPlane,openInstance,closeInstance,ensureCity,prepareDoorstep,warmEntrance,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded};},
  setReducedEffects(enabled:boolean){reducedEffects=enabled;view.setReducedEffects(enabled);},
- transit(time:number,actor?:{x:number,y:number,z:number}){advanceTraffic?.(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
+ transit(time:number,actor?:{x:number,y:number,z:number}){if(!advanceTraffic||time>=lastTraffic&&time-lastTraffic<1/30)return;lastTraffic=time;advanceTraffic(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
  poseSample(){const joint=wrists.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},
  hand(name:string){const e=wrists.get(name);if(!e)return;const t=world.get(e,GlobalTransform);if(!t.ok)return;return Array.from(t.value.world.slice(12,15),(v,i)=>v-(shift?.[i]??0));},
  region(next:string){if(mode===next)return;mode=next;view.lighting(next==="home",next==="sky");world.set(fog,Fog,{density:next==='home'?0:.00063}).unwrap();},
  camera(p:V,q:Q,a:number){
   p=project(p);
+  updateDistricts(p);
   if(shift&&cutaway.length){
     const dx=p[0]-24000,dz=p[2],distance=Math.hypot(dx,dz);
     for(const part of cutaway){
