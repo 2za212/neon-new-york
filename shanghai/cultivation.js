@@ -1,3 +1,4 @@
+import {riftById} from './secret-realms.js';
 import {renderTechniques,renderInventory} from './cultivation-folios.js';
 import {SCREEN_ASPECT} from './landscape.js';
 import {movementAxes} from './gamepad.js';
@@ -123,7 +124,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
  (document.getElementById('game-ui')||document.body).append(root);
  const $=selector=>root.querySelector(selector);
  const updateCorners=bindCorners(root);
- const combatLockedButtons=root.querySelectorAll('.nav [data-action=map],.nav [data-action=bag],.nav [data-action=skills],.hud-chart');
+ const combatLockedButtons=root.querySelectorAll('.nav [data-action=explore],.nav [data-action=bag],.nav [data-action=skills],.hud-chart');
  const finePointer=matchMedia('(hover:hover) and (pointer:fine)');
  const hud={
   interact:$('.touch-interact'),interactName:$('.touch-interact span'),interactHint:$('.touch-interact small'),
@@ -229,11 +230,20 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
    const site=FIELD_SITES[id];if(site&&site!==(s().city?.site||destination(modelArea))){streetTo(site);return;}
    request={id,coop};panel('entry');
  }
- function enterRoom(label){
-   settlement='';entry={credits:s().credits,items:{...s().items},x:p.x,z:p.z,yaw:p.yaw,area:modelArea,site:islandSite};
+ function enterRift(id){
+   const rift=riftById[id];
+   if(!rift||active||!commit('enter',id))return false;
+   prep();active=true;root.hidden=false;ui.hidden=true;
+   modelArea='island';p={x:0,z:5,yaw:Math.PI};modal='';paused=false;
+   startEncounter(id,false,rift);
+   renderUI();return true;
+ }
+ function enterRoom(label,rift=null){
+   settlement='';entry={rift,stage:s().stage,xp:s().xp,credits:s().credits,items:{...s().items},x:p.x,z:p.z,yaw:p.yaw,area:modelArea,site:islandSite};
    instanceLabel=label;
    stop();hide();
    // A classmate steps onto the same gym floor. At the dock the workers stay in view.
+   if(rift){battleBase=null;r.region('home');r.openInstance(rift.room,[0,0,0]);return;}
    if(cargoFloor){battleBase=[0,0,0];return;}
    if(request?.id==='duel'||request?.id==='job-dojo'){battleBase=PLACES[modelArea].base;return;}
    battleBase=!EXPEDITIONS[request?.id]&&outdoor(modelArea)?city.battleYard(s().city?.site):null;
@@ -244,8 +254,11 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
    const {id,coop}=request;
    const entrance={x:p.x,z:p.z,yaw:p.yaw,site:islandSite};
    if(!commit('enter',id,{coop,entrance})){modal='';return;}
-   scene=encounterScene(id,coop);
-   enterRoom(EXPEDITIONS[id]?.label||(SITES[s().city?.site]?.label||PLACES[modelArea].label.split(' · ')[0])+'实战');
+   startEncounter(id,coop);
+ }
+ function startEncounter(id,coop,rift=null){
+   scene=rift?{title:rift.name,brief:'',won:'秘境已清',lost:'退出秘境'}:encounterScene(id,coop);
+   enterRoom(rift?.name||EXPEDITIONS[id]?.label||(SITES[s().city?.site]?.label||PLACES[modelArea].label.split(' · ')[0])+'实战',rift);
    idleTime=idleCommit=0;battle=createBattle(s(),id,{coop});p=battle.p;
    if(cargoFloor){p.x=entry.x;p.z=entry.z;p.yaw=entry.yaw;cargoChoice='';}
    if(id==='duel'||id==='job-dojo'){
@@ -261,17 +274,34 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
    const message=scene?.lost||'你放下练习剑，回到了试招场边。';
    resumeField();note(message);
  }
+ function creditRiftDefeats(){
+  const before=s(),count=battle.defeated;
+  if(count===(before.active.defeated||0))return true;
+  if(!commit('riftDefeats',null,{instance:before.active.instance,count}))return false;
+  const promoted=s().stage>before.stage;
+  if(promoted)battle.applyRealm(s());
+  const gain=(promoted?stats(before).cap:0)+s().xp-before.xp;
+  if(gain>0)note('修为 +'+gain+(promoted?' · '+STAGES[s().stage]:''));
+  return true;
+ }
  function afterBattle(){if(!battle?.outcome||settled)return;const result=battle.result();if(!commit('finish',null,{instance:s().active?.instance,...result})){paused=true;return;}const gained=Object.entries(s().items).filter(([key,count])=>count>(entry.items[key]||0)).map(([key,count])=>(NAMES[key]||key)+' × '+(count-(entry.items[key]||0)));
  if(s().credits>entry.credits)gained.push((s().credits-entry.credits)+' 信用点');
  const won=result.outcome==='won';
  settlement=(won?scene.won:scene.lost)+(gained.length?' 收到'+gained.join('、')+'。':'');
+ if(entry.rift&&won){
+  const promoted=s().stage>entry.stage;
+  const gain=promoted?stats({...s(),stage:entry.stage}).cap-entry.xp+s().xp:s().xp-entry.xp;
+  settlement=entry.rift.name+'已清 · '+(gain>0?'修为 +'+gain:'修为已满')+(promoted?' · '+STAGES[s().stage]:'');
+ }
  if(cargoFloor&&won)cargoRelease=clock;
- settled=true;stop();note(won?scene.won:scene.lost);}
+ settled=true;stop();note(entry.rift?settlement:won?scene.won:scene.lost);}
  function trial(){if(modelArea!=='lab'){area('lab');return;}if(!battle)enterRoom('特性试用场');const d=structuredClone(s());d.hp=stats(d).hp;d.mp=stats(d).mp;d.items={...d.items,health:3,mana:3};battle=createBattle(d,'training',{training:true});p=battle.p;settled=false;modal='';stop();note('训练资源独立。两只静态靶供剑气/雷印试用，慢速发射器练习身法。');}
  function resumeField(){
    leaveFraming();
    stop();hide();if(!cargoFloor)r.closeInstance();battleBase=null;battle=null;scene=null;settled=false;paused=false;
+   const returnToRift=!!entry.rift;
    p={x:entry.x,z:entry.z,yaw:entry.yaw};islandSite=entry.site;entry=null;instanceLabel='';
+   if(returnToRift){streetTo(s().city.target,{restore:true});return;}
    if(cargoFloor&&s().flags.field)returnToQuay();
    else r.region(cargoFloor?'home':outdoor(modelArea)?'street':'home');
    lastSignature='';
@@ -318,7 +348,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   const go=(place,text)=>add(text||'前往'+PLACES[place].label,()=>area(place),true);
   const onsite=(place,fn)=>{if(loc!==place)go(place);else fn();};
   if(battle?.training){title='境界特性 · 安全试用';body='右侧两靶可叠剑气与雷印。左侧发射器有 1.6 秒蓄势，命中不损失气血。退出不带走训练资源。';add('重置训练资源',trial);add('结束试用',withdraw,true);return {title,body};}
-  if(battle){title=scene.title;body=battle.outcome?settlement:battle.notice||scene.brief;if(battle.outcome)add('返回安全线',resumeField,true);else add('撤回安全线',withdraw);return {title,body};}
+  if(battle){title=scene.title;body=battle.outcome?settlement:battle.notice||scene.brief;if(battle.outcome)add(entry.rift?'返回秘境入口':'返回安全线',resumeField,true);else add(entry.rift?'退出秘境':'撤回安全线',withdraw);return {title,body};}
   if(q>=14)return goldenPrompt(d,q,{loc,near,area,streetTo,site:s().city?.site,add,begin,commit,animate,panel,cultivate:cultivationButtons,jobs:jobButtons,leave});
   switch(q){
    case 1:title='去七街大厦天台';break;
@@ -518,7 +548,16 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   };input.click();
  }
  function exportSave(){const blob=new Blob([store.export()],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='上海篇修行存档.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
- root.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>panel(b.dataset.action));
+ function explore(){
+  if(battle||ceremony)return;
+  const site=city.stops[s().city?.site]||city.stops[destination(modelArea)];
+  if(!site)return;
+  stop();modal='explore';paused=true;root.hidden=true;
+  const opened=city.explore({site:site.id,x:site.x+p.x,z:site.z+p.z,heading:p.yaw,back:()=>{root.hidden=false;closePanel();},
+   track:()=>streetTo(site.id,{walk:true})});
+  if(!opened){root.hidden=false;closePanel();}
+ }
+ root.querySelectorAll('[data-action]').forEach(b=>b.onclick=b.dataset.action==='explore'?explore:()=>panel(b.dataset.action));
  function primary(){
   if(modal||ceremony)return;
   prompt();
@@ -581,7 +620,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   nextHudUpdate=clock+.1;
   const d=s(),q=quest(d),v=battle?.p||d,a=stats(d),live=!!battle&&!battle.outcome;
   const placeName=SITES[d.city?.site]?.label||PLACES[modelArea].label;
-  const location=battle?.training?instanceLabel:cargoFloor?'滨江货场 · 卸货棚':placeName+(modelArea==='island'?' / '+['外围','设施区','核心区'][islandSite]:'');
+  const location=battle&&(battle.training||entry.rift)?instanceLabel:cargoFloor?'滨江货场 · 卸货棚':placeName+(modelArea==='island'?' / '+['外围','设施区','核心区'][islandSite]:'');
   const site=SITES[d.city?.site]||SITES[destination(modelArea)]||SITES.school;
   updateCorners(d,v,location,site.x+p.x,site.z+p.z,p.yaw,site.id);
   if(hud.notice.textContent!==last){setText(hud.notice,last);noticeUntil=clock+4;}
@@ -651,7 +690,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
  }
  function movement(){const {x,z}=movementAxes(keys,stick.axis);return {x:x*Math.cos(orbit)+z*Math.sin(orbit),z:z*Math.cos(orbit)-x*Math.sin(orbit)};}
  function tick(dt){if(!active)return false;clock+=dt;prep();const startX=p.x,startZ=p.z;
-  if(!paused&&!modal&&!ceremony){if(battle){if(!battle.outcome){battle.update(dt,{...movement(),attack:keys.has('KeyJ')&&!aiming});afterBattle();}}
+  if(!paused&&!modal&&!ceremony){if(battle){if(!battle.outcome){battle.update(dt,{...movement(),attack:keys.has('KeyJ')&&!aiming});if(!entry.rift||creditRiftDefeats())afterBattle();else paused=true;}}
    else{idleTime+=dt;idleCommit+=dt;if(idleCommit>=5){commit('elapsed',null,{seconds:idleCommit,recovery:Math.min(idleCommit,Math.max(0,idleTime-5))});idleCommit=0;}let {x,z}=movement(),n=Math.max(1,Math.hypot(x,z));p.x=clamp(p.x+x/n*3.4*dt,modelArea==='home'?-4.5:-9,modelArea==='home'?4.5:9);p.z=clamp(p.z+z/n*3.4*dt,outdoor(modelArea)?-4.55:-8.5,8.5);if(x||z){const delta=Math.atan2(x,z)-p.yaw;p.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*16));}if(cargoChoice==='side'&&keys.has('KeyE')&&atSideGate()){
      hold+=dt;
      if(hold>=sideGate.seconds&&commit('fieldEvacuate')){
@@ -767,5 +806,5 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
    if(clock>=nextHudUpdate||!lastSignature)renderUI();else if(hold)updateHold();
    return true;
  }
- return {open,previewEncounter(){if(gridPreview){open();begin(previewId);}},enterSite,locked,questTitle:()=>ROUTE_TITLES[quest(s())]||TITLES[quest(s())],command:commit,data:s,resume(){if(s().city?.mode==='rooftop'){city.enterRoof(true);return;}if(s().city?.mode==='street'){city.show(s().city.target,{restore:true});}else open();},active:()=>active,key,tick,blur(){stop();if(active)panel('pause');},inspect:()=>({active,paused,modal,aiming,orbit,ceremony:ceremony?.label,quest:quest(s()),area:modelArea,instance:instanceLabel||null,streetBattle:outdoor(modelArea)&&!cargoFloor?battleBase:null,cargoGate:cargoFloor?{x:sideGate.x,z:sideGate.z,phase:cargoRelease!==null?'open':cargoChoice||'waiting',distance:Math.hypot(p.x-sideGate.x,p.z-sideGate.z)}:null,position:[p.x,p.z],goal:modelArea==='home'?Math.hypot(p.x+3.1,p.z+2.23):Math.hypot(p.x,p.z+3),stage:s().stage,branch:s().branch,coreForm:s().coreForm,goldenTrait:s().goldenTrait,realmCap:stats(s()).cap,xp:s().xp,credits:s().credits,hp:battle?.p.hp??s().hp,mp:battle?.p.mp??s().mp,flags:{...s().flags},items:{...s().items},equipped:{...s().equipped},jobs:{...s().jobs},accepted:s().flags.accepted,trait:s().trait,wins:[...s().wins],samples:[...s().samples],battle:battle?{id:s().active?.id,outcome:battle.outcome,dodgeCasts:battle.dodgeCasts,hits:[...battle.hits],time:battle.seconds,branchHits:{...battle.branchHits},used:{...battle.used},cooldowns:{...battle.cd},player:{...battle.p},enemies:battle.enemies.map(e=>({kind:e.kind,rank:e.rank,theme:e.theme,attack:e.attack,x:e.x,z:e.z,hp:e.hp,phase:e.phase,time:e.time,duration:e.duration,yaw:e.yaw})),score:[...battle.score]}:null}),dispose(){closeCargoFloor();hide();sound.dispose();for(const [name,fn] of pointerListeners)window.removeEventListener(name,fn);root.remove();}};
+ return {open,enterRift,previewEncounter(){if(gridPreview){open();begin(previewId);}},enterSite,locked,questTitle:()=>ROUTE_TITLES[quest(s())]||TITLES[quest(s())],command:commit,data:s,resume(){if(riftById[s().active?.id]&&!commit('recover'))return;if(s().city?.mode==='rooftop'){city.enterRoof(true);return;}if(s().city?.mode==='street'){city.show(s().city.target,{restore:true});}else open();},active:()=>active,key,tick,blur(){stop();if(active)panel('pause');},inspect:()=>({active,paused,modal,aiming,orbit,ceremony:ceremony?.label,quest:quest(s()),area:modelArea,instance:instanceLabel||null,streetBattle:outdoor(modelArea)&&!cargoFloor?battleBase:null,cargoGate:cargoFloor?{x:sideGate.x,z:sideGate.z,phase:cargoRelease!==null?'open':cargoChoice||'waiting',distance:Math.hypot(p.x-sideGate.x,p.z-sideGate.z)}:null,position:[p.x,p.z],goal:modelArea==='home'?Math.hypot(p.x+3.1,p.z+2.23):Math.hypot(p.x,p.z+3),discoveredRifts:Object.keys(s().discoveredRifts||{}),stage:s().stage,branch:s().branch,coreForm:s().coreForm,goldenTrait:s().goldenTrait,realmCap:stats(s()).cap,xp:s().xp,credits:s().credits,hp:battle?.p.hp??s().hp,mp:battle?.p.mp??s().mp,flags:{...s().flags},items:{...s().items},equipped:{...s().equipped},jobs:{...s().jobs},accepted:s().flags.accepted,trait:s().trait,wins:[...s().wins],samples:[...s().samples],battle:battle?{id:s().active?.id,outcome:battle.outcome,dodgeCasts:battle.dodgeCasts,hits:[...battle.hits],time:battle.seconds,branchHits:{...battle.branchHits},used:{...battle.used},cooldowns:{...battle.cd},player:{...battle.p},enemies:battle.enemies.map(e=>({kind:e.kind,rank:e.rank,theme:e.theme,attack:e.attack,x:e.x,z:e.z,hp:e.hp,phase:e.phase,time:e.time,duration:e.duration,yaw:e.yaw})),score:[...battle.score]}:null}),dispose(){closeCargoFloor();hide();sound.dispose();for(const [name,fn] of pointerListeners)window.removeEventListener(name,fn);root.remove();}};
 }

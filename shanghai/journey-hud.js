@@ -19,8 +19,8 @@ export function cornerHud(street=false){
     <button type="button" class="realm-seal" data-action="profile" aria-label="人物属性"><img src="${portrait}" alt=""></button>
     <div class="status-core"><small class="day"></small><h2 class="stage"></h2>
     ${vital('hp','气血')}${vital('mp','灵力')}${vital('xp','修为')}</div></header>
-    <nav class="nav" aria-label="修行菜单">${nav('map','探索','compass')}${nav('skills','技法','blade')}${nav('bag','物品','satchel')}${nav('pause','菜单','tiles',street?'街道菜单':'游戏菜单')}</nav>
-    <button class="hud-chart" type="button" data-action="map" title="小地图 · 探索" aria-label="${street?'全城线路':'接驳地图'}"><canvas width="452" height="156" aria-hidden="true"></canvas><span class="chart-caption"><i aria-hidden="true"></i><span class="location"></span></span></button>`;
+    <nav class="nav" aria-label="修行菜单">${nav('explore','探索','compass')}${nav('skills','技法','blade')}${nav('bag','物品','satchel')}${nav('pause','菜单','tiles',street?'街道菜单':'游戏菜单')}</nav>
+    <button class="hud-chart" type="button" data-action="map" title="小地图 · 全城线路" aria-label="${street?'全城线路':'接驳地图'}"><canvas width="452" height="156" aria-hidden="true"></canvas><span class="chart-caption"><i aria-hidden="true"></i><span class="location"></span></span></button>`;
 }
 
 function drawMap(canvas,x,z,heading,target,path){

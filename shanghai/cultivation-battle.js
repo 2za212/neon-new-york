@@ -1,3 +1,4 @@
+import {riftById} from './secret-realms.js';
 import {EXPEDITIONS} from './golden-route.js';
 import {stats,damage} from './cultivation-state.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -69,7 +70,7 @@ export function approachOpponent(id){
  return {kind:typeof first==='string'?first:first.kind,theme:first.theme,rank:encounterRank(id,expedition?.stage??0)};
 }
 export function createBattle(save,id,{coop=false,training=false}={}){
- const groups=EXPEDITIONS[id]?.waves||GROUPS[id];
+ const groups=riftById[id]?.waves||EXPEDITIONS[id]?.waves||GROUPS[id];
  const stage=EXPEDITIONS[id]?.stage??0;
  // The post-core defence revisits the high-rank population encountered before the breakthrough.
  const rank=encounterRank(id,stage);
@@ -81,7 +82,7 @@ export function createBattle(save,id,{coop=false,training=false}={}){
  const mappedBoss=save.flags.weaknessRead&&['g-crystal','g-golden'].includes(id);
  const branchHits={returningBlade:0,weakness:0};
  function exposed(e){return e.phase==='recover'&&(mappedBoss||save.coreForm==='定相金丹');}
- let nextStrike=-Infinity;
+ let nextStrike=-Infinity,clearedEnemies=0;
  function spawn(){nextStrike=-Infinity;enemies=groups[wave].map((entry,i)=>{const kind=typeof entry==='string'?entry:entry.kind,config={...ENEMIES[kind],...(typeof entry==='object'?entry:{})};return ({...config,recover:config.recover+(mappedBoss?(save.stage>=7?1.1:.8):0),kind,rank,born:time,id:++serial,x:(i-(groups[wave].length-1)/2)*3.2,z:-3-i%2*1.6,yaw:0,time:0,phase:'approach',hp:config.hp,max:config.hp,mark:0,markTTL:0,phaseTwo:false,turns:0,attack:'strike',locked:false});});}
  if(training){enemies=['machine','rat','rat'].map((kind,i)=>({...ENEMIES[kind],kind,id:++serial,x:(i-1)*2.5,z:-3,yaw:0,time:0,phase:'approach',hp:10000,max:10000,mark:0,markTTL:0,turns:0,attack:'strike',speed:0,wind:1.6,range:kind==='machine'?6:0}));}else spawn();
  function feedback(text){noticed=text;events.push({at:time,text});if(events.length>80)events.shift();}
@@ -203,11 +204,13 @@ export function createBattle(save,id,{coop=false,training=false}={}){
   }
   if(!training&&!outcome&&enemies.every(e=>e.hp<=0)){
    if(wave+1<groups.length){
-    wave++;pause=1.7;feedback('下一组即将进入 · 留意补给');spawn();
+    clearedEnemies+=enemies.length;wave++;pause=1.7;feedback('下一组即将进入 · 留意补给');spawn();
     const arrivals=[p,...enemies];if(hasAlly()&&ally.hp>0)arrivals.push(ally);
     for(const e of enemies)separateArrival(e,arrivals);
    }else outcome='won';
   }
  }
- return {get dodgeCasts(){return dodgeCasts;},clearInput(){buffered=null;},training,p,cd,used,hits,score,events,branchHits,exposed,command,update,get enemies(){return enemies;},get shots(){return shots;},get zones(){return zones;},get flashes(){return flashes;},get outcome(){return outcome;},get seconds(){return time;},get notice(){return noticed;},get wave(){return wave+1;},get allyHP(){return ally.hp;},get ally(){return hasAlly()?ally:null;},result:()=>({outcome,hp:p.hp,mp:p.mp,used:{...used},hits:[...hits],seconds:Math.round(time*10)/10})};
+ return {get defeated(){return clearedEnemies+enemies.reduce((n,e)=>n+Number(e.hp<=0),0);},
+  applyRealm(data){save=data;Object.assign(a,stats(data));p.hp=data.hp;p.mp=data.mp;},
+  get dodgeCasts(){return dodgeCasts;},clearInput(){buffered=null;},training,p,cd,used,hits,score,events,branchHits,exposed,command,update,get enemies(){return enemies;},get shots(){return shots;},get zones(){return zones;},get flashes(){return flashes;},get outcome(){return outcome;},get seconds(){return time;},get notice(){return noticed;},get wave(){return wave+1;},get allyHP(){return ally.hp;},get ally(){return hasAlly()?ally:null;},result:()=>({outcome,hp:p.hp,mp:p.mp,used:{...used},hits:[...hits],seconds:Math.round(time*10)/10})};
 }

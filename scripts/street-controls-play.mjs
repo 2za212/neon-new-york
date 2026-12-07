@@ -23,7 +23,7 @@ export default async function testStreet(play){
   },{slot,role});
   await play.reload();
   await play.waitFor(s=>s.ready&&s.cultivation.active,{read,timeoutMs:180000});
-  await tap('探索');await tap('打开上海全城线路');
+  await tap('接驳地图');await tap('打开上海全城线路');
   const choices=page.getByRole('combobox',{name:'目的地'});
   await choices.selectOption('school');await tap('乘车到站');
   await play.waitFor(s=>s.ready&&s.cityAssets==='ready'&&s.city?.target==='school',{read,timeoutMs:180000});

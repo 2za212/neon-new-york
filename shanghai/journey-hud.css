@@ -72,7 +72,7 @@
 :is(#cultivation,#city-journey).scroll-hud[data-awake=false] .realm-seal {width:45px;height:50px;}
 :is(#cultivation,#city-journey).scroll-hud[data-awake=false] .vital,
 :is(#cultivation,#city-journey).scroll-hud[data-awake=false] .nav :is([data-action=skills],[data-action=map]) {display:none;}
-:is(#cultivation,#city-journey).scroll-hud[data-awake=false] .nav {grid-template-columns:repeat(2,minmax(48px,auto));justify-content:end;}
+:is(#cultivation,#city-journey).scroll-hud[data-awake=false] .nav {grid-template-columns:repeat(3,minmax(48px,auto));justify-content:end;}
 #cultivation.scroll-hud .task-heading:has(.task-title-only:not([hidden])) {padding:9px 12px;}
 #cultivation.scroll-hud .task-title-only {font-size:14px;color:var(--paper);}
 
@@ -81,7 +81,7 @@
 #cultivation.scroll-hud[data-awake=false] .journey-card {top:var(--quest-top);}
 #cultivation.scroll-hud[data-battle=true] .hud-chart {opacity:.9;}
 #cultivation.scroll-hud[data-live-battle=true] .hud-chart {display:block;}
-#cultivation.scroll-hud[data-live-battle=true] .nav [data-action=map] {display:flex;}
+#cultivation.scroll-hud[data-live-battle=true] .nav [data-action=explore] {display:flex;}
 #cultivation.scroll-hud[data-battle=true] .nav button:disabled {opacity:.75;cursor:default;}
 #cultivation.scroll-hud[data-panel=true] .journey-status,#cultivation.scroll-hud[data-panel=true] .hud-chart,#cultivation.scroll-hud[data-panel=true] .nav,#cultivation.scroll-hud[data-panel=true] .journey-card {display:none;}
 #city-journey.scroll-hud:has(article:not([hidden])) :is(.journey-status,.hud-chart,.nav,.street-hud) {visibility:hidden;}

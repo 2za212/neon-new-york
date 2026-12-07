@@ -1,3 +1,4 @@
+import {riftById,scanRifts,entranceReach} from './secret-realms.js';
 import {roofSite,onRoof,atCushion} from './rooftop-site.js';
 import {REALMS,GOLDEN_NAMES,BRANCHES,routeRecipe,EXPEDITIONS,goldenQuest,requireExpedition,areaOpenStage} from './golden-route.js';
 import {SITES,CITY_RECIPES,cityRecipeAvailable} from './city-cultivation.js';
@@ -69,6 +70,19 @@ export function evolve(input,event){
  const s=structuredClone(input),{type,id}=event;
  if(event.tx&&s.settled.includes(event.tx))return s;
  switch(type){
+ case 'scanRifts':{
+  need(!s.active&&Number.isFinite(event.heading),'当前不能探索');
+  const {x,z}=event;
+  if(['street','rooftop'].includes(s.city?.mode)){
+   need(Math.hypot(x-s.city.x,z-s.city.z)<.11,'探索位置已改变');
+  }else{
+   const anchor=SITES[id];
+   need(anchor&&(s.city?.site?anchor.id===s.city.site:anchor.area===s.area)&&Math.hypot(x-anchor.x,z-anchor.z)<=68,'请在所在街区探索');
+  }
+  s.discoveredRifts={...s.discoveredRifts};
+  for(const {rift} of scanRifts(x,z,event.heading))s.discoveredRifts[rift.id]=true;
+  break;
+ }
  case 'cityPractice':completeCityPractice(s,id);break;
  case 'cityMove': {
   need(!s.active&&s.city?.mode!=='rooftop'&&SITES[id],'当前不能进入街道');
@@ -203,9 +217,23 @@ export function evolve(input,event){
   s.hours+=id==='island'||input.area==='island'?.5:.25;break;
  }
  case 'enter':if(id.startsWith('g-'))requireExpedition(s,id);need(!s.active,'遭遇尚未结束');need(s.stage>0,'请先觉醒');
+  if(riftById[id]){
+   const rift=riftById[id];
+   need(s.city?.mode==='street'&&s.discoveredRifts?.[id]&&Math.hypot(s.city.x-rift.x,s.city.z-rift.z)<=entranceReach,'请走到已发现的秘境入口');
+  }
   if(id==='duel')need(s.flags.attackLesson&&s.flags.dodgeLesson,'先练习基础攻击和身法');
   if(id==='field')need(s.flags.duel,'先完成学校入门');
-  if(id.startsWith('job-'))need(s.flags.accepted===id.slice(4),'先接取对应委托');if(id.startsWith('island')||id.startsWith('facility'))need(s.contract,'先签订调查合同');if(id==='island-b')need(s.samples.includes('leaf'),'先取得灵植样本');if(id==='facility-a')need(s.wins.includes('island-b'),'先清除设施入口');if(id==='facility-b')need(s.samples.includes('ore'),'先取得矿物样本');if(id==='boss')need(s.stage===3&&s.contract,'炼气后期签订调查合同后可挑战核心守兽');if(id==='final')need(quest(s)===13,'先完成新能力教学');need(!s.wins.includes(id)||id.startsWith('job-'),'本场已完成');s.active={id,instance:event.tx,coop:!!event.coop,entrance:event.entrance};break;
+  if(id.startsWith('job-'))need(s.flags.accepted===id.slice(4),'先接取对应委托');if(id.startsWith('island')||id.startsWith('facility'))need(s.contract,'先签订调查合同');if(id==='island-b')need(s.samples.includes('leaf'),'先取得灵植样本');if(id==='facility-a')need(s.wins.includes('island-b'),'先清除设施入口');if(id==='facility-b')need(s.samples.includes('ore'),'先取得矿物样本');if(id==='boss')need(s.stage===3&&s.contract,'炼气后期签订调查合同后可挑战核心守兽');if(id==='final')need(quest(s)===13,'先完成新能力教学');need(!s.wins.includes(id)||riftById[id]||id.startsWith('job-'),'本场已完成');s.active={id,instance:event.tx,coop:!!event.coop,entrance:event.entrance};break;
+ case 'riftDefeats':{
+  const run=s.active,rift=riftById[run?.id],count=event.count,previous=run?.defeated||0;
+  need(rift&&run.instance===event.instance,'秘境挑战已经结束');
+  need(Number.isInteger(count)&&count>=previous&&count<=rift.enemyCount,'击败数量无效');
+  const earned=n=>Math.floor(rift.xp*n/rift.enemyCount);
+  s.xp+=earned(count)-earned(previous);run.defeated=count;
+  if(s.stage===1&&s.xp>=BASE[1].cap){s.xp-=BASE[1].cap;s.stage=2;refill(s);}
+  s.xp=Math.min(stats(s).cap,s.xp);
+  break;
+ }
  case 'finish':{need(s.active&&s.active.instance===event.instance,'遭遇已经失效');const run=s.active;s.active=null;
   const win=event.outcome==='won',duel=run.id==='duel';
   s.metrics.encounters.push({id:run.id,seconds:event.seconds||0,outcome:event.outcome});
@@ -215,6 +243,8 @@ export function evolve(input,event){
   for(const [k,n] of Object.entries(event.used||{})){consume(s,k,n);s.bound[k]=Math.max(0,(s.bound[k]||0)-n);}
   s.hp=Math.max(1,Math.min(stats(s).hp,event.hp));s.mp=Math.max(0,Math.min(stats(s).mp,event.mp));
   if(!s.wins.includes(run.id))s.wins.push(run.id);
+  const rift=riftById[run.id];
+  if(rift)need(run.defeated===rift.enemyCount,'秘境中仍有妖兽');
   if(run.id==='field')completeField(s);
   if(run.id.startsWith('job-'))s.flags['jobwin:'+run.id.slice(4)]=true;
   if(EXPEDITIONS[run.id]){const e=EXPEDITIONS[run.id];if(e.reward)add(s,e.reward);if(e.keepsake)add(s,e.keepsake);
