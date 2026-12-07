@@ -29,9 +29,10 @@ function stroke(phase){
 }
 
 // The plane's long axis lies along the airflow, even when the camera turns.
-function airflowPlane(yaw){
- const sy=Math.sin(yaw/2)*Math.SQRT1_2,cy=Math.cos(yaw/2)*Math.SQRT1_2;
- return [-cy,sy,sy,cy];
+function airflowPlane(yaw,pitch=0){
+ const rotation=pitch-Math.PI/2;
+ const sy=Math.sin(yaw/2),cy=Math.cos(yaw/2),sx=Math.sin(rotation/2),cx=Math.cos(rotation/2);
+ return [cy*sx,sy*cx,-sy*sx,cy*cx];
 }
 
 export function flightWingMotion(r){
@@ -45,22 +46,50 @@ export function flightWingMotion(r){
    const tip=r.wingJoint(wrist,[side*.83,-.025,-.35]);
    featherRow(r,shoulder,side,false);
    featherRow(r,wrist,side,true);
-   return {side,shoulder,wrist,tip,flow:[],gust:null,gustAge:1,flowing:false};
+   return {side,shoulder,wrist,tip,flow:[],wake:[],sampledAt:-Infinity,gust:null,gustAge:1,flowing:false};
   });
  }
  function clearWind(pair){
-  if(pair.flowing){pair.flow.forEach(park);pair.flowing=false;}
+  fadeWake(pair);
   if(pair.gustAge<.55){park(pair.gust);pair.gustAge=1;}
  }
- function draw(yaw,spread,phase,dt,speed){
+ function fadeWake(pair){
+  if(!pair.flowing)return;
+  pair.flow.forEach(park);
+  pair.flowing=false;pair.wake.length=0;pair.sampledAt=-Infinity;
+ }
+ function drawWake(pair,point,t,speed){
+  if(!pair.flow.length)pair.flow=Array.from({length:4},()=>r.spellPlane(19));
+  if(t-pair.sampledAt>=.082){
+   pair.wake.unshift(point);
+   pair.sampledAt=t;
+   if(pair.wake.length>pair.flow.length)pair.wake.pop();
+  }
+  pair.flowing=true;
+  let tip=point;
+  for(let i=0;i<pair.flow.length;i++){
+   const strand=pair.flow[i],end=pair.wake[i];
+   if(!end){park(strand);continue;}
+   const x=end[0]-tip[0],y=end[1]-tip[1],z=end[2]-tip[2];
+   const along=Math.hypot(x,z),length=Math.hypot(along,y);
+   const fade=1-i*.21;
+   if(length>.16){
+    const width=(.35+.29*clamp(speed/44,0,1))*fade;
+    r.pose(strand,[tip[0]+x*.5,tip[1]+y*.5-.018,tip[2]+z*.5],
+     airflowPlane(Math.atan2(-x,-z),Math.atan2(y,along)),[width,length*1.56,1]);
+   }else park(strand);
+   tip=end;
+  }
+ }
+ function draw(yaw,spread,phase,t,dt,speed,bank){
   if(!mount)init();
   const drawn=phase!=='dash';
   if(visible!==drawn){r.showWings(mount,drawn);visible=drawn;}
   if(!drawn){pairs.forEach(clearWind);return;}
-  const glide=clamp(speed/22,0,1);
+  const glide=clamp(speed/42,0,1);
   const previous=cycle;
   cycle+=dt*(phase==='launch'?1.7:1.22-.60*glide);
-  const drive=phase==='launch'?.86:phase==='charge'?.14:phase==='land'?.37:.66-.38*glide;
+  const drive=phase==='launch'?.86:phase==='charge'?.14:phase==='land'?.37:.66-.53*glide;
   const sweep=stroke(cycle),late=stroke(cycle-.12);
   const downbeat=Math.floor(previous+.80)!==Math.floor(cycle+.80);
   const fold=1-spread,orientation=airflowPlane(yaw),sin=Math.sin(yaw),cos=Math.cos(yaw);
@@ -69,20 +98,12 @@ export function flightWingMotion(r){
    r.turnWing(shoulder,quaternion(0,side*(fold*1.18+.11+sweep*.13*drive),
     side*(.18+fold*.40+sweep*drive*spread)));
    r.turnWing(wrist,quaternion(0,side*(.07+fold*.95),
-    side*(-.15+(late-sweep)*drive*.74+fold*.40)));
+    side*(-.15+(late-sweep)*drive*.74+fold*.40)+bank*.17));
 
    const point=r.wingPoint(tip);
    if(!point)continue;
-   if(phase==='flight'&&speed>3.5){
-    if(!pair.flow.length)pair.flow=[r.spellPlane(19),r.spellPlane(19)];
-    pair.flowing=true;
-    const length=1.2+glide*4.6;
-    pair.flow.forEach((id,i)=>{
-     const tail=length*.44+i*.8,outer=side*(.13+i*.31);
-     r.pose(id,[point[0]-sin*tail+cos*outer,point[1]-.08-i*.23,point[2]-cos*tail-sin*outer],
-      orientation,[.40+i*.19,length*(1-i*.24),1]);
-    });
-   }else if(pair.flowing){pair.flow.forEach(park);pair.flowing=false;}
+   if(phase==='flight'&&speed>4.5)drawWake(pair,point,t,speed);
+   else fadeWake(pair);
 
    if(downbeat&&spread>.47&&drive>.25){
     pair.gust??=r.spellPlane(20);

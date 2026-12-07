@@ -32,13 +32,29 @@ export default async function(play){
  await play.step('展翼飞过屋顶并施展风雷遁',async()=>{
   await button('身法').click();await wait(s=>s.city?.flight==='flight');
   const [x,y,z]=(await state()).position;
-  await page.keyboard.down('KeyW');
+  const rect=await page.locator('canvas#app').boundingBox();
+  const mx=rect.x+rect.width*.50,my=rect.y+rect.height*.60;
+  const turn=async pixels=>{
+   await page.mouse.move(mx,my);await page.mouse.down();
+   await page.mouse.move(mx+pixels,my,{steps:5});await page.mouse.up();
+  };
+  await page.keyboard.down('KeyW');await page.keyboard.down('ShiftLeft');
   try{
-   await play.advance(.45);
+   await play.advance(.52);
    await play.screenshot('wingtip-airflow');
-  }finally{await page.keyboard.up('KeyW');}
+   await turn(125);
+   await play.advance(.37);
+   const turning=(await state()).position;
+   assert.ok(turning[2]-z>1,'加速转弯时应划出弧线');
+   await play.screenshot('banked-turn');
+   await turn(-125);
+  }finally{await page.keyboard.up('ShiftLeft');await page.keyboard.up('KeyW');}
+  const release=(await state()).position;
+  await play.advance(.32);
   const before=(await state()).position;
-  assert.ok(Math.hypot(before[0]-x,before[2]-z)>2);
+  assert.ok(Math.hypot(before[0]-x,before[2]-z)>8);
+  assert.ok(Math.hypot(before[0]-release[0],before[2]-release[2])>2,'松开方向键后应短暂滑行');
+  await play.screenshot('glide-after-release');
   await button('遁').click();
   await wait(s=>s.city?.flight==='dash'&&s.position[0]>before[0]+4);
   await play.screenshot('wind-thunder-dash');
