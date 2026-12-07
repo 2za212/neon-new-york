@@ -1,6 +1,6 @@
 import {SCREEN_ASPECT,mountLandscape} from './landscape.js';
 import {mountStick,movementAxes} from './gamepad.js';
-import './home-opening.css';
+import {createHomeOpening} from './home-opening.js';
 import {landings,onFreightDeck,nearestLift,bridgeHeading,freightLiftSigns} from './freight-deck.js';
 import {streetJourney} from './street-journey.js';
 import {cultivation} from './cultivation.js';
@@ -39,7 +39,6 @@ export function startGame(sim,r,{startEncounter}={}){
  let altitude=0;const airWorld={spawn:new Vec(0,0,1),ground:()=>altitude,bounds:{minX:-13,maxX:13,minZ:-13,maxZ:13},colliders:[]},air=createMotor(airWorld,airWorld.spawn,1.35);
  let boom=null,followY=null;
  let mode='',motor=inside,yaw=.252,pitch=.16,heading=0,impulse={},lastAct=null,actTime=0,held=new Set(),heldSkills=new Map(),history=[],fights=0,drag=null,ready=false,headline='',elapsed=0;
- let opening=null;
  const crowd=pedestrians(r.model,r.pose);
  const scene=battleDraw(r),avatar={group:new Pose(),walkingSpeed:1.35,getActionDuration:k=>duration[k]||0,playAction(k,options={}){if(!duration[k])return false;lastAct=k;actTime=0;r.motion(k,true,(options.reverse?-1:1)*duration[k]/(options.duration||duration[k]));return true;},clearAction(){lastAct=null;},getActionProgress:k=>k===lastAct?actTime/(duration[k]||1):null};
  for(const name of ['hand_l','hand_r']){const hand=new Pose();hand.name=name;hand.isBone=true;hand.getWorldPosition=out=>{const p=r.hand(name);return p?out.set(...p).sub(skyOrigin):out.copy(avatar.group.position).add(new Vec(0,1.1,0));};avatar.group.add(hand);}
@@ -47,33 +46,14 @@ export function startGame(sim,r,{startEncounter}={}){
  const ui=document.createElement('section');ui.id='native-shanghai';ui.innerHTML='<div class="place"><b id="native-site"></b><small id="native-info"></small></div><div class="actions"><button data-act="cultivation">上海篇 · 开始修行</button><button data-act="chapter">上海篇 · 觉醒前夜</button><button data-act="interact">互动 E</button><button data-act="transfer">小区接驳</button><button data-act="camera">角色眼高 V</button><button data-act="walk">逛七街夜市</button><button data-act="view">江湾全景</button><select data-act="lookout" aria-label="城市观景点"></select></div><div class="skills"></div><div class="hint"></div>';
  const style=document.createElement('style');style.textContent='#native-shanghai{position:fixed;inset:0;z-index:10;pointer-events:none;font:14px/1.4 system-ui,"Microsoft YaHei",sans-serif;color:#f3eddb}.place,.actions,.skills,.hint{position:absolute}.place{top:14px;left:16px;padding:8px 14px;background:#13232de9;border-left:3px solid #e6ae7d}.place b{font-size:16px}.place small{display:block;color:#bdcbc7}.actions{top:14px;right:16px;display:grid;gap:6px}.skills{right:14px;bottom:43px;display:flex;gap:4px;flex-wrap:wrap;max-width:70vw;justify-content:flex-end}.hint{right:15px;bottom:12px;padding:4px 8px;background:#13232cde}.actions select,.actions button,.skills button{pointer-events:auto;cursor:pointer;border:1px solid #728788;border-radius:4px;background:#14252fee;padding:5px 8px;color:#f6eee0}#native-shanghai [hidden]{display:none}';ui.append(style);(document.getElementById("game-ui")||document.body).append(ui);
  const label=ui.querySelector('#native-site'),info=ui.querySelector('#native-info'),hint=ui.querySelector('.hint'),bar=ui.querySelector('.skills'),transfer=ui.querySelector('[data-act=transfer]'),act=ui.querySelector('[data-act=interact]'),view=ui.querySelector('[data-act=view]');const cameraButton=ui.querySelector('[data-act=camera]');let eyeLevel=false;
- const wakePanel=document.createElement('div');
- wakePanel.className='home-wake';
- wakePanel.hidden=true;
- wakePanel.innerHTML='<div><span>第 1 天 · 08:00</span><p>今天要去七街中学报到。</p><button type="button">起床 <kbd aria-hidden="true">E</kbd></button></div>';
- ui.append(wakePanel);
+ const gameUI=document.getElementById('game-ui'),canvas=document.querySelector('#app');
+ const opening=createHomeOpening(ui,canvas);
  const homePad=document.createElement('div');
  homePad.className='home-pad';
- homePad.hidden=true;
  homePad.setAttribute('role','group');
  homePad.setAttribute('aria-label','室内移动摇杆');
  ui.append(homePad);
  const homeStick=mountStick(homePad);
- function setOpening(phase) {
-  opening=phase;
-  if(phase)ui.dataset.opening=phase;
-  else delete ui.dataset.opening;
-  wakePanel.hidden=phase!=='wake';
-  homePad.hidden=phase!=='leave';
-  act.textContent=phase?'出门去学校 E':'互动 E';
-  homeStick.reset();
-  previousText='';
- }
- function wakeUp() {
-  if(opening!=='wake')return;
-  setOpening('leave');
- }
- wakePanel.querySelector('button').onclick=wakeUp;
  function cameraToggle(){if(mode!=='street')return;eyeLevel=!eyeLevel;cameraButton.textContent=eyeLevel?'跟随视角 V':'角色眼高 V';cameraButton.setAttribute('aria-pressed',String(eyeLevel));}
  cameraButton.onclick=cameraToggle;
  const lookout=ui.querySelector('[data-act=lookout]');for(const [id,v] of Object.entries(nightViews))lookout.add(new Option(v.label,id));lookout.onchange=()=>{if(lookout.value==='map-location'){openSurveyView();return;}overlook=nightViews[lookout.value];walkButton.textContent=lookout.value.startsWith('freight-')?'前往货运梯':'逛七街夜市';yaw=0;pitch=.16;previousText='';};
@@ -88,11 +68,13 @@ export function startGame(sim,r,{startEncounter}={}){
  function travel(next,p){if(next!=='home')loadExterior();skyFrame=null;freightLevel=false;boom=null;followY=null;held.clear();heldSkills.clear();impulse={};if(mode==='sky'){combat.interruptMystic();r.closeInstance();}mode=next;sim.travel(next==='panorama'?'':next);r.region(next);avatar.clearAction();motor=next==='home'?inside:next==='sky'?air:street;if(next==='sky'){r.openInstance('sky',skyOrigin.toArray());altitude=0;combat.reset();fights++;}motor.reset();motor.position.copy(p);sim.position(p.x,p.y,p.z);yaw=next==='home'&&p===spawn?.252:0;pitch=next==='sky'?.25:.16;bar.hidden=next!=='sky';act.hidden=next==='panorama';transfer.hidden=next!=='street';view.textContent=next==='panorama'?'回到住宅':'江湾全景';eyeLevel=false;cameraButton.hidden=next!=='street';cameraButton.textContent='角色眼高 V';cameraButton.setAttribute('aria-pressed','false');walkButton.hidden=next!=='panorama';lookout.hidden=next!=='panorama';lookout.value=Object.keys(nightViews).find(k=>nightViews[k]===overlook)||'bend';walkButton.textContent=lookout.value.startsWith('freight-')?'前往货运梯':'逛七街夜市';previousText='';}
  function near(p,radius){return motor.position.distanceTo(p)<radius}
  function interact(){
-  if(opening==='wake'){wakeUp();return;}
-  if(opening==='leave'){
+  if(opening.phase==='leave'){
    if(near(exit,1.22)){
     journey.command('leaveHome');
-    setOpening(null);
+    homeStick.reset();
+    opening.finish();
+    act.textContent='互动 E';
+    hint.hidden=false;
     journey.resume();
    }
    return;
@@ -126,18 +108,20 @@ export function startGame(sim,r,{startEncounter}={}){
  else if(freightLevel)sub='32 米连桥 · 沿护栏步行到另一侧货运梯';
  if(mode!=='home'&&cityAssets==='loading')sub+=' · 街区载入中';
  if(mode!=='home'&&cityAssets==='error')sub+=' · 街区载入失败';
- if(opening==='leave'){
+ const leaving=opening.phase==='leave';
+ if(leaving){
   const atExit=near(exit,1.22);
   act.hidden=!atExit;
-  sub=atExit?'按 E 出门，前往七街中学':'去七街中学报到 · 穿过客厅，沿楼梯下到一楼';
+  hint.hidden=atExit;
+  sub='';
  }
- const text=loc+sub;if(text!==previousText){label.textContent=loc;info.textContent=sub;hint.textContent=mode==='sky'?'WASD 移动 · R/F 升降 · J 普攻 · K 闪避 · 1–7 技能':'WASD 移动 · 拖动转向 · Shift 跑 · 空格跳 · E 互动';previousText=text;}}
+ const text=loc+sub;if(text!==previousText){label.textContent=loc;info.textContent=sub;hint.textContent=leaving?'WASD 移动':mode==='sky'?'WASD 移动 · R/F 升降 · J 普攻 · K 闪避 · 1–7 技能':'WASD 移动 · 拖动转向 · Shift 跑 · 空格跳 · E 互动';previousText=text;}}
  const story=chapter({r,sim,ui,travel,street,height,cameraQ,startEncounter,free:()=>travel("home",spawn)});ui.querySelector("[data-act=chapter]").onclick=story.open;
  const city=streetJourney({r,ui,height,move:(seat,angle)=>{travel('street',new Vec(...seat));yaw=angle;},position:()=>motor.position,headingAngle:()=>heading,stopWalking:()=>{held.clear();impulse={};},getJourney:()=>journey});
  const journey=cultivation({r,sim,ui,travel,cameraQ,city});ui.querySelector('[data-act=cultivation]').onclick=journey.resume;
  function key(code,down,repeat=false){
-  if(opening==='wake'){
-   if(code==='KeyE'&&down&&!repeat)wakeUp();
+  if(opening.phase&&opening.phase!=='leave'){
+   if(code==='KeyE'&&down&&!repeat)opening.confirm();
    return;
   }
   if(city.key(code,down,repeat)||journey.key(code,down,repeat)||story.key(code,down,repeat))return;if(down)held.add(code);else held.delete(code);const slot=Number(code.slice(5))-1;if(code.startsWith('Digit')&&skillBindings[slot]&&mode==='sky'){const sk=skillBindings[slot];if(down&&!repeat){if(sk.hold)heldSkills.set(code,performance.now());else impulse.mystic={id:sk.id}}if(!down&&heldSkills.has(code)){impulse.mystic={id:sk.id,aimed:performance.now()-heldSkills.get(code)>350};heldSkills.delete(code);}return;}if(!down||repeat)return;if(code==='KeyV')cameraToggle();if(code==='KeyE')interact();if(code==='Space')impulse.jump=true;if(code==='KeyJ')impulse.slash=true;if(code==='KeyU')impulse.punch=true;if(code==='KeyK')impulse.dodge=held.has('KeyA')?'left':held.has('KeyD')?'right':held.has('KeyS')?'back':'forward';
@@ -157,12 +141,12 @@ export function startGame(sim,r,{startEncounter}={}){
  }
  const onVisibility=()=>{if(document.hidden)blur();};
  document.addEventListener('visibilitychange',onVisibility);window.addEventListener('pagehide',blur);
- const canvas=document.querySelector('#app');const down=e=>{if(opening==='wake'||journey.active()||drag)return;drag=[e.clientX,e.clientY,e.pointerId];canvas.setPointerCapture(e.pointerId);},move=e=>{if(drag?.[2]!==e.pointerId)return;yaw-=(e.clientX-drag[0])*.006;pitch=clamp(pitch+(e.clientY-drag[1])*.004,-.4,.92);drag=[e.clientX,e.clientY,e.pointerId];},up=e=>{if(drag?.[2]===e.pointerId)drag=null;};canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);canvas.addEventListener('lostpointercapture',up);canvas.addEventListener('pointercancel',up);window.addEventListener('keydown',kd);window.addEventListener('keyup',ku,true);window.addEventListener('blur',blur);
+ const down=e=>{if((opening.phase&&opening.phase!=='leave')||journey.active()||drag)return;drag=[e.clientX,e.clientY,e.pointerId];canvas.setPointerCapture(e.pointerId);},move=e=>{if(drag?.[2]!==e.pointerId)return;yaw-=(e.clientX-drag[0])*.006;pitch=clamp(pitch+(e.clientY-drag[1])*.004,-.4,.92);drag=[e.clientX,e.clientY,e.pointerId];},up=e=>{if(drag?.[2]===e.pointerId)drag=null;};canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);canvas.addEventListener('lostpointercapture',up);canvas.addEventListener('pointercancel',up);window.addEventListener('keydown',kd);window.addEventListener('keyup',ku,true);window.addEventListener('blur',blur);
  act.onclick=interact;transfer.onclick=transferBus;view.onclick=()=>{overlook=nightViews.bend;travel(mode==='panorama'?'home':'panorama',mode==='panorama'?spawn:door);};
  for(const [i,s] of skillBindings.entries()){const b=document.createElement('button');b.textContent=(i+1)+' '+s.title;b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);key('Digit'+(i+1),true)};b.onpointerup=()=>key('Digit'+(i+1),false);bar.append(b);}
  // A shared map link can open an individual frontage without reloading the city.
  function openSurveyView(){
-  if(opening)return;
+  if(opening.phase)return;
   const fragment=new URLSearchParams(location.hash.slice(1));
   const raw=fragment.get('tour');if(!raw)return;
   const v=raw.split(',').map(Number);
@@ -183,8 +167,12 @@ export function startGame(sim,r,{startEncounter}={}){
  let previewBattle=entry;
  const startsJourney=entry==='cultivation'||(!query.has('play')&&!query.has('view')&&!query.has('walk')&&mode==='home');
  const saved=journey.data();
- if(startsJourney&&mode==='home'&&saved.stage===0&&!saved.flags.leftHome&&!saved.city)setOpening('wake');
- let enterJourney=entry==='school'||(startsJourney&&!opening);
+ if(startsJourney&&mode==='home'&&saved.stage===0&&!saved.flags.leftHome&&!saved.city){
+  act.textContent='出门去学校 E';
+  act.hidden=true;
+  opening.start();
+ }
+ let enterJourney=entry==='school'||(startsJourney&&!opening.phase);
  ready=true;
  sim.attach((dt)=>{dt=Math.min(.05,dt);elapsed+=dt;
  if(ready&&(['grid','rail','crystal','crown','wild','tower'].includes(previewBattle))&&!document.getElementById('game-ui')?.inert){
@@ -193,15 +181,15 @@ export function startGame(sim,r,{startEncounter}={}){
  }
  if(enterChapter&&ready&&!document.getElementById("game-ui")?.inert){enterChapter=false;story.open();}if(enterJourney&&ready&&!document.getElementById("game-ui")?.inert){enterJourney=false;journey.resume();}if(journey.tick(dt)||story.tick(dt))return;city.tick(dt);if(mode!=='home'&&mode!=='sky'){r.transit(elapsed,mode==='street'?motor.position:undefined);crowd(elapsed,mode==='street'?motor.position:mode==='sky'?skyOrigin:{x:overlook.eye[0],y:overlook.eye[1],z:overlook.eye[2]},mode==='street'?height:null,mode==='street'?yaw:mode==='panorama'?Math.atan2(overlook.eye[0]-overlook.target[0],overlook.eye[2]-overlook.target[2])+yaw:null,SCREEN_ASPECT);}else{crowd(elapsed,null,null,null,1);}scene.start();if(mode==='panorama'){
  const eye=new Vec(...overlook.eye),target=new Vec(...overlook.target),d=eye.clone().sub(target);r.camera(eye.toArray(),cameraQ(Math.atan2(d.x,d.z)+yaw,Math.atan2(d.y,Math.hypot(d.x,d.z))+pitch-.16),SCREEN_ASPECT);r.actor([H,-100,0],0,false);scene.finish(false);updateUI();return;}
- if(opening==='wake'){
+ if(opening.phase&&opening.phase!=='leave'){
   r.camera([H-4.66,4.14,-4.03],cameraQ(-Math.PI*.78,.18),SCREEN_ASPECT);
   r.actor([H,-100,0],0,false);
   scene.finish(false);
-  updateUI();
+  if(!gameUI?.inert&&!document.hidden)opening.tick(dt);
   return;
  }
  if(!city.active())yaw+=((held.has('ArrowLeft')?1:0)-(held.has('ArrowRight')?1:0))*dt*1.8;
- const axes=movementAxes(held,opening==='leave'?homeStick.axis:city.stick.axis,city.active());
+ const axes=movementAxes(held,opening.phase==='leave'?homeStick.axis:city.stick.axis,city.active());
  const input={moveX:axes.x,moveZ:-axes.z,sprint:held.has('ShiftLeft')||held.has('ShiftRight'),jump:impulse.jump,skillAim:heldSkills.size?skillBindings[Number([...heldSkills.keys()][0].slice(5))-1].id:null};
  let st=motor.update(dt,mode==='sky'?combat.beforeMove(dt,input,impulse,yaw):input,yaw);impulse={};if(mode==='sky'){heading=combat.update(dt,st,true);altitude=clamp(altitude+(+held.has('KeyR')-+held.has('KeyF'))*6*dt,0,24);}else heading=st.heading;
  actTime+=dt;avatar.group.position.copy(motor.position);if(!lastAct)r.motion(!st.grounded?'Jump':st.speed>.08?(st.sprinting?'Running':'Walking'):'Idle');
@@ -232,5 +220,5 @@ export function startGame(sim,r,{startEncounter}={}){
  const direction=eye.clone().sub(focus);r.camera(eye.add(offset).toArray(),cameraQ(Math.atan2(direction.x,direction.z),Math.atan2(direction.y,Math.hypot(direction.x,direction.z))),SCREEN_ASPECT);
  r.actor(pos.clone().add(offset).toArray(),skyFrame?.bodyYaw??heading,!tight);r.blend(dt);if(mode==='sky')combat.afterAvatar(yaw,true);scene.finish(mode==='sky');sim.position(pos.x,pos.y,pos.z);updateUI();});
  function cameraQ(az,el){const sy=Math.sin(az/2),cy=Math.cos(az/2),sx=Math.sin(-el/2),cx=Math.cos(el/2);return [cy*sx,sy*cx,-sy*sx,cy*cx];}
- return {inspect:()=>({city:city.inspect(),cultivation:journey.inspect(),prologue:story.inspect(),mode,ready:ready&&(mode==='home'||cityAssets==='ready'),cityAssets,eyeLevel,position:motor.position.toArray(),heading,yaw,fights,history,combat:mode==='sky'?combat.getState():null}),dispose(){releaseScreen();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('pagehide',blur);window.removeEventListener('hashchange',openSurveyView);city.dispose();journey.dispose();story.dispose();sim.attach(undefined);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku,true);window.removeEventListener('blur',blur);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('lostpointercapture',up);canvas.removeEventListener('pointercancel',up);ui.remove();}};
+ return {inspect:()=>({city:city.inspect(),cultivation:journey.inspect(),prologue:story.inspect(),mode,ready:ready&&(mode==='home'||cityAssets==='ready'),cityAssets,eyeLevel,position:motor.position.toArray(),heading,yaw,fights,history,combat:mode==='sky'?combat.getState():null}),dispose(){opening.finish();releaseScreen();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('pagehide',blur);window.removeEventListener('hashchange',openSurveyView);city.dispose();journey.dispose();story.dispose();sim.attach(undefined);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku,true);window.removeEventListener('blur',blur);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('lostpointercapture',up);canvas.removeEventListener('pointercancel',up);ui.remove();}};
 }

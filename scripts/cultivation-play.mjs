@@ -81,7 +81,7 @@ export default async function(play,{recording=false,lightning=false,coop=false,i
  const encounters=[];let retries=0;
  await play.waitFor(s=>s.ready,{read,timeoutMs:120000});
  if(recording)finishRecord=await recordPlay(page,recordLabel||(lightning?'雷系':'剑系')+(coop?'协战':'独战'));
- if(await page.getByRole('button',{name:'起床',exact:true}).isVisible())await residence(play,{continueTour:true,opening:true});
+ if(await page.locator('#native-shanghai[data-opening]').isVisible())await residence(play,{continueTour:true,opening:true});
  await play.waitFor(s=>s.cultivation.active,{read:'shanghai.player',timeoutMs:120000});
  if(continueFile){
   await click('暂停');const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'导入修行存档',exact:true}).click();await (await chooser).setFiles(continueFile);

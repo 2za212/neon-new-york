@@ -1,32 +1,73 @@
-#native-shanghai[data-opening] .actions > :not([data-act=interact]),
-#native-shanghai[data-opening=wake] :is(.actions,.hint) {
+#native-shanghai[data-opening] :is(.place,.actions > :not([data-act=interact])),
+#native-shanghai[data-opening]:not([data-opening=leave]) :is(.actions,.hint),
+#native-shanghai:not([data-opening=leave]) .home-pad {
   display: none;
 }
 
-#native-shanghai .home-wake {
+.home-opening,
+.home-lids,
+.home-world {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: end center;
-  padding-bottom: 10cqh;
-  text-align: center;
+}
+
+.home-lids {
+  width: 100%;
+  height: 100%;
+  fill: #090a0e;
+}
+
+.home-thought {
+  position: absolute;
+  left: 50%;
+  bottom: 9cqh;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 82%;
+  margin: 0;
+  padding: .4em 1.1em;
   color: #fff5dc;
-  background: radial-gradient(ellipse at 50% 40%, transparent 18%, #080d15a8 84%), linear-gradient(transparent 45%, #080d15a8);
-}
-
-#native-shanghai .home-wake span {
-  font-size: 14px;
-  color: #d9dfd7;
-}
-
-#native-shanghai .home-wake p {
-  margin: 5px 0 12px;
-  font-size: clamp(19px, 3.4cqmin, 30px);
+  background: #0b141beb;
+  text-align: center;
+  font-size: clamp(18px, 3.25cqmin, 28px);
   font-weight: 600;
-  text-shadow: 0 2px 10px #10151a;
 }
 
-#native-shanghai .home-wake button,
+.home-world {
+  display: flex;
+  justify-content: center;
+  overflow: auto;
+  padding: 5cqh 6cqw;
+  background: radial-gradient(ellipse at 50% 45%, #1d3338bb, #0b1119f5 80%);
+  pointer-events: auto;
+}
+
+.home-world-card {
+  box-sizing: border-box;
+  width: min(100%, 70cqw, 640px);
+  margin: auto 0;
+  padding: clamp(16px, 4cqmin, 38px);
+  border: 1px solid #75908a80;
+  border-top: 2px solid #e6c994;
+  background: #101d26f7;
+  color: #e6ebe0;
+  box-shadow: 0 12px 48px #03080ca6;
+}
+
+.home-world-card h1 {
+  margin: 0 0 .7em;
+  color: #fff5dc;
+  font-size: clamp(22px, 5cqmin, 42px);
+  line-height: 1.2;
+}
+
+.home-world-card p {
+  margin: 0 0 .9em;
+  font-size: clamp(16px, 2.85cqmin, 23px);
+  line-height: 1.58;
+}
+
+#native-shanghai .home-world button,
 #native-shanghai[data-opening=leave] [data-act=interact] {
   min-width: 110px;
   min-height: 44px;
@@ -41,9 +82,9 @@
   pointer-events: auto;
 }
 
-#native-shanghai .home-wake kbd {
-  margin-left: 6px;
-  color: #e6c994;
+.home-world button:focus-visible {
+  outline: 2px solid #e6c994;
+  outline-offset: 3px;
 }
 
 #native-shanghai[data-opening=leave] .actions {

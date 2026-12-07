@@ -1,17 +1,39 @@
 import {recordPlay} from './record-play.mjs';
-export default async function(play,{continueTour=false,opening=false}={}){
+export default async function(play,{continueTour=false,opening=false,checkIntro=false}={}){
  const read='shanghai.player',p=play.page,state=()=>play.state(read),wait=(fn,timeoutMs=30000)=>play.waitFor(fn,{read,timeoutMs});
  await wait(s=>s?.mode==='home'&&s.ready,110000);
  const ui=p.locator('#native-shanghai'),canvas=p.locator('canvas#app');
  if(await p.locator('canvas[data-engine*="three" i]').count())throw Error('Legacy renderer present');
  const finishRecording=continueTour?null:await recordPlay(p,'七街里201室');
  if(opening){
-  const wake=p.getByRole('button',{name:'起床',exact:true});
-  await wake.waitFor();
   if((await state()).cultivation.active)throw Error('新档在起床前进入了学校');
-  await captureLocation('wake-in-bedroom');
-  await p.keyboard.press('KeyE');
-  await wake.waitFor({state:'hidden'});
+  const world=p.getByRole('dialog',{name:'灵气复苏后的上海'});
+  if(checkIntro){
+   const lids=ui.locator('.home-lids');
+   await lids.waitFor();
+   await p.waitForFunction(()=>{
+    const path=document.querySelector('.home-lids path')?.getAttribute('d')||'';
+    const upperEdge=Number.parseFloat(path.split('V')[1]);
+    return upperEdge>15&&upperEdge<54;
+   });
+   if(await world.isVisible()||await ui.locator('.place').isVisible()||await ui.locator('.actions').isVisible())throw Error('睁眼时出现了额外界面');
+   await captureLocation('opening-eyes');
+   const thought=p.getByText('……已经天亮了。得去七街中学找周老师。',{exact:true});
+   await thought.waitFor();
+   if(await lids.isVisible()||await world.isVisible())throw Error('独白没有接在睁眼之后');
+   await captureLocation('bedroom-monologue');
+  }
+  await world.waitFor();
+  if(await ui.locator('.home-thought').isVisible())throw Error('世界观卡叠在了独白上');
+  if(await world.getByRole('button').count()!==1)throw Error('世界观卡出现了多余按钮');
+  await captureLocation('world-introduction');
+  const position=(await state()).position;
+  await p.keyboard.down('KeyW');
+  await play.advance(.3);
+  await p.keyboard.up('KeyW');
+  if((await state()).position.some((value,index)=>value!==position[index]))throw Error('世界观卡打开时角色移动了');
+  await world.getByRole('button',{name:'起身',exact:true}).click();
+  await world.waitFor({state:'hidden'});
  }
  await captureLocation('bedroom-door');await p.waitForTimeout(1400);
  await canvas.hover({position:{x:140,y:155}});await p.mouse.down();await p.mouse.move(182,155);await p.mouse.up();
