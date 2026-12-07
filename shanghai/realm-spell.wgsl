@@ -20,6 +20,16 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let motif=tile-4.*tier;let p=vec2<f32>(fract(input.uv0.x),input.uv0.y)*2.-1.;
  let tm=input.frameTime;let r=length(p);let a=atan2(p.y,p.x+.00001);
  let edge=1.-smoothstep(.91,1.,max(abs(p.x),abs(p.y)));
+ if(tile==13.){
+  // The bright front is followed by a softer wake and drifting threads of light.
+  let wake=.86-r;
+  let threads=.5+.5*sin(23.*a+9.*wake-tm*3.+1.9*sin(11.*a+tm));
+  let front=ink(wake,.010);
+  let trail=exp(-max(wake,0.)*19.)*smoothstep(-.02,.024,wake);
+  let ripple=ink(wake-.085,.015)*(.35+.65*threads);
+  let light=vec3<f32>(.43,1.75,1.42)*front+vec3<f32>(.08,.72,.53)*(trail*.7+ripple*.42);
+  return surfaceEmissionOnly(input,edge*light,0.);
+ }
  if(tile>=12.){
   let sweep=.25*sin(3.7*p.x+tm*.50)+.10*sin(7.*p.x-tm*.36);
   let drift=p.y-sweep;

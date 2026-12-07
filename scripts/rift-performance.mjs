@@ -54,7 +54,7 @@ export default async function(play){
  };
  const proxy=Object.create(play);
  proxy.screenshot=async name=>{
-  if(['front-sector','physical-entrance','realm-monsters'].includes(name))await sample(name);
+  if(['spirit-results','physical-entrance','realm-monsters'].includes(name))await sample(name);
   const result=await play.screenshot(name);
   if(name==='physical-entrance')await watchInput('click');
   if(name==='realm-monsters')transitions.rift=await play.page.evaluate(()=>window.perfTransition);

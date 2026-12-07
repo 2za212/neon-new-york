@@ -106,7 +106,8 @@
  color:#fee8af;font:600 clamp(21px,3.4cqmin,37px)/1.5 serif;letter-spacing:.14em;
  text-shadow:0 2px 7px #181b24,0 0 18px #534624;pointer-events:none;
 }
-#city-journey .rift-survey {display:block;width:min(100%,420px);max-height:28cqh;object-fit:contain;margin:6px auto 10px;}
+#city-journey[data-sensing] :is(.street-pad,[data-talk],.street-hud button,.hud-chart,.journey-status button,.nav button) {pointer-events:none;}
+#city-journey[data-sensing] [data-action=explore] {color:#bbf3d6;border-color:#97d8bc;}
 #city-journey[data-rooftop][data-scout=true] .nav {display:flex;}
 #city-journey[data-rooftop] .nav button:not([data-action=explore]) {display:none;}
 #city-journey .roof-walk-map { display: block; width: 100%; max-height: 43cqh; object-fit: contain; margin: 8px 0 12px; }

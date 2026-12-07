@@ -1,21 +1,25 @@
-import {rifts,scanHalfAngle,scanRadius} from './secret-realms.js';
+import {rifts} from './secret-realms.js';
 
-// A snapshot of the same bearings used by discovery. Up is the character's forward direction.
-export function drawSurvey(canvas,hits){
- const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,r=h-36,x=w/2,y=h-17;
- ctx.fillStyle='#172b2c';ctx.fillRect(0,0,w,h);
- ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,r,-Math.PI/2-scanHalfAngle,-Math.PI/2+scanHalfAngle);ctx.closePath();
- ctx.fillStyle='#284944';ctx.fill();ctx.strokeStyle='#8caa93';ctx.lineWidth=2;ctx.stroke();
- ctx.strokeStyle='#638278';ctx.setLineDash([4,6]);
- for(const f of [.25,.5,.75]){ctx.beginPath();ctx.arc(x,y,r*f,-Math.PI/2-scanHalfAngle,-Math.PI/2+scanHalfAngle);ctx.stroke();}
- ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-r);ctx.stroke();ctx.setLineDash([]);
- ctx.font='15px sans-serif';ctx.fillStyle='#dccda7';ctx.fillText('100 米',x+8,19);
- hits.forEach(({distance,angle},i)=>{
-  const d=distance*r/scanRadius,px=x+Math.sin(angle)*d,py=y-Math.cos(angle)*d;
-  ctx.beginPath();ctx.arc(px,py,6,0,Math.PI*2);ctx.fillStyle='#f3c97d';ctx.fill();
-  ctx.fillStyle='#fff0c8';ctx.fillText(String(i+1),px+8,py-4);
- });
- ctx.fillStyle='#fff0c8';ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x-4,y+4);ctx.lineTo(x+4,y+4);ctx.fill();
+export function spiritWave(r){
+ const flat=[-Math.SQRT1_2,0,0,Math.SQRT1_2],neutral=[0,0,0,1];
+ let wave,flash,flashVisible=false;
+ const park=id=>r.pose(id,[0,-900,0],neutral,[.001,.001,.001]);
+ return {
+  update(origin,radius,age){
+   wave??=r.spellPlane(13);
+   const diameter=Math.max(.25,radius)*2/.86;
+   r.pose(wave,[origin[0],origin[1]+.34,origin[2]],flat,[diameter,diameter,1]);
+   if(age<.36){
+    flash??=r.spellPlane(6);flashVisible=true;
+    const size=.5+age*7;
+    r.pose(flash,[origin[0],origin[1]+.38,origin[2]],flat,[size,size,1]);
+   }else if(flashVisible){park(flash);flashVisible=false;}
+  },
+  clear(){
+   if(wave!==undefined)park(wave);
+   if(flashVisible){park(flash);flashVisible=false;}
+  }
+ };
 }
 
 export function entranceMarkers(r,height){

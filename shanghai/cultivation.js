@@ -548,8 +548,10 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   if(battle||ceremony)return;
   const site=city.stops[s().city?.site]||city.stops[destination(modelArea)];
   if(!site)return;
+  if(!cameraState)return;
+  const base=cameraState.base;
   stop();modal='explore';paused=true;root.hidden=true;
-  const opened=city.explore({site:site.id,x:site.x+p.x,z:site.z+p.z,heading:p.yaw,back:()=>{root.hidden=false;closePanel();},
+  const opened=city.explore({site:site.id,x:site.x+p.x,z:site.z+p.z,origin:[base[0]+p.x,base[1],base[2]+p.z],back:()=>{root.hidden=false;closePanel();},
    track:()=>streetTo(site.id,{walk:true})});
   if(!opened){root.hidden=false;closePanel();}
  }

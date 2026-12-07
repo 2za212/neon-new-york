@@ -1,5 +1,5 @@
-import {scanRifts,closestEntrance} from './secret-realms.js';
-import {drawSurvey,entranceMarkers} from './rift-survey.js';
+import {scanRifts,scanRadius,closestEntrance} from './secret-realms.js';
+import {spiritWave,entranceMarkers} from './rift-survey.js';
 import {approachPath,rooftopDirections} from './school-walk.js';
 import {roofSite} from './rooftop-site.js';
 import {rooftopScene} from './rooftop.js';
@@ -21,7 +21,8 @@ import './street-journey.css';
 export function streetJourney({r,ui,height,move,position,headingAngle,stopWalking,getJourney,returnToDoor,roofControls}){
  const stops=resolveStops(height,streetWall),sites=Object.values(stops),yards=new Map();let npc,visibleNpc=null;
  const gauge=createPierGauge(r),markers=entranceMarkers(r,height);
- let trackedRift=null,streetHudElapsed=0;
+ const wave=spiritWave(r);
+ let trackedRift=null,streetHudElapsed=0,sense=null;
  const root=document.createElement('section');root.id='city-journey';root.className='scroll-hud';root.hidden=true;
  root.innerHTML=`
   ${cornerHud(true)}
@@ -52,6 +53,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(!j().command('cityMove',target,{x,z}))return false;lastSaved={x,z};return true;
  }
  function dismiss(restore=true){
+  if(sense)endSense();
   const back=returnFromMap;returnFromMap=null;currentPanel='';
   box.hidden=true;box.replaceChildren();delete root.dataset.overlay;
   if(!enabled)root.hidden=true;
@@ -90,25 +92,50 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   button('收起地图',dismiss);
  }
  function explore(fromActivity=null){
-  if(roof.phase&&roof.phase!=='roof')return;
-  if(!fromActivity&&!save(true))return;
-  const {x,z}=fromActivity||position();
-  const facing=fromActivity?.heading??(roof.phase?roof.heading:headingAngle());
-  if(!j().command('scanRifts',fromActivity?.site,{x,z,heading:facing}))return;
-  const hits=scanRifts(x,z,facing);
-  root.hidden=false;if(!enabled)root.dataset.overlay='true';
-  returnFromMap=fromActivity?.back||null;currentPanel='explore';
-  heading('探索',hits.length?'':'前方 100 米内未发现秘境');
-  const canvas=document.createElement('canvas');
-  canvas.width=420;canvas.height=192;canvas.className='rift-survey';canvas.setAttribute('aria-label','前方 90 度、100 米探查范围');
-  box.append(canvas);drawSurvey(canvas,hits);
-  hits.forEach(({rift,distance},i)=>{
-   const b=button((i+1)+'　'+rift.name+' · '+Math.round(distance)+' 米',()=>{
-    dismiss(!fromActivity);fromActivity?.track();trackedRift=rift;
+  if(sense||(!fromActivity&&currentPanel)||(roof.phase&&roof.phase!=='roof'))return false;
+  if(!fromActivity&&!save(true))return false;
+  const p=roof.phase?{...data().city,y:roofSite.deckY}:position();
+  const {x,z}=fromActivity||p;
+  const origin=fromActivity?.origin??[x,p.y,z];
+  const hits=scanRifts(x,z);
+  stick.reset();stopWalking();
+  sense={fromActivity,x,z,origin,hits,next:0,age:0,radius:0};
+  root.hidden=false;
+  if(!enabled)root.dataset.overlay='true';
+  root.dataset.sensing='';
+  returnFromMap=fromActivity?.back||null;
+  wave.update(origin,0,0);
+  return true;
+ }
+ function endSense(){
+  wave.clear();sense=null;delete root.dataset.sensing;
+ }
+ function advanceSense(dt){
+  if(!sense)return;
+  const cast=sense;
+  cast.age+=dt;
+  // Start slowly so the leading edge is visible next to the player.
+  cast.radius=scanRadius*Math.min(1,cast.age/2.15)**1.8;
+  wave.update(cast.origin,cast.radius,cast.age);
+  let next=cast.next;
+  while(next<cast.hits.length&&cast.hits[next].distance<=cast.radius)next++;
+  if(next>cast.next){
+   if(!j().command('scanRifts',cast.fromActivity?.site,{x:cast.x,z:cast.z,radius:cast.radius})){
+    dismiss();return;
+   }
+   cast.next=next;
+  }
+  if(cast.age<2.35)return;
+  endSense();
+  currentPanel='explore';
+  heading('神识',cast.hits.length?'':'周围 100 米内未感应到秘境');
+  for(const {rift,distance} of cast.hits){
+   const b=button(rift.name+' · '+Math.round(distance)+' 米',()=>{
+    dismiss(!cast.fromActivity);cast.fromActivity?.track();trackedRift=rift;
    });
-   b.title=fromActivity?'到街面追踪入口':'追踪入口';
-  });
-  button('收起探索',dismiss);return true;
+   b.title=cast.fromActivity?'到街面追踪入口':'追踪入口';
+  }
+  button('收起',dismiss);
  }
  function menu(){
   currentPanel='menu';
@@ -325,7 +352,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    if(route.textContent!==label)route.textContent=label;
   }else route.hidden=true;
   if(currentPanel==='contact'&&!close)dismiss();
-  if(!currentPanel&&(saveTimer+=dt)>3){saveTimer=0;save();}
+  if(!sense&&!currentPanel&&(saveTimer+=dt)>3){saveTimer=0;save();}
  }
  function characterPage(page){
   currentPanel=page;const d=data();
@@ -342,6 +369,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  root.querySelector('.street-quest').onclick=()=>data().city?.roofWalk?map():plan();
  talk.onclick=contact;route.onclick=()=>{if(trackedRift){trackedRift=null;return;}if(data().city?.roofWalk){map();return;}walkingRoute=false;route.hidden=true;};
  function key(code,down,repeat){
+  if(sense){if(code==='Escape'&&down&&!repeat)dismiss();return true;}
   if(currentPanel){if(code==='Escape'&&down&&!repeat)dismiss();return true;}
   if(!enabled)return false;
   if(roof.phase){if(code==='KeyE'&&down&&!repeat)roof.interact();return !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code);}
@@ -365,5 +393,5 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   }
   yards.set(id,null);return null;
  }
- return {stick,explore,enterRoof,battleYard,show,hide,map,previewMap,materials,tick,key,save,active:()=>enabled,stops,root,inspect:()=>enabled?{target,trackedRift:trackedRift?.id,portal:closestEntrance(data().discoveredRifts,position().x,position().z)?.id,roof:roof.phase||null,nearest:nearest?.id,panel:currentPanel,distance:nearest?Math.hypot(position().x-nearest.x,position().z-nearest.z):null}:null,dispose(){roof.dispose();hide();window.removeEventListener('pagehide',saveOnHide);root.remove();}};
+ return {stick,explore,advanceSense,enterRoof,battleYard,show,hide,map,previewMap,materials,tick,key,save,active:()=>enabled,stops,root,inspect:()=>enabled?{target,trackedRift:trackedRift?.id,portal:closestEntrance(data().discoveredRifts,position().x,position().z)?.id,roof:roof.phase||null,nearest:nearest?.id,panel:currentPanel,senseRadius:sense?.radius??null,distance:nearest?Math.hypot(position().x-nearest.x,position().z-nearest.z):null}:null,dispose(){roof.dispose();hide();window.removeEventListener('pagehide',saveOnHide);root.remove();}};
 }

@@ -1,4 +1,4 @@
-import {riftById,scanRifts,entranceReach} from './secret-realms.js';
+import {riftById,scanRifts,scanRadius,entranceReach} from './secret-realms.js';
 import {roofSite,onRoof,atCushion} from './rooftop-site.js';
 import {REALMS,GOLDEN_NAMES,BRANCHES,routeRecipe,EXPEDITIONS,goldenQuest,requireExpedition,areaOpenStage} from './golden-route.js';
 import {SITES,CITY_RECIPES,cityRecipeAvailable} from './city-cultivation.js';
@@ -71,16 +71,17 @@ export function evolve(input,event){
  if(event.tx&&s.settled.includes(event.tx))return s;
  switch(type){
  case 'scanRifts':{
-  need(!s.active&&Number.isFinite(event.heading),'当前不能探索');
-  const {x,z}=event;
+  const {x,z,radius=scanRadius}=event;
+  need(!s.active&&Number.isFinite(x)&&Number.isFinite(z),'当前不能施展神识');
+  need(Number.isFinite(radius)&&radius>=0&&radius<=scanRadius,'神识范围无效');
   if(['street','rooftop'].includes(s.city?.mode)){
-   need(Math.hypot(x-s.city.x,z-s.city.z)<.11,'探索位置已改变');
+   need(Math.hypot(x-s.city.x,z-s.city.z)<.11,'神识起点已改变');
   }else{
    const anchor=SITES[id];
-   need(anchor&&(s.city?.site?anchor.id===s.city.site:anchor.area===s.area)&&Math.hypot(x-anchor.x,z-anchor.z)<=68,'请在所在街区探索');
+   need(anchor&&(s.city?.site?anchor.id===s.city.site:anchor.area===s.area)&&Math.hypot(x-anchor.x,z-anchor.z)<=68,'请在所在街区施展神识');
   }
   s.discoveredRifts={...s.discoveredRifts};
-  for(const {rift} of scanRifts(x,z,event.heading))s.discoveredRifts[rift.id]=true;
+  for(const {rift} of scanRifts(x,z,radius))s.discoveredRifts[rift.id]=true;
   break;
  }
  case 'cityPractice':completeCityPractice(s,id);break;

@@ -6,11 +6,12 @@ import {streetWall} from '../street-walls.js';
 import {schoolGateWall} from '../school-gate.js';
 import {sitOnTerrace} from '../../scripts/rooftop-checkpoints.mjs';
 const first=riftById['rift-stair'];
-it('includes the forward sector edges and excludes entrances behind, beside or beyond 100 metres',()=>{
- const seen=(radius,angle)=>scanRifts(first.x-radius*Math.sin(angle),first.z-radius*Math.cos(angle),0).some(h=>h.rift===first);
- for(const angle of [-Math.PI/4,0,Math.PI/4])expect(seen(100,angle)).toBe(true);
- for(const angle of [-Math.PI/4-.001,Math.PI/4+.001,Math.PI])expect(seen(8,angle)).toBe(false);
- expect(seen(100.01,0)).toBe(false);
+it('discovers entrances in all directions within 100 metres',()=>{
+ const seen=(distance,angle)=>scanRifts(first.x-distance*Math.sin(angle),first.z-distance*Math.cos(angle)).some(h=>h.rift===first);
+ for(const angle of [0,Math.PI/4,Math.PI/2,Math.PI,-Math.PI/2]){
+  expect(seen(100,angle)).toBe(true);
+  expect(seen(100.01,angle)).toBe(false);
+ }
  for(const {x,z} of rifts){expect(streetHeight(x,z)).not.toBeNull();expect(streetWall(x,z)||schoolGateWall(x,z)).toBe(false);}
 });
 it('requires discovery and a physical entrance, rewards each clear once and carries excess cultivation into the next stage',()=>{
@@ -18,8 +19,12 @@ it('requires discovery and a physical entrance, rewards each clear once and carr
  const enter={type:'enter',id:first.id,tx:'visit-1'};
  const move={type:'cityMove',id:'terrace',x:first.x,z:first.z};
  expect(()=>evolve(evolve(s,move),enter)).toThrow();
- s=evolve(s,{type:'scanRifts',x:158,z:-671,heading:Math.PI});
- expect(s.discoveredRifts[first.id]).toBe(true);expect(s.discoveredRifts['rift-well']).toBeUndefined();
+ expect(()=>evolve(s,{type:'scanRifts',x:158,z:-671,radius:101})).toThrow();
+ s=evolve(s,{type:'scanRifts',x:158,z:-671,radius:11});
+ expect(s.discoveredRifts[first.id]).toBe(true);
+ expect(s.discoveredRifts['rift-well']).toBeUndefined();
+ s=evolve(s,{type:'scanRifts',x:158,z:-671,radius:15});
+ expect(s.discoveredRifts['rift-well']).toBe(true);
  expect(()=>evolve(s,enter)).toThrow();
  s=evolve(s,move);
  const finish=(tx,outcome)=>({type:'finish',instance:tx,outcome,hp:70,mp:20,tx:tx+'-finish'});

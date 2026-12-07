@@ -1,4 +1,4 @@
-export const scanRadius=100, scanHalfAngle=Math.PI/4, entranceReach=2.5;
+export const scanRadius=100, entranceReach=2.5;
 const passages=[
  ['rift-stair','石阶洞',158,-681,'island',[['rat'],['rat']],55],
  ['rift-well','苔井',157,-657,'core',[['rat','spore']],75],
@@ -11,14 +11,11 @@ const passages=[
 ];
 export const rifts=passages.map(([id,name,x,z,room,waves,xp])=>({id,name,x,z,room,waves,xp,enemyCount:waves.flat().length}));
 export const riftById=Object.fromEntries(rifts.map(r=>[r.id,r]));
-// The avatar faces +Z at zero yaw, +X at a quarter turn.
-export function scanRifts(x,z,heading){
- const sin=Math.sin(heading),cos=Math.cos(heading),hits=[];
+export function scanRifts(x,z,radius=scanRadius){
+ const hits=[];
  for(const rift of rifts){
-  const dx=rift.x-x,dz=rift.z-z,distance=Math.hypot(dx,dz);
-  const ahead=dx*sin+dz*cos,right=dz*sin-dx*cos;
-  const angle=distance<1e-6?0:Math.atan2(right,ahead);
-  if(distance<=scanRadius+1e-8&&Math.abs(angle)<=scanHalfAngle+1e-8)hits.push({rift,distance,angle});
+  const distance=Math.hypot(rift.x-x,rift.z-z);
+  if(distance<=radius+1e-8)hits.push({rift,distance});
  }
  return hits.sort((a,b)=>a.distance-b.distance);
 }

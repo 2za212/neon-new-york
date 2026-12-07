@@ -43,7 +43,14 @@
   color:#e5c990;font:600 12px/1.12 var(--serif);cursor:pointer;
 }
 .scroll-hud .nav .glyph {width:17px;height:17px;display:block;background:currentColor;}
-.scroll-hud .nav .compass {clip-path:polygon(87% 9%,63% 66%,12% 90%,35% 35%,87% 9%,49% 48%,42% 60%,55% 53%);}
+.scroll-hud .nav .spirit-eye {
+  width: .86em;
+  height: .86em;
+  transform: rotate(45deg);
+  border: 1px solid currentColor;
+  border-radius: 72% 12% 72% 12%;
+  background: radial-gradient(circle, currentColor 0 20%, transparent 24%);
+}
 .scroll-hud .nav .blade {clip-path:polygon(89% 0,75% 28%,45% 59%,58% 64%,54% 73%,38% 68%,17% 96%,8% 88%,30% 62%,20% 49%,26% 43%,37% 51%);}
 .scroll-hud .nav .satchel {clip-path:polygon(27% 10%,73% 10%,63% 31%,82% 56%,88% 82%,71% 94%,28% 94%,12% 82%,19% 55%,37% 31%);}
 :is(#cultivation,#city-journey).scroll-hud .nav .tiles {background:repeating-linear-gradient(0deg,transparent 0 3px,currentColor 3px 5px);clip-path:none;transform:none;}

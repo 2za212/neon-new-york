@@ -15,13 +15,17 @@ export default async function(play){
   history.replaceState(null,'',url);localStorage.setItem(key+'.'+slot,JSON.stringify(save));
  },{key:SAVE_KEY,slot,save});
  await play.reload();await wait(s=>s.ready&&s.city?.target==='school'&&!s.cultivation.active);
- await play.step('朝向探查并走到入口',async()=>{
-  await button('探索').click();
-  const dialog=page.getByRole('dialog',{name:'探索'});
+ await play.step('神识扫过四周并走到入口',async()=>{
+  await button('神识').click();
+  await wait(s=>s.city?.senseRadius>1&&s.city.senseRadius<20);
+  await play.screenshot('spirit-wave');
+  const dialog=page.getByRole('dialog',{name:'神识'});
   await dialog.waitFor();
-  await dialog.getByRole('button',{name:/石阶洞/}).waitFor();
-  assert.equal(await dialog.getByRole('button',{name:/苔井/}).count(),0);
-  await play.screenshot('front-sector');
+  for(const name of ['石阶洞','苔井','断桥石窟']){
+   await dialog.getByRole('button',{name:new RegExp(name)}).waitFor();
+  }
+  assert.equal(await dialog.getByRole('button',{name:/回廊/}).count(),0);
+  await play.screenshot('spirit-results');
   await dialog.getByRole('button',{name:/石阶洞/}).click();
   assert.ok((await state()).cultivation.discoveredRifts.includes('rift-stair'));
   assert.equal(await button('进入石阶洞').isVisible(),false);
@@ -72,5 +76,5 @@ export default async function(play){
  });
  await play.reload();await wait(s=>s.ready&&s.city?.portal==='rift-stair'&&!s.cultivation.active);
  const c=(await state()).cultivation;assert.deepEqual([c.stage,c.xp],[2,10]);
- return {forwardScan:true,physicalEntrance:true,clears:2,restoredAtEntrance:true,stage:c.stage,xp:c.xp};
+ return {radialScan:true,physicalEntrance:true,clears:2,restoredAtEntrance:true,stage:c.stage,xp:c.xp};
 }
