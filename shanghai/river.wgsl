@@ -1,4 +1,6 @@
 #define_import_path shanghai::river
+#import shanghai::spirit_contact::{spiritContact}
+#import forgeax_material::parameters::{material}
 #import forgeax_material::surface_v1::{SurfaceData, SurfaceInput}
 
 fn evaluate_surface(input:SurfaceInput)->SurfaceData {
@@ -29,5 +31,5 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let streak=crest*(.20+spark)*(.47+.76*smoothstep(-.5,.65,swell));
  let water=mix(vec3<f32>(.004,.017,.028),vec3<f32>(.018,.066,.082),.5+.34*swell+.16*b);
  let c=mix(water,vec3<f32>(.039,.048,.076),fres*.76)+(.035+1.80*streak)*pearl*vec3<f32>(2.35,.17,.78)+(.18+1.85*streak)*docks;
- return SurfaceData(vec3<f32>(0.),n,0.,1.,c*.59,1.,mix(.84,.62,fres),0.);
+ return SurfaceData(vec3<f32>(0.),n,0.,1.,c*.59+spiritContact(input.positionWS,n,material.spiritPulse,material.spiritStrength),1.,mix(.84,.62,fres),0.);
 }

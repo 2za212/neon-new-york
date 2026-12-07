@@ -98,7 +98,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(!j().command('cityMove',target,{x,z}))return false;lastSaved={x,z};return true;
  }
  function dismiss(restore=true){
-  if(sense)endSense();
+  if(sense)endSense();else wave.clear();
   const back=returnFromMap;returnFromMap=null;currentPanel='';
   box.hidden=true;box.replaceChildren();delete root.dataset.overlay;
   if(!enabled)root.hidden=true;
@@ -149,12 +149,13 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   wave.update(origin,0,0);
   return true;
  }
- function endSense(){
+ function endSense(linger=false){
   const back=sense?.fromActivity?.back;
-  wave.clear();sense=null;delete root.dataset.sensing;back?.();
+  if(linger)wave.finish();else wave.clear();
+  sense=null;delete root.dataset.sensing;back?.();
  }
  function advanceSense(dt){
-  if(!sense)return;
+  if(!sense){wave.decay(dt);return;}
   const cast=sense;
   cast.age+=dt;
   // Start slowly so the leading edge is visible next to the player.
@@ -170,7 +171,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    sound('found');
    cast.next=next;
   }
-  if(cast.age>=2.25)endSense();
+  if(cast.age>=2.25)endSense(true);
  }
  function menu(){
   currentPanel='menu';

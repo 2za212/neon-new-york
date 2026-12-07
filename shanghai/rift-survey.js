@@ -6,7 +6,8 @@ const parked=[0,-900,0];
 const hidePart=(r,id)=>r.pose(id,parked,neutral,[.001,.001,.001]);
 
 export function spiritWave(r){
- let parts;
+ let parts,contact=null;
+ function hideWave(){if(parts)for(const part of [parts.floor,parts.front,parts.burst,...parts.sparks])hidePart(r,part);}
  return {
   update(origin,radius,age){
    parts??={
@@ -14,6 +15,9 @@ export function spiritWave(r){
     sparks:Array.from({length:12},()=>r.spellPlane(17))
    };
    const reach=Math.max(.2,radius),[x,y,z]=origin;
+   const strength=.82+.18*Math.min(1,age/.25);
+   contact={origin,radius,strength,tail:0};
+   r.lightSpiritSurfaces(origin,radius,strength);
    const diameter=reach*2/.86,rise=.8+Math.min(reach*.15,5);
    r.pose(parts.floor,[x,y+.31,z],flat,[diameter,diameter,1]);
    r.pose(parts.front,[x,y+rise*.23,z],quaternion(0,age*.30,0),[reach,rise,reach]);
@@ -27,7 +31,18 @@ export function spiritWave(r){
      neutral,[size,size,1]);
    });
   },
-  clear(){if(parts)for(const part of [parts.floor,parts.front,parts.burst,...parts.sparks])hidePart(r,part);}
+  finish(){hideWave();},
+  decay(dt){
+   if(!contact)return;
+   contact.tail+=dt;
+   const strength=contact.strength*(1-MathUtils.smoothstep(contact.tail,0,.65));
+   r.lightSpiritSurfaces(contact.origin,contact.radius,strength);
+   if(strength===0)contact=null;
+  },
+  clear(){
+   hideWave();
+   if(contact){r.lightSpiritSurfaces(contact.origin,contact.radius,0);contact=null;}
+  }
  };
 }
 

@@ -37,7 +37,7 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let hem=ink(y-crest,.025);
   let fibres=pow(.5+.5*sin(p.x*137.+3.*y+tm*4.),6.);
   let surf=taper*(.22+.31*fibres)+hem*(.23+.32*fibres);
-  return surfaceEmissionOnly(input,surf*vec3<f32>(.21,1.44,1.02),0.);
+  return surfaceEmissionOnly(input,surf*vec3<f32>(.17,1.00,.73),0.);
  }
  if(tile==15.){
   let rim=ink(r-.60-.031*sin(14.*a+tm*24.),.023);

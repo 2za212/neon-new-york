@@ -278,7 +278,15 @@ let mode='';
    }
  }
 
- return {view,spellPlane,spellCylinder,worldLabel,bodyMesh,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded};},
+ const spiritSurfaces=[facade,river,roomMat,routeMat];
+ let spiritLit=false;
+ function lightSpiritSurfaces(origin:V,radius:number,strength:number){
+  if(!spiritLit&&strength===0)return;
+  const spiritPulse:[number,number,number,number]=[...project(origin),radius];
+  for(const material of spiritSurfaces)assets.update(material,{values:{spiritPulse,spiritStrength:strength}}).unwrap();
+  spiritLit=strength>0;
+ }
+ return {view,lightSpiritSurfaces,spellPlane,spellCylinder,worldLabel,bodyMesh,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded};},
  setReducedEffects(enabled:boolean){reducedEffects=enabled;view.setReducedEffects(enabled);},
  transit(time:number,actor?:{x:number,y:number,z:number}){if(!advanceTraffic||time>=lastTraffic&&time-lastTraffic<1/30)return;lastTraffic=time;advanceTraffic(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
  poseSample(){const joint=wrists.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},

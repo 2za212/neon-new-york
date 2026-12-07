@@ -1,4 +1,6 @@
 #define_import_path shanghai::residence
+#import shanghai::spirit_contact::{spiritContact}
+#import forgeax_material::parameters::{material}
 #import forgeax_material::surface_v1::{SurfaceData, SurfaceInput}
 
 fn house_hash(p:vec2<f32>)->f32{
@@ -51,5 +53,5 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData{
  if(abs(n.y)<.5){ao*=mix(.7,1.,smoothstep(0.,.43,abs(wp.y-3.06)));}
  var radiance=color*baseLight*ao;
  if(st==5.){radiance=base*(1.5+.18*noise);}
- return SurfaceData(vec3<f32>(0.),n,0.,1.,radiance,1.,1.,0.);
+ return SurfaceData(vec3<f32>(0.),n,0.,1.,radiance+spiritContact(input.positionWS,n,material.spiritPulse,material.spiritStrength),1.,1.,0.);
 }

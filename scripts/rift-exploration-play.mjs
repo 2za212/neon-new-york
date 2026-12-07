@@ -16,8 +16,9 @@ export default async function(play){
  },{key:SAVE_KEY,slot,save});
  await play.reload();await wait(s=>s.ready&&s.city?.target==='school'&&!s.cultivation.active);
  await play.step('神识扫过四周并走到入口',async()=>{
+  await play.screenshot('street-before-spirit-wave');
   await button('神识').click();
-  await wait(s=>s.city?.senseRadius>1&&s.city.senseRadius<20);
+  await wait(s=>s.city?.senseRadius>5&&s.city.senseRadius<16);
   await play.screenshot('spirit-wave');
   await wait(s=>s.city?.senseRadius===null&&s.cultivation.discoveredRifts.length===3);
   const discovery=(await state()).cultivation.discoveredRifts;

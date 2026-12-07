@@ -1,4 +1,6 @@
 #define_import_path shanghai::walkable
+#import shanghai::spirit_contact::{spiritContact}
+#import forgeax_material::parameters::{material}
 #import forgeax_material::surface_v1::{SurfaceData, SurfaceInput}
 fn grainNoise(p:vec2<f32>)->f32{
  let q=fract(p*vec2<f32>(.1031,.11369)); return fract((q.x+q.y+19.19)*(q.x*q.y+q.x+q.y));
@@ -36,5 +38,5 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData{
  let base=input.vertexColor.rgb*input.vertexColor.rgb;
  var c=base*mix(sun,neon,night)*mix(1.,v,fade);
  if(id==5.){c=base*mix(1.32,1.64,night);}
- return SurfaceData(vec3<f32>(0.),n,0.,1.,c,1.,1.,0.);
+ return SurfaceData(vec3<f32>(0.),n,0.,1.,c+spiritContact(input.positionWS,n,material.spiritPulse,material.spiritStrength),1.,1.,0.);
 }

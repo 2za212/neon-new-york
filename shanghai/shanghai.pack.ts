@@ -12,15 +12,17 @@ import {Materials,withClipping} from '@forgeax/engine/render';
 import {surfaceRefs} from './surfaces.ts';
 import walkable from './walkable.json';
 import {dependencies} from './asset-ids.ts';
+const spiritParameters=[{name:'spiritPulse',type:'vec4'},{name:'spiritStrength',type:'f32'}] as const;
+const spiritValues={spiritPulse:[0,0,0,0] as [number,number,number,number],spiritStrength:0};
 export default definePack({schemaVersion:'2.0.0',plugins:true,packageId:definePackageId('8f477248-b669-4a9c-ada8-bfb5a49ecd32'),build:()=>ok({
  'texture/quay-light':quayIrradiance(),
  'texture/tenant-relief':tenantRelief(),
  'material/realm-spell':Materials.standard({surfaceModule:'shanghai::realm_spell',parameters:[],values:{},queue:3050,
   renderState:{cullMode:'none',depthWriteEnabled:false,blend:{color:{srcFactor:'one',dstFactor:'one'},alpha:{srcFactor:'zero',dstFactor:'one'}}}}),
- 'material/walkable':Materials.standard({surfaceModule:'shanghai::walkable',parameters:[],values:{}}),
- 'material/residence':Materials.standard({surfaceModule:'shanghai::residence',parameters:[],values:{}}),
- 'material/facades':Materials.standard({surfaceModule:'shanghai::facades',parameters:[{name:'quayLight',type:'texture'},{name:'tenantRelief',type:'texture'}],values:{quayLight:AssetGuid.format(AssetGuid.derive(packageId,'texture/quay-light')),tenantRelief:AssetGuid.format(AssetGuid.derive(packageId,'texture/tenant-relief'))}}),
-'material/river':Materials.standard({surfaceModule:'shanghai::river',parameters:[],values:{},queue:3000,renderState:{depthWriteEnabled:false,blend:{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}}}}),
+ 'material/walkable':Materials.standard({surfaceModule:'shanghai::walkable',parameters:spiritParameters,values:spiritValues}),
+ 'material/residence':Materials.standard({surfaceModule:'shanghai::residence',parameters:spiritParameters,values:spiritValues}),
+ 'material/facades':Materials.standard({surfaceModule:'shanghai::facades',parameters:[{name:'quayLight',type:'texture'},{name:'tenantRelief',type:'texture'},...spiritParameters],values:{...spiritValues,quayLight:AssetGuid.format(AssetGuid.derive(packageId,'texture/quay-light')),tenantRelief:AssetGuid.format(AssetGuid.derive(packageId,'texture/tenant-relief'))}}),
+'material/river':Materials.standard({surfaceModule:'shanghai::river',parameters:spiritParameters,values:spiritValues,queue:3000,renderState:{depthWriteEnabled:false,blend:{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}}}}),
 'environment/night':nightSky(),
 // Do not let the mirrored foundations rise above the river and occlude the actual street.
 'material/reflection':withClipping(Materials.standard({surfaceModule:'shanghai::reflection',parameters:[],values:{},renderState:{cullMode:'none'}}),{planes:[[0,-1,0,-1.025]]}),

@@ -1,6 +1,7 @@
 #define_import_path shanghai::facades
+#import shanghai::spirit_contact::{spiritContact}
 #import forgeax_material::surface_v1::{SurfaceData, SurfaceInput}
-#import forgeax_material::parameters::{quayLight, quayLight_sampler, tenantRelief, tenantRelief_sampler}
+#import forgeax_material::parameters::{material, quayLight, quayLight_sampler, tenantRelief, tenantRelief_sampler}
 
 fn evaluate_surface(input:SurfaceInput)->SurfaceData {
 #ifdef RAY_SURFACE_CONTEXT
@@ -183,5 +184,5 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
    c+=(base*.38+vec3<f32>(.085))*tint.rgb*falloff*falloff*(1.-smoothstep(.35,.9,abs(wp.y-tint.a)));
   }
  }
- return SurfaceData(vec3<f32>(0.),n,0.,1.,c,1.,1.,0.);
+ return SurfaceData(vec3<f32>(0.),n,0.,1.,c+spiritContact(input.positionWS,n,material.spiritPulse,material.spiritStrength),1.,1.,0.);
 }
