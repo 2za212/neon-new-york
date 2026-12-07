@@ -5,7 +5,7 @@ const flat=[-Math.SQRT1_2,0,0,Math.SQRT1_2],neutral=[0,0,0,1];
 const parked=[0,-900,0];
 const hidePart=(r,id)=>r.pose(id,parked,neutral,[.001,.001,.001]);
 
-export function spiritWave(r){
+export function spiritWave(r,height){
  let parts,contact=null;
  function hideWave(){if(parts)for(const part of [parts.floor,parts.front,parts.burst,...parts.sparks])hidePart(r,part);}
  return {
@@ -27,8 +27,10 @@ export function spiritWave(r){
     const bearing=i*Math.PI/6+age*.11,drift=(age*1.9+i*.37)%1;
     const trail=Math.max(.2,reach-drift*Math.min(10,reach*.32));
     const size=.22+.72*Math.sin(Math.PI*drift);
-    r.pose(part,[x+Math.sin(bearing)*trail,y+.15+drift*rise*.55,z+Math.cos(bearing)*trail],
-     neutral,[size,size,1]);
+    const px=x+Math.sin(bearing)*trail,pz=z+Math.cos(bearing)*trail;
+    const floor=height(px,pz);
+    const dustBase=floor!==null&&Math.abs(floor-y)<3?floor:y;
+    r.pose(part,[px,dustBase+.16+drift*rise*.55,pz],neutral,[size,size,1]);
    });
   },
   finish(){hideWave();},

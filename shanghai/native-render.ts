@@ -6,7 +6,7 @@ import type {World,EntityHandle} from '@forgeax/engine/ecs';
 import type {AssetRegistry} from '@forgeax/engine/assets-runtime';
 import {AssetGuid} from '@forgeax/engine/pack/guid';
 import {ChildOf,Children,Name,GlobalTransform,Transform,worldDespawnScene} from '@forgeax/engine/scene';
-import {MeshFilter,MeshRenderer,Visibility,VisibilityStateValue,Materials,SkyboxBackground,Fog,FogModeValue,CanvasTexture} from '@forgeax/engine/render';
+import {MeshFilter,MeshRenderer,Visibility,VisibilityStateValue,Materials,SkyboxBackground,Fog,FogModeValue,CanvasTexture,PointLight} from '@forgeax/engine/render';
 import {AnimationPlayer,bindAnimationTargets} from '@forgeax/engine/animation';
 import {createPrimitiveMesh,createPlaneGeometry,createTorusGeometry,createCylinderGeometry} from '@forgeax/engine/geometry';
 import {surfaceId,names,packageId} from './surfaces.ts';
@@ -280,10 +280,25 @@ let mode='';
 
  const spiritSurfaces=[facade,river,roomMat,routeMat];
  let spiritLit=false;
+ let spiritLamps:EntityHandle[]|undefined;
  function lightSpiritSurfaces(origin:V,radius:number,strength:number){
   if(!spiritLit&&strength===0)return;
-  const spiritPulse:[number,number,number,number]=[...project(origin),radius];
+  const center=project(origin);
+  const spiritPulse:[number,number,number,number]=[...center,radius];
   for(const material of spiritSurfaces)assets.update(material,{values:{spiritPulse,spiritStrength:strength}}).unwrap();
+  // The roof decking, rails and other local props use physically lit materials.
+  spiritLamps??=Array.from({length:4},()=>{
+   const id=world.spawn({component:Transform,data:{pos:center}},
+    {component:PointLight,data:{color:[.31,1,.73],intensity:0,range:7}}).unwrap();
+   owned.push(id);
+   return id;
+  });
+  const nearStrength=strength*(1-Math.min(1,radius/24));
+  for(const [i,lamp] of spiritLamps.entries()){
+   const angle=(i+.5)*Math.PI/2;
+   if(nearStrength>0)world.set(lamp,Transform,{pos:[center[0]+Math.sin(angle)*radius,center[1]+1.6,center[2]+Math.cos(angle)*radius]}).unwrap();
+   world.set(lamp,PointLight,{intensity:40*nearStrength}).unwrap();
+  }
   spiritLit=strength>0;
  }
  return {view,lightSpiritSurfaces,spellPlane,spellCylinder,worldLabel,bodyMesh,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded};},
