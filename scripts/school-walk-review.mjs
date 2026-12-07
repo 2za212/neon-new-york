@@ -32,6 +32,10 @@ export async function walkToSchool(play){
  }
  await street();
  if(distance((await state()).position,schoolWalk[0])>.4)throw Error('出门位置与住宅不符');
+ const hud=page.locator('#city-journey');
+ if(await hud.locator('.vital.mp').isVisible()||await hud.locator('.street-quest').isVisible())throw Error('上学途中出现了重复的任务或未解锁的数值');
+ await hud.getByRole('button',{name:'全城线路'}).click();
+ await page.getByRole('button',{name:'收起地图'}).click();
  await play.screenshot('school-walk-apartment-street');
  await play.keyboard.press('KeyE');
  await play.waitFor(s=>s.mode==='home'&&!s.city&&!s.cultivation.active,{read});
@@ -59,7 +63,7 @@ export async function walkToSchool(play){
    if(distance((await state()).position,[before[0],before[2]])>1)throw Error('刷新后没有回到原来的街道');
   }
  }
- await page.getByRole('button',{name:'进校门 · 去体育馆'}).waitFor();
+ await page.getByRole('button',{name:'进校门'}).waitFor();
  await play.keyboard.press('KeyE');
  await play.waitFor(s=>s.cultivation.active&&s.cultivation.area==='school'&&!s.city,{read});
 }

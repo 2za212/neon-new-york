@@ -69,8 +69,8 @@ export default async function(play){
   assert.match(await unawakened.locator('.profile-equipment').innerText(),/基础招式\s*未习得/);
   await tap('关闭');
   await walkAndStop(play,schoolPosition,'ArrowRight');await walkAndStop(play,schoolPosition,'KeyA');
-  const task=root.locator('.task-toggle'),expanded=await task.getAttribute('aria-expanded');
-  await task.click();assert.notEqual(await task.getAttribute('aria-expanded'),expanded);await task.click();
+  assert.equal(await root.locator('.task-toggle').isVisible(),false);
+  assert.match(await root.locator('.task-title-only').innerText(),/周岚/);
   await page.keyboard.down('KeyW');await play.advance(1.95,{read});await page.keyboard.up('KeyW');
   await page.keyboard.down('KeyE');await play.advance(2.2,{read});await page.keyboard.up('KeyE');
   await play.waitFor(s=>s.cultivation.stage===1,{read});

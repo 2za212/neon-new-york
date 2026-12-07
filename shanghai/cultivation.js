@@ -124,9 +124,10 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
  const $=selector=>root.querySelector(selector);
  const updateCorners=bindCorners(root);
  const combatLockedButtons=root.querySelectorAll('.nav [data-action=map],.nav [data-action=bag],.nav [data-action=skills],.hud-chart');
+ const finePointer=matchMedia('(hover:hover) and (pointer:fine)');
  const hud={
   interact:$('.touch-interact'),interactName:$('.touch-interact span'),interactHint:$('.touch-interact small'),
-  notice:$('.notice'),enemy:$('.enemy'),title:$('.title'),body:$('.journey-card p'),plan:$('.plan-link'),shift:$('.shift-message'),
+  notice:$('.notice'),enemy:$('.enemy'),title:$('.title'),plainTitle:$('.task-title-only'),toggle:$('.task-toggle'),body:$('.journey-card p'),plan:$('.plan-link'),shift:$('.shift-message'),
   choices:$('.choices'),modal:$('.modal'),hold:$('.hold'),holdBar:$('.hold i')
  };
  let nextHudUpdate=0,dialogOpener=null,noticeUntil=0;
@@ -204,7 +205,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
  }
  function area(next,site){if(locked(next)){note(locked(next));return;}streetTo(site||destination(next));}
  function enterSite(id){const next=SITES[id]?.area;if(!next||locked(next)||!commit('travel',next))return false;
-  prep();active=true;root.hidden=false;ui.hidden=true;modal='';paused=false;modelArea=next;if(next==='island')islandSite=s().flags.shortcut?1:0;p={x:next==='home'?-3.1:0,z:next==='home'?-2.23:5,yaw:Math.PI};travel(outdoor(next)?'street':'home',{x:0,y:0,z:0});r.region(outdoor(next)?'street':'home');openCargoFloor();stop();hide();note(SITES[id].label);renderUI();return true;}
+  prep();active=true;root.hidden=false;ui.hidden=true;modal='';paused=false;modelArea=next;if(next==='island')islandSite=s().flags.shortcut?1:0;p={x:next==='home'?-3.1:0,z:next==='home'?-2.23:5,yaw:Math.PI};travel(outdoor(next)?'street':'home',{x:0,y:0,z:0});r.region(outdoor(next)?'street':'home');openCargoFloor();stop();hide();note('');renderUI();return true;}
  function open(){
   if(active)return;
   prep();active=true;root.hidden=false;ui.hidden=true;paused=false;modelArea=s().area;
@@ -320,7 +321,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   if(battle){title=scene.title;body=battle.outcome?settlement:battle.notice||scene.brief;if(battle.outcome)add('返回安全线',resumeField,true);else add('撤回安全线',withdraw);return {title,body};}
   if(q>=14)return goldenPrompt(d,q,{loc,near,area,streetTo,site:s().city?.site,add,begin,commit,animate,panel,cultivate:cultivationButtons,jobs:jobButtons,leave});
   switch(q){
-   case 1:title=near()?'跟着周岚引气':'找周岚';body='';onsite('school',()=>{if(near())add('按住引气',()=>{},true);});break;
+   case 1:title=loc==='school'&&near()?'周岚：“手放上来，慢慢吸气。”':'找周岚';if(loc!=='school')go('school');break;
    case 2:{
     const trained=d.flags.attackLesson&&d.flags.dodgeLesson;
     title=!d.flags.attackLesson?'在木桩上试剑':!d.flags.dodgeLesson?'练一步撤身':'周岚在等你的答复';
@@ -503,9 +504,8 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
      for(const [id,name] of [['skills','功法'],['bag','背包'],['route','修炼路线']])modalButton(name,()=>panel(id)).className='menu-tile';
      modalButton('走上街道',()=>streetTo(s().city?.site||destination(modelArea),{restore:true})).className='menu-tile';
     }
-    const graphic=document.createElement('p');graphic.textContent=reducedEffects?'流畅画质 · 泛光与江面镜像已关闭':'标准画质 · 保留泛光和江面镜像';box.append(graphic);
-    modalButton(reducedEffects?'切换到标准画质':'切换到流畅画质',toggleGraphics);
-    modalButton(sound.muted?'开启音效':'关闭音效',()=>sound.toggle());modalButton('继续游戏',closePanel).className='primary resume';modalButton('导出存档',exportSave);modalButton('导入修行存档',chooseSave);modalButton('退出到上海漫游',()=>{modal='';paused=false;leave();});}
+    modalButton('画质 · '+(reducedEffects?'流畅':'标准'),toggleGraphics);
+    modalButton(sound.muted?'开启音效':'关闭音效',()=>sound.toggle());modalButton('继续游戏',closePanel).className='primary resume';modalButton('导出存档',exportSave);modalButton('导入修行存档',chooseSave);if(battle)modalButton('退出到上海漫游',()=>{modal='';paused=false;leave();});}
  }
  function chooseSave(){
   const input=document.createElement('input');input.type='file';input.accept='.json,application/json';
@@ -580,7 +580,6 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   if(!active)return;
   nextHudUpdate=clock+.1;
   const d=s(),q=quest(d),v=battle?.p||d,a=stats(d),live=!!battle&&!battle.outcome;
-  root.dataset.awake=String(d.stage>0);
   const placeName=SITES[d.city?.site]?.label||PLACES[modelArea].label;
   const location=battle?.training?instanceLabel:cargoFloor?'滨江货场 · 卸货棚':placeName+(modelArea==='island'?' / '+['外围','设施区','核心区'][islandSite]:'');
   const site=SITES[d.city?.site]||SITES[destination(modelArea)]||SITES.school;
@@ -626,14 +625,17 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   hud.interact.disabled=awake?!near():openingGate?!atSideGate():!buttons.some(b=>!b.disabled);
   setText(hud.interactName,awake?'引气':openingGate?'开闸':battle?.outcome?'返回':'互动');
   if(hud.interact.getAttribute('aria-label')!==hud.interactName.textContent)hud.interact.setAttribute('aria-label',hud.interactName.textContent);
-  setText(hud.interactHint,awake?(near()?'长按 2 秒':'靠近引气台'):openingGate?(atSideGate()?'长按开闸':'靠近黄灯'):'');
+  setText(hud.interactHint,awake?(finePointer.matches?'按住 E':'长按'):openingGate?(atSideGate()?'长按开闸':'靠近黄灯'):'');
   const sig=JSON.stringify([q,content,buttons.map(b=>[b.text,b.primary,b.disabled]),modal,!!battle?.outcome]);
   if(sig!==lastSignature){
-   setText(hud.title,content.title);setText(hud.body,content.body);
+   const hasDetail=!!content.body||buttons.length>0;
+   hud.toggle.hidden=!hasDetail;hud.plainTitle.hidden=hasDetail;
+   setText(hasDetail?hud.title:hud.plainTitle,content.title);
+   setText(hud.body,content.body);
    hud.choices.replaceChildren();
    for(const b of buttons){
     const el=document.createElement('button');el.type='button';el.textContent=b.text;el.disabled=b.disabled;el.classList.toggle('primary',b.primary);
-    if((q===1&&modelArea==='school'&&b.primary)||b.text==='按住开闸')bindControl(el,'KeyE',key);
+    if(b.text==='按住开闸')bindControl(el,'KeyE',key);
     else el.onclick=()=>{b.fn();lastSignature='';renderUI();};
     hud.choices.append(el);
    }

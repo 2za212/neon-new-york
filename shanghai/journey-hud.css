@@ -32,7 +32,7 @@
 :is(#cultivation,#city-journey).scroll-hud .hp i {background:linear-gradient(90deg,#b95046,#f2a080);}
 :is(#cultivation,#city-journey).scroll-hud .mp i {background:linear-gradient(90deg,#488f88,#a1d9c3);}
 :is(#cultivation,#city-journey).scroll-hud .xp i {background:#d8bf76;}
-.scroll-hud .combat-values {display:flex;gap:15px;color:#dbcda7;font:11px/1.3 var(--serif);margin-top:3px;}
+
 :is(#cultivation,#city-journey).scroll-hud .nav {
   position:absolute;right:var(--right);top:var(--top);width:var(--corner-width);
   display:grid;grid-template-columns:repeat(4,1fr);gap:3px;pointer-events:auto;
@@ -61,9 +61,21 @@
   width:var(--corner-width);max-width:none;background:linear-gradient(110deg,#233832f7,#192e29ef);
   border:1px solid #b8a07788;border-left:3px solid #c09f62;border-radius:2px 3px 9px 2px;color:#faf1db;
 }
-.scroll-hud .quest-label {display:block;color:#d9bf82;font:600 10px/1.4 var(--serif);letter-spacing:.18em;text-align:left;}
+
 #city-journey.scroll-hud .street-quest {display:block;width:100%;text-align:left;border:none;background:none;padding:6px 12px;line-height:1.25;}
 #city-journey.scroll-hud .street-route {width:100%;border:0;border-radius:0;background:#102925;}
+#city-journey.scroll-hud[data-school-walk] .street-quest,
+#city-journey.scroll-hud[data-school-walk] .street-hud:has(.street-route[hidden]) {display:none;}
+:is(#cultivation,#city-journey).scroll-hud[data-awake=false] .journey-status {
+  width:auto;min-height:0;gap:10px;padding:5px 14px 5px 5px;
+}
+:is(#cultivation,#city-journey).scroll-hud[data-awake=false] .realm-seal {width:45px;height:50px;}
+:is(#cultivation,#city-journey).scroll-hud[data-awake=false] .vital,
+:is(#cultivation,#city-journey).scroll-hud[data-awake=false] .nav :is([data-action=skills],[data-action=map]) {display:none;}
+:is(#cultivation,#city-journey).scroll-hud[data-awake=false] .nav {grid-template-columns:repeat(2,minmax(48px,auto));justify-content:end;}
+#cultivation.scroll-hud .task-heading:has(.task-title-only:not([hidden])) {padding:9px 12px;}
+#cultivation.scroll-hud .task-title-only {font-size:14px;color:var(--paper);}
+
 #cultivation.scroll-hud .enemy {top:calc(var(--top) + 126px);left:var(--left);right:auto;}
 #cultivation.scroll-hud[data-awake=false]:not([data-panel=true]) .journey-status {display:flex;}
 #cultivation.scroll-hud[data-awake=false] .journey-card {top:var(--quest-top);}

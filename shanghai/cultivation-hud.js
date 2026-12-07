@@ -56,8 +56,9 @@ export function createCultivationHud(input, cancel) {
     ${cornerHud()}
     <section class="journey-card" aria-label="任务追踪">
       <div class="task-heading">
+      <strong class="task-title-only" hidden></strong>
       <button class="task-toggle" aria-expanded="false" aria-controls="cultivation-task-detail">
-        <i class="quest-mark" aria-hidden="true"></i><span><small class="quest-label">主线任务</small><strong class="title"></strong></span><i class="caret" aria-hidden="true"></i>
+        <i class="quest-mark" aria-hidden="true"></i><span><strong class="title"></strong></span><i class="caret" aria-hidden="true"></i>
       </button>
       <button type="button" class="plan-link" data-action="plan" aria-label="修行打算" hidden>打算</button>
       </div>

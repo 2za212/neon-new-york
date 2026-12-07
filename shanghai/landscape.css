@@ -5,3 +5,4 @@ body #app-shell {
 }
 #app-shell #game-ui {inset:0 auto auto 0;transform-origin:0 0;container:game-screen / size;}
 #app-shell #app {display:block;width:100%;height:100%;}
+#app-shell:has(#native-shanghai) #forgeax-status {display:none !important;}

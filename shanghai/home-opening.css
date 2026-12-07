@@ -1,5 +1,5 @@
-#native-shanghai[data-opening] :is(.place,.actions > :not([data-act=interact])),
-#native-shanghai[data-opening]:not([data-opening=leave]) :is(.actions,.hint),
+#native-shanghai[data-opening] :is(.place,.hint,.actions > :not([data-act=interact])),
+#native-shanghai[data-opening]:not([data-opening=leave]) .actions,
 #native-shanghai:not([data-opening=leave]) .home-pad {
   display: none;
 }
@@ -26,11 +26,12 @@
   max-width: 82%;
   margin: 0;
   padding: .4em 1.1em;
+  text-shadow: 0 1px 4px #050b0f, 0 2px 10px #050b0f;
   color: #fff5dc;
-  background: #0b141beb;
+  background: linear-gradient(90deg, transparent, #101511bd 13% 87%, transparent);
   text-align: center;
   font-size: clamp(18px, 3.25cqmin, 28px);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .home-world {
@@ -38,20 +39,18 @@
   justify-content: center;
   overflow: auto;
   padding: 5cqh 6cqw;
-  background: radial-gradient(ellipse at 50% 45%, #1d3338bb, #0b1119f5 80%);
+  background: linear-gradient(90deg, #0d191adb, #0f1d20e8 35% 65%, #0d191adb);
   pointer-events: auto;
 }
 
 .home-world-card {
   box-sizing: border-box;
-  width: min(100%, 70cqw, 640px);
+  width: min(100%, 76cqw, 29em);
   margin: auto 0;
   padding: clamp(16px, 4cqmin, 38px);
-  border: 1px solid #75908a80;
-  border-top: 2px solid #e6c994;
-  background: #101d26f7;
-  color: #e6ebe0;
-  box-shadow: 0 12px 48px #03080ca6;
+  color: #eeeada;
+  font-family: "Songti SC", SimSun, serif;
+  font-size: clamp(16px, 2.8cqmin, 22px);
 }
 
 .home-world-card h1 {
@@ -64,7 +63,7 @@
 .home-world-card p {
   margin: 0 0 .9em;
   font-size: clamp(16px, 2.85cqmin, 23px);
-  line-height: 1.58;
+  line-height: 1.72;
 }
 
 #native-shanghai .home-world button,
@@ -104,6 +103,6 @@
 }
 
 @media (hover:none), (pointer:coarse) {
-  #native-shanghai[data-opening=leave] .hint { display: none; }
+  #native-shanghai[data-opening=leave] [data-act=interact] kbd { display: none; }
   #native-shanghai[data-opening=leave] .actions { bottom: 16px; }
 }

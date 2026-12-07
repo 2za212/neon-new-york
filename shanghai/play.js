@@ -71,11 +71,10 @@ export function startGame(sim,r,{startEncounter}={}){
  function interact(){
   if(opening.phase==='leave'){
    if(near(exit,1.22)){
-    if(!journey.command('leaveHome')){act.textContent='存档未写入，重试出门 E';return;}
+    if(!journey.command('leaveHome')){act.textContent='保存失败，重试出门';return;}
     homeStick.reset();
     opening.finish();
     act.textContent='互动 E';
-    hint.hidden=false;
     journey.resume();
    }
    return;
@@ -113,15 +112,14 @@ export function startGame(sim,r,{startEncounter}={}){
  if(leaving){
   const atExit=near(exit,1.22);
   act.hidden=!atExit;
-  hint.hidden=atExit;
   sub='';
  }
- const text=loc+sub;if(text!==previousText){label.textContent=loc;info.textContent=sub;hint.textContent=leaving?'WASD 移动':mode==='sky'?'WASD 移动 · R/F 升降 · J 普攻 · K 闪避 · 1–7 技能':'WASD 移动 · 拖动转向 · Shift 跑 · 空格跳 · E 互动';previousText=text;}}
+ const text=loc+sub;if(text!==previousText){label.textContent=loc;info.textContent=sub;hint.textContent=leaving?'':mode==='sky'?'WASD 移动 · R/F 升降 · J 普攻 · K 闪避 · 1–7 技能':'WASD 移动 · 拖动转向 · Shift 跑 · 空格跳 · E 互动';previousText=text;}}
  const story=chapter({r,sim,ui,travel,street,height,cameraQ,startEncounter,free:()=>travel("home",spawn)});ui.querySelector("[data-act=chapter]").onclick=story.open;
  function returnToDoor(){
   travel('home',exit);
   opening.atDoor();
-  act.textContent='走出单元门 E';
+  act.innerHTML='<kbd aria-hidden="true">E</kbd> 出门';
  }
  const city=streetJourney({r,ui,height,returnToDoor,move:(seat,angle)=>{travel('street',new Vec(...seat));yaw=angle;},position:()=>motor.position,headingAngle:()=>heading,stopWalking:()=>{held.clear();impulse={};},getJourney:()=>journey});
  const journey=cultivation({r,sim,ui,travel,cameraQ,city});ui.querySelector('[data-act=cultivation]').onclick=journey.resume;
@@ -179,7 +177,7 @@ export function startGame(sim,r,{startEncounter}={}){
  }
  if(startsJourney&&saved.city?.mode==='doorway')returnToDoor();
  if(startsJourney&&mode==='home'&&saved.stage===0&&!saved.flags.leftHome&&!saved.city){
-  act.textContent='走出单元门 E';
+  act.innerHTML='<kbd aria-hidden="true">E</kbd> 出门';
   act.hidden=true;
   opening.start();
  }

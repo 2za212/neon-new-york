@@ -8,7 +8,7 @@ export default async function(play,{continueTour=false,opening=false,checkIntro=
  const finishRecording=continueTour?null:await recordPlay(p,'七街里201室');
  if(opening){
   if((await state()).cultivation.active)throw Error('新档在起床前进入了学校');
-  const world=p.getByRole('dialog',{name:'灵气复苏后的上海'});
+  const world=p.getByRole('dialog',{name:'昨夜'});
   if(checkIntro){
    const lids=ui.locator('.home-lids');
    await lids.waitFor();
@@ -19,10 +19,11 @@ export default async function(play,{continueTour=false,opening=false,checkIntro=
    });
    if(await world.isVisible()||await ui.locator('.place').isVisible()||await ui.locator('.actions').isVisible())throw Error('睁眼时出现了额外界面');
    await captureLocation('opening-eyes');
-   const thought=p.getByText('……已经天亮了。得去七街中学找周老师。',{exact:true});
+   const thought=p.getByText('今天轮到我了……护腕可别落家里。',{exact:true});
    await thought.waitFor();
    if(await lids.isVisible()||await world.isVisible())throw Error('独白没有接在睁眼之后');
    await captureLocation('bedroom-monologue');
+   await p.getByText('得去七街中学了。周老师说在体育馆集合。',{exact:true}).waitFor();
   }
   await world.waitFor();
   if(await ui.locator('.home-thought').isVisible())throw Error('世界观卡叠在了独白上');
@@ -35,6 +36,7 @@ export default async function(play,{continueTour=false,opening=false,checkIntro=
   if((await state()).position.some((value,index)=>value!==position[index]))throw Error('世界观卡打开时角色移动了');
   await world.getByRole('button',{name:'起身',exact:true}).click();
   await world.waitFor({state:'hidden'});
+  if(await ui.locator('.hint').isVisible()||await p.locator('#forgeax-status').isVisible())throw Error('卧室仍显示常驻操作或调试文字');
  }
  await captureLocation('bedroom-door');await p.waitForTimeout(1400);
  await canvas.hover({position:{x:140,y:155}});await p.mouse.down();await p.mouse.move(182,155);await p.mouse.up();
@@ -73,7 +75,7 @@ export default async function(play,{continueTour=false,opening=false,checkIntro=
  await play.step('从住宅走到单元出口',async()=>{
    for(const [x,z] of [[2.78,.43],[5.8,.45],[6.65,.43],[6.65,-1.75],[7.77,-1.75],[7.77,4.9]])await walk(x,z);
    await captureLocation('stair-landing');
-   if(opening)await p.getByRole('button',{name:'走出单元门 E',exact:true}).waitFor();
+   if(opening)await p.getByRole('button',{name:'出门',exact:true}).waitFor();
    await play.keyboard.press('KeyE');
    await wait(s=>s.mode==='street'&&!s.cultivation.active);
  });

@@ -2,8 +2,8 @@ import './home-opening.css';
 
 const wakeSeconds=3.4;
 const thoughts=[
- {until:3.1,text:'……已经天亮了。得去七街中学找周老师。'},
- {until:6.6,text:'今天轮到我做觉醒测试。护腕带上，别迟到。'}
+ {until:3.1,text:'今天轮到我了……护腕可别落家里。'},
+ {until:6.6,text:'得去七街中学了。周老师说在体育馆集合。'}
 ];
 
 function smooth(seconds,start,end) {
@@ -35,9 +35,9 @@ export function createHomeOpening(ui,canvas) {
   <p class="home-thought" aria-live="polite" hidden></p>
   <section class="home-world" role="dialog" aria-modal="true" aria-labelledby="home-world-title" hidden>
    <div class="home-world-card">
-    <h1 id="home-world-title">灵气复苏后的上海</h1>
-    <p>地球刚进入灵气复苏期，已有少数人自发觉醒。七街中学正在试行面向普通学生的觉醒测试。</p>
-    <p>未来的你已成仙帝，却在最终决战中落败。昨夜，他把记录着那场败战的诸天万界系统带回给你。从第一次引气开始，走出另一条修行路。</p>
+    <h1 id="home-world-title">昨夜</h1>
+    <p>灵气刚复苏那会儿，引气台还只在新闻里见过。如今学校体育馆里就有一座。</p>
+    <p>昨夜，多年后的我送回了诸天万界系统。我翻到战录末页，那个败下阵来的仙帝，长着我的脸。</p>
     <button type="button">起身</button>
    </div>
   </section>`;

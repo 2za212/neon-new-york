@@ -20,7 +20,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  const root=document.createElement('section');root.id='city-journey';root.className='scroll-hud';root.hidden=true;
  root.innerHTML=`
   ${cornerHud(true)}
-  <section class="street-hud"><button type="button" class="street-quest"><small class="quest-label">主线任务</small><strong></strong></button><button class="street-route" hidden></button></section>
+  <section class="street-hud"><button type="button" class="street-quest"><strong></strong></button><button class="street-route" hidden></button></section>
   <button data-talk type="button" hidden><kbd aria-hidden="true">E</kbd><span></span></button>
   <article role="dialog" aria-modal="true" aria-labelledby="street-panel-title" tabindex="-1" hidden></article>
   <div class="street-pad" role="group" aria-label="街道摇杆"></div>`;
@@ -55,6 +55,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   else if(walk){const start=stops[city?.site]||stops.school;seat=enabled?position().toArray():start.arrival;}
   // After work the player is still heading home, even if they pause at the water.
   target=facePier&&stop.id==='cargo'?'home':stop.id;
+  root.toggleAttribute('data-school-walk',!!city?.schoolWalk);
   walkingRoute=walk||!!city?.schoolWalk;
   if(city?.schoolWalk)angle=schoolDirections(seat[0],seat[2]).angle;
   enabled=true;root.hidden=false;ui.dataset.journey='true';dismiss(false);move(seat,angle);lastSaved=null;save(true);tick(0);
@@ -64,7 +65,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  function map(){
   if(!data().city?.schoolWalk){openMap(show);return;}
   currentPanel='map';
-  heading('上学路线','七街里 2 号楼 → 市立七街中学校门');
+  heading('上学路线','');
   const canvas=document.createElement('canvas');
   canvas.className='school-walk-map';canvas.width=520;canvas.height=380;
   canvas.setAttribute('aria-label','上学步行路线和当前位置');box.append(canvas);
@@ -75,10 +76,11 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   currentPanel='menu';
   heading('菜单','');
   button('继续游戏',dismiss).className='primary';
+  if(data().stage===0)button('技法',()=>characterPage('skills'));
   if(data().flags.field)button('修行打算',plan);
   button('操作',()=>{
    currentPanel='controls';
-   heading('操作','WASD 或方向键移动 · 拖动转向 · E 交谈 · M 地图');
+   heading('操作','WASD／方向键移动　Shift 奔跑　拖动转向　E 互动　M 地图');
    button('返回菜单',menu);
   });
  }
@@ -239,7 +241,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   }
   talk.hidden=!close;
   if(close){
-   const action=commute&&nearest.id==='school'?'进校门 · 去体育馆':commute&&nearest.id==='home'?'回单元楼':'与'+nearest.person+'交谈';
+   const action=commute&&nearest.id==='school'?'进校门':commute&&nearest.id==='home'?'回家':'与'+nearest.person+'交谈';
    if(talkLabel.textContent!==action)talkLabel.textContent=action;
   }
   const name=nearestDistance<65**2?nearest.label:'上海街道';
@@ -253,7 +255,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    const dx=s.x-p.x,dz=s.z-p.z;
    const dir=(Math.abs(dz)>1?(dz>0?'北':'南'):'')+(Math.abs(dx)>1?(dx>0?'东':'西'):'');
    const next=commute?schoolDirections(p.x,p.z):null;
-   const label=next?'向'+next.direction+' · 距校门 '+Math.ceil(next.remaining)+' 米':s.label+' · '+Math.round(d)+' 米'+(dir?' · '+dir:'');
+   const label=next?'七街中学　'+next.direction+' · '+Math.ceil(next.remaining)+' 米':s.label+' · '+Math.round(d)+' 米'+(dir?' · '+dir:'');
    if(route.textContent!==label)route.textContent=label;
   }
   if(currentPanel==='contact'&&!close)dismiss();

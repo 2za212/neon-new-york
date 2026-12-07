@@ -18,8 +18,7 @@ export function cornerHud(street=false){
   return `<header class="journey-status" aria-label="角色状态">
     <button type="button" class="realm-seal" data-action="profile" aria-label="人物属性"><img src="${portrait}" alt=""></button>
     <div class="status-core"><small class="day"></small><h2 class="stage"></h2>
-    ${vital('hp','气血')}${vital('mp','灵力')}${vital('xp','修为')}
-    <div class="combat-values"><span class="attack-stat"></span><span class="defense-stat"></span></div></div></header>
+    ${vital('hp','气血')}${vital('mp','灵力')}${vital('xp','修为')}</div></header>
     <nav class="nav" aria-label="修行菜单">${nav('map','探索','compass')}${nav('skills','技法','blade')}${nav('bag','物品','satchel')}${nav('pause','菜单','tiles',street?'街道菜单':'游戏菜单')}</nav>
     <button class="hud-chart" type="button" data-action="map" title="小地图 · 探索" aria-label="${street?'全城线路':'接驳地图'}"><canvas width="452" height="156" aria-hidden="true"></canvas><span class="chart-caption"><i aria-hidden="true"></i><span class="location"></span></span></button>`;
 }
@@ -60,7 +59,7 @@ export function drawWalkMap(canvas,path,x,z){
   if(chart.complete&&chart.naturalWidth)ctx.drawImage(chart,px(-2102.5),py(1547.5),4300*scale,2800*scale);
   ctx.strokeStyle='#ffe08a';ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();
   path.forEach(([a,b],i)=>ctx[i?'lineTo':'moveTo'](px(a),py(b)));ctx.stroke();
-  for(const [point,label] of [[path[0],'家'],[path.at(-1),'校门']]){
+  for(const [point,label] of [[path[0],'七街里'],[path.at(-1),'七街中学']]){
     const cx=px(point[0]),cy=py(point[1]);ctx.fillStyle='#243e38';ctx.fillRect(cx-5,cy-5,10,10);
     ctx.font='bold 16px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='#243e38';ctx.strokeText(label,cx+10,cy+5);
     ctx.fillStyle='#fff2cd';ctx.fillText(label,cx+10,cy+5);
@@ -69,13 +68,15 @@ export function drawWalkMap(canvas,path,x,z){
 }
 export function bindCorners(root){
   const find=s=>root.querySelector(s);
-  const day=find('.day'),stage=find('.stage'),atk=find('.attack-stat'),def=find('.defense-stat'),loc=find('.location'),canvas=find('.hud-chart canvas');
+  const day=find('.day'),stage=find('.stage'),loc=find('.location'),canvas=find('.hud-chart canvas');
   const meters=['hp','mp','xp'].map(key=>[find('.'+key+' b'),find('.'+key+' i')]);
   let previousMap='';
   const put=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
   return (d,v,location,x,z,heading,target,path)=>{
+    const awake=String(d.stage>0);
+    if(root.dataset.awake!==awake)root.dataset.awake=awake;
     const a=stats(d);
-    put(day,timeOfDay(d.hours));put(stage,STAGES[d.stage]);put(atk,'攻 '+a.atk);put(def,'防 '+a.def);put(loc,location);
+    put(day,timeOfDay(d.hours));put(stage,STAGES[d.stage]);put(loc,location);
     [[Math.ceil(v.hp),a.hp],[Math.floor(v.mp),a.mp],[Math.floor(d.xp),a.cap]].forEach(([current,max],i)=>{
       const [label,bar]=meters[i];
       put(label,i===2&&!max?(d.stage===0?'待引气':'圆满'):current+' / '+max);
