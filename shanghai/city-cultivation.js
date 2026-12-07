@@ -1,8 +1,10 @@
+import {roofSite} from './rooftop-site.js';
 import {routeMissions,routeRecipe} from './golden-route.js';
 // City coordinates use the native Shanghai map's metre scale, with Z pointing north.
 const site = (id,label,x,z,area,person,line) => ({id,label,x,z,area,person,line});
 export const CITY_SITES = [
- site('school','市立七街中学',115.35,-204.8,'school','周岚','体育馆今天开放引气台。放学后去滨江货场找赵芷报到。'),
+ site('school','市立七街中学',115.35,-204.8,'school','周岚','体育馆今天开放对练。放学后去滨江货场找赵芷报到。'),
+ site('terrace','七街大厦',...roofSite.lift,null,'',''),
  site('home','七街里住宅',175.16,-684.64,'home','值班阿姨','进门可以静修。隔江的海员公寓和工人里院也有休息处。'),
  site('lab','仓街仪表校验间',67.45,-124.28,'lab','许宁','研究站在这里设了监护静室。把调查报告带回来，我给你核对突破用料。'),
  site('dojo','西修造里武馆',-480.19,-176.47,'dojo','武馆教习','试招场收本地委托，先换护具再入场。'),

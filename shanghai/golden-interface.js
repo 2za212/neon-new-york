@@ -118,7 +118,7 @@ export function goldenPrompt(d,q,a){
  case 29:body=(d.coreForm?d.coreForm+'已成。':'')+'金丹已成，境界和基础属性已经永久保存。选择一项本命道印；安全处可以更换，不影响材料与已完成的任务。';a.add('选择本命道印',()=>a.panel('goldenTraits'),true);break;
  case 30:body='东港又传来警报。你见习那年有人替你照看卸货线，今天赵芷请你回来守住它。';mission('g-release');break;
  case 31:body='滨江守护已完成。向研究站交付调查记录，领取 500 信用点；主线在金丹前期收束，不再指向尚未制作的境界。';atLab(()=>a.add('交付金丹调查记录',()=>a.commit('goldenComplete'),true));break;
- default:body=(d.coreForm?'本命传承：'+d.coreForm+'。':'')+'从学校觉醒到金丹前期的路线已完成。境界、功法、材料记录和城市调查进度都已保存。可以继续本地委托、练习与上海漫游。';if(d.flags.accepted)a.jobs();a.add('查看完整修炼路线',()=>a.panel('route'),true);a.add('调整本命道印',()=>a.panel('goldenTraits'));a.add('继续本地委托',()=>a.panel('jobs'));a.add('回到上海自由漫游',a.leave);break;
+ default:body=(d.coreForm?'本命传承：'+d.coreForm+'。':'')+'从天台觉醒到金丹前期的路线已完成。境界、功法、材料记录和城市调查进度都已保存。可以继续本地委托、练习与上海漫游。';if(d.flags.accepted)a.jobs();a.add('查看完整修炼路线',()=>a.panel('route'),true);a.add('调整本命道印',()=>a.panel('goldenTraits'));a.add('继续本地委托',()=>a.panel('jobs'));a.add('回到上海自由漫游',a.leave);break;
  }
  for(const id of open){
   if(FIELD_SITES[id]!==a.site||EXPEDITIONS[id].area!==a.loc||routeMissions(d,q).includes(id))continue;
@@ -131,7 +131,7 @@ export function goldenPanel(kind,d,{box,button,commit,animate,close,area,plan}){
  const paragraph=text=>{const p=document.createElement('p');p.textContent=text;box.append(p);};
  if(kind==='route'){
   paragraph('当前：'+STAGES[d.stage]+'。修为由安全点打坐获得；战斗取得材料与功法熟练度。已完成的突破不需要重做。');
-  for(const [to,label,detail] of [[1,'学校觉醒','引气后练习基础攻击和身法。向周岚登记随队，或参加两分制护具对练，均可学会贯锋。'],[2,'炼气前期 → 中期','在滨江货场打开侧门疏散工人，或参加实战清场，领取 160 信用点见习补贴。回住处或学校静室打坐积累 100 修为，确认突破。'],[3,'炼气中期 → 后期','完成一类委托学到心法，再做另一类委托或一种本境城市机缘。配好绝技和心法，修满 200，备一枚通脉丹。通脉丹在研究站购买，100 信用点。'+(d.stage===2?' 当前入门历练 '+earlyTrainingCount(d)+'/2。':'')],[4,'炼气后期 → 筑基','300 修为；工业岛三处采样、核心守兽、交回调查报告并制备筑基丹。五份材料齐全后回研究站突破，随后选择特性并完成独立清场。']]){const h=document.createElement('h3');h.textContent=(d.stage>=to?'✓ ':'待完成 · ')+label;box.append(h);paragraph(detail);}
+  for(const [to,label,detail] of [[1,'天台觉醒','在七街大厦天台盘坐，觉醒灵根。之后可在学校练习基础攻击和身法。向周岚登记随队，或参加两分制护具对练，均可学会贯锋。'],[2,'炼气前期 → 中期','在滨江货场打开侧门疏散工人，或参加实战清场，领取 160 信用点见习补贴。回住处或学校静室打坐积累 100 修为，确认突破。'],[3,'炼气中期 → 后期','完成一类委托学到心法，再做另一类委托或一种本境城市机缘。配好绝技和心法，修满 200，备一枚通脉丹。通脉丹在研究站购买，100 信用点。'+(d.stage===2?' 当前入门历练 '+earlyTrainingCount(d)+'/2。':'')],[4,'炼气后期 → 筑基','300 修为；工业岛三处采样、核心守兽、交回调查报告并制备筑基丹。五份材料齐全后回研究站突破，随后选择特性并完成独立清场。']]){const h=document.createElement('h3');h.textContent=(d.stage>=to?'✓ ':'待完成 · ')+label;box.append(h);paragraph(detail);}
 
   if(d.branch)paragraph('所修传承：'+BRANCHES[d.branch].name+'。'+BRANCHES[d.branch].effect);
   for(const stage of Object.keys(BREAKTHROUGHS)){const recipe=routeRecipe(d,Number(stage));

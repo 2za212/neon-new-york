@@ -1,3 +1,4 @@
+import {roofSite,onRoof,atCushion} from './rooftop-site.js';
 import {REALMS,GOLDEN_NAMES,BRANCHES,routeRecipe,EXPEDITIONS,goldenQuest,requireExpedition,areaOpenStage} from './golden-route.js';
 import {SITES,CITY_RECIPES,cityRecipeAvailable} from './city-cultivation.js';
 import {canVisitTide,pierTide} from './pier-tide.js';
@@ -9,7 +10,7 @@ export const NAMES={sword:'基础剑诀',bolt:'引雷诀',edge:'贯锋',storm:'�
 export const STAGES=['未觉醒','炼气前期','炼气中期','炼气后期',...REALMS.map(r=>r.name)];
 export const BASE=[{hp:100,mp:0,atk:0,def:0,cap:0},{hp:100,mp:30,atk:18,def:4,cap:100},{hp:135,mp:40,atk:24,def:6,cap:200},{hp:180,mp:55,atk:32,def:9,cap:300},...REALMS.map(({name,...r})=>r)];
 export const MATERIALS=['leaf','ore','dew','core','pill'];
-export function fresh(){return {version:1,revision:0,stage:0,xp:0,hp:100,mp:0,credits:0,hours:8,area:'school',film:false,flags:{},items:{},bound:{health:0,mana:0},learned:[],equipped:{basic:'sword',special:'edge',heart:null},mastery:{},jobs:{},daily:{},contract:null,trait:null,settled:[],samples:[],wins:[],active:null,metrics:{seconds:0,combat:0,travel:0,menu:0,deaths:0,encounters:[]}};}
+export function fresh(){return {version:1,revision:0,stage:0,xp:0,hp:100,mp:0,credits:0,hours:8,area:'home',film:false,flags:{},items:{},bound:{health:0,mana:0},learned:[],equipped:{basic:'sword',special:'edge',heart:null},mastery:{},jobs:{},daily:{},contract:null,trait:null,settled:[],samples:[],wins:[],active:null,metrics:{seconds:0,combat:0,travel:0,menu:0,deaths:0,encounters:[]}};}
 export function stats(s){
  const a={...BASE[s.stage]};
  applyPracticeBonuses(s,a);
@@ -70,7 +71,7 @@ export function evolve(input,event){
  switch(type){
  case 'cityPractice':completeCityPractice(s,id);break;
  case 'cityMove': {
-  need(!s.active&&SITES[id],'当前不能进入街道');
+  need(!s.active&&s.city?.mode!=='rooftop'&&SITES[id],'当前不能进入街道');
   const {x,z}=event;need(Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<=2200&&z>=-1350&&z<=1550,'街面位置无效');
   s.city={...s.city,mode:'street',contact:null,target:id,x,z};break;
  }
@@ -116,15 +117,34 @@ export function evolve(input,event){
  case 'leaveHome':{
   need(s.stage===0&&!s.active&&(!s.city||s.city.mode==='doorway'),'请从住宅单元门出发');
   s.flags.leftHome=true;
-  s.city={...s.city,mode:'street',schoolWalk:true,site:'home',target:'school',contact:null,x:SITES.home.x,z:SITES.home.z};
+  s.city={...s.city,mode:'street',roofWalk:true,site:'home',target:'terrace',contact:null,x:SITES.home.x,z:SITES.home.z};
   break;
  }
  case 'returnHome':{
-  need(s.city?.schoolWalk&&s.city.mode==='street'&&s.city.contact==='home','请先走到单元门');
+  need(s.city?.roofWalk&&s.city.mode==='street'&&s.city.contact==='home','请先走到单元门');
   s.city.mode='doorway';break;
  }
  case 'elapsed':{need(!s.active&&Number.isFinite(event.seconds)&&event.seconds>0&&event.seconds<=30,'非安全行动时间');s.hours+=event.seconds/720;s.metrics.seconds+=event.seconds;s.mp=Math.min(stats(s).mp,s.mp+3*Math.max(0,Math.min(event.seconds,event.recovery||0)));break;}
- case 'awake':need(!s.flags.awake,'已经觉醒');s.stage=1;s.flags.awake=true;s.credits+=200;learn(s,'sword');add(s,'health');add(s,'mana');refill(s);break;
+ case 'ascendRoof':{
+  need(!s.active&&s.city?.mode==='street'&&s.city.contact==='terrace'&&Math.hypot(s.city.x-roofSite.lift[0],s.city.z-roofSite.lift[1])<3,'请先走到七街大厦外梯');
+  Object.assign(s.city,{mode:'rooftop',site:'terrace',x:roofSite.lift[0],z:roofSite.lift[1],meditating:false});break;
+ }
+ case 'roofMove':{
+  need(s.city?.mode==='rooftop'&&!s.city.meditating&&onRoof(event.x,event.z),'请在天台内行走');
+  s.city.x=event.x;s.city.z=event.z;break;
+ }
+ case 'sitOnRoof':{
+  need(s.stage===0&&s.city?.mode==='rooftop'&&atCushion(s.city.x,s.city.z),'请走到天台坐垫');
+  s.city.meditating=true;[s.city.x,s.city.z]=roofSite.cushion;break;
+ }
+ case 'descendRoof':{
+  need(s.city?.mode==='rooftop'&&!s.city.meditating&&Math.hypot(s.city.x-roofSite.lift[0],s.city.z-roofSite.lift[1])<2,'请回到天台外梯');
+  Object.assign(s.city,{mode:'street',x:roofSite.lift[0],z:roofSite.lift[1],target:s.stage?'school':'terrace',contact:null});break;
+ }
+ case 'awake':need(!s.flags.awake&&s.stage===0,'已经觉醒');
+  need(s.city?.mode==='rooftop'&&s.city.meditating&&atCushion(s.city.x,s.city.z),'请在楼顶入定');
+  delete s.city.roofWalk;delete s.city.meditating;
+  s.stage=1;s.flags.awake=true;s.flags.spiritRoot=true;s.credits+=200;learn(s,'sword');add(s,'health');add(s,'mana');refill(s);break;
  case 'schoolSignoff':{
   need(!s.active&&atActivitySite(s,'school'),'请在学校现场向周岚登记');
   need(s.stage>0&&s.flags.awake&&s.flags.attackLesson&&s.flags.dodgeLesson,'先完成觉醒、基础攻击和身法练习');
@@ -178,10 +198,7 @@ export function evolve(input,event){
   if(id==='island')need(s.contract,'请先准备出发');
   const min=areaOpenStage(id);
   if(min)need(s.flags.goldenBrief&&s.stage>=min,'先完成修炼路线的前置阶段');
-  if(s.city?.schoolWalk){
-   need(id==='school'&&s.city.mode==='street'&&s.city.contact==='school','请步行至七街中学校门');
-   delete s.city.schoolWalk;
-  }
+  need(!s.city?.roofWalk&&s.city?.mode!=='rooftop','请先完成天台修炼并乘梯下楼');
   s.area=id;if(s.city)s.city.mode='activity';
   s.hours+=id==='island'||input.area==='island'?.5:.25;break;
  }
@@ -227,11 +244,20 @@ export function evolve(input,event){
  }
  if(event.tx)s.settled.push(event.tx);s.revision++;return s;
 }
+function migrateOpening(data){
+ if(data.stage>0&&data.flags.awake){data.flags.spiritRoot=true;return data;}
+ if(data.stage!==0||data.active)return data;
+ if(data.city?.schoolWalk){delete data.city.schoolWalk;data.city.roofWalk=true;data.city.target='terrace';}
+ else if(data.flags.leftHome&&data.area==='school'&&(!data.city||data.city.mode==='activity')){
+   data.city={...data.city,mode:'street',roofWalk:true,site:'school',target:'terrace',contact:null,x:SITES.school.x,z:SITES.school.z};
+ }
+ return data;
+}
 export function createStore(storage,key=SAVE_KEY){
  let data=fresh(),error='';
  function valid(x){return x?.version===1&&Number.isInteger(x.stage)&&BASE[x.stage]&&x.items&&x.flags&&x.equipped&&Array.isArray(x.settled);}
- try {const text=storage.getItem(key);if(text){const parsed=JSON.parse(text);if(!valid(parsed))throw Error('存档格式不符');data=parsed;}}
- catch(e){error='主存档读取失败，尝试上一成功备份';try{const b=JSON.parse(storage.getItem(key+'.backup'));if(!valid(b))throw Error();data=b;}catch{error='存档无法读取，已保留原文件。请导出后恢复备份';}}
+ try {const text=storage.getItem(key);if(text){const parsed=JSON.parse(text);if(!valid(parsed))throw Error('存档格式不符');data=migrateOpening(parsed);}}
+ catch(e){error='主存档读取失败，尝试上一成功备份';try{const b=JSON.parse(storage.getItem(key+'.backup'));if(!valid(b))throw Error();data=migrateOpening(b);}catch{error='存档无法读取，已保留原文件。请导出后恢复备份';}}
  const owner=globalThis.crypto?.randomUUID?.()||String(Math.random());let count=0;
  function apply(event){
   const raw=storage.getItem(key);if(raw){let live;try{live=JSON.parse(raw);}catch{throw Error('存档损坏，请先导出并恢复');}need(live.revision===data.revision,'另一页面已更新存档，请重新载入');}
@@ -246,13 +272,14 @@ export function createStore(storage,key=SAVE_KEY){
    ['credits','hours','xp','hp','mp','revision'].every(k=>Number.isFinite(incoming[k])&&incoming[k]>=0)&&
    ['school','home','dojo','lab','cargo','island','clinic','station','tower','viaduct'].includes(incoming.area),'请选择完整的上海篇 V1 修行存档');
   const old=storage.getItem(key);if(old){need(JSON.parse(old).revision===data.revision,'另一页面已更新存档，请重新载入');storage.setItem(key+'.backup',old);}
+  migrateOpening(incoming);
   incoming.revision=Math.max(data.revision,incoming.revision)+1;
   storage.setItem(key,JSON.stringify(incoming));data=incoming;error='';
  }
  function restore(){
   const backup=storage.getItem(key+'.backup');let candidate;try{candidate=JSON.parse(backup);}catch{throw Error('没有可恢复的完整备份');}need(valid(candidate),'没有可恢复的完整备份');
   const original=storage.getItem(key);if(original)storage.setItem(key+'.recovery-original.'+Date.now(),original);
-  storage.setItem(key,JSON.stringify(candidate));data=candidate;error='';return data;
+  migrateOpening(candidate);storage.setItem(key,JSON.stringify(candidate));data=candidate;error='';return data;
  }
  return {get data(){return data;},get error(){return error;},apply,restore,importSave,export:()=>JSON.stringify(data,null,2)};
 }

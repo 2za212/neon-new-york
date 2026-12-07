@@ -59,7 +59,7 @@ export function drawWalkMap(canvas,path,x,z){
   if(chart.complete&&chart.naturalWidth)ctx.drawImage(chart,px(-2102.5),py(1547.5),4300*scale,2800*scale);
   ctx.strokeStyle='#ffe08a';ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();
   path.forEach(([a,b],i)=>ctx[i?'lineTo':'moveTo'](px(a),py(b)));ctx.stroke();
-  for(const [point,label] of [[path[0],'七街里'],[path.at(-1),'七街中学']]){
+  for(const [point,label] of [[path[0],'七街里'],[path.at(-1),'七街大厦']]){
     const cx=px(point[0]),cy=py(point[1]);ctx.fillStyle='#243e38';ctx.fillRect(cx-5,cy-5,10,10);
     ctx.font='bold 16px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='#243e38';ctx.strokeText(label,cx+10,cy+5);
     ctx.fillStyle='#fff2cd';ctx.fillText(label,cx+10,cy+5);
@@ -114,6 +114,7 @@ export function renderProfile(box,d,v=d){
   profileRow(realm,'传承',BRANCHES[d.branch]?.name||'未选择');
   if(d.coreForm)profileRow(realm,'金丹',d.coreForm);
 
+  if(d.flags.spiritRoot||d.stage>0)profileRow(realm,'灵根','已觉醒');
   const xp=Math.floor(d.xp),bar=find('progress');
   find('.profile-progress strong').textContent=a.cap?xp+' / '+a.cap:d.stage===0?'待引气':'圆满';
   bar.hidden=!a.cap;

@@ -2,8 +2,9 @@ import {SCREEN_ASPECT,mountLandscape} from './landscape.js';
 import {mountStick,movementAxes} from './gamepad.js';
 import {createHomeOpening} from './home-opening.js';
 import {landings,onFreightDeck,nearestLift,bridgeHeading,freightLiftSigns} from './freight-deck.js';
+import {rooftopPieces} from './rooftop.js';
 import {schoolGate,schoolGateWall} from './school-gate.js';
-import {schoolDirections} from './school-walk.js';
+import {rooftopDirections} from './school-walk.js';
 import {streetJourney} from './street-journey.js';
 import {cultivation} from './cultivation.js';
 import {cultivationSet} from './cultivation-set.js';
@@ -33,7 +34,7 @@ export function startGame(sim,r,{startEncounter}={}){
  const pieces=[];
  for(const [line,sub,x,y,z,w,h,rot] of [['二楼','七街里 · 2 号楼',7.63,4.48,-2.53,.68,.28,0],['201','二单元',6.16,4.83,-.46,.45,.22,Math.PI/2],['单元出口','七街里',7.76,2.66,5.51,.76,.29,Math.PI]])pieces.push({kind:'sign',image:sign(line,sub),position:[H+x,y,z],scale:[w,h,1],rotation:quaternion(0,rot,0),color:'#ffffff'});
  const signs=[...sportsHall(sign),...cultivationSet(sign),...streetStops(sign)].filter(p=>p.kind==='sign');
- r.view.install([...pieces,...signs.filter(p=>p.position[0]>10000)],[...schoolGate(sign),...serviceFront(),...feederCrossing(),...freightLiftSigns(sign),...signs.filter(p=>p.position[0]<=10000)]);
+ r.view.install([...pieces,...signs.filter(p=>p.position[0]>10000)],[...rooftopPieces(sign),...schoolGate(sign),...serviceFront(),...feederCrossing(),...freightLiftSigns(sign),...signs.filter(p=>p.position[0]<=10000)]);
  const colliders=home.filter(p=>p.solid).map(p=>({min:position(p.position.map((v,i)=>v-p.scale[i]/2)),max:position(p.position.map((v,i)=>v+p.scale[i]/2))}));
  const spawn=new Vec(-3.1,3.06,-2.23),inside=createMotor({ground:(x,z)=>floor(x,z)??-20,isPlayable:(x,z)=>floor(x,z)!==null,bounds:{minX:-6.05,maxX:8.64,minZ:-4.85,maxZ:5.75},colliders},spawn,1.35);
  let freightLevel=false;
@@ -122,8 +123,8 @@ export function startGame(sim,r,{startEncounter}={}){
   opening.atDoor();
   act.innerHTML='<kbd aria-hidden="true">E</kbd> 出门';
  }
- const city=streetJourney({r,ui,height,returnToDoor,move:(seat,angle)=>{travel('street',new Vec(...seat));yaw=angle;},position:()=>motor.position,headingAngle:()=>heading,stopWalking:()=>{held.clear();impulse={};},getJourney:()=>journey});
- const journey=cultivation({r,sim,ui,travel,cameraQ,city});ui.querySelector('[data-act=cultivation]').onclick=journey.resume;
+ const city=streetJourney({r,ui,height,returnToDoor,move:(seat,angle)=>{travel('street',new Vec(...seat));yaw=angle;},position:()=>motor.position,headingAngle:()=>heading,stopWalking:()=>{held.clear();impulse={};},getJourney:()=>journey,roofControls:{yaw:()=>yaw,turn:a=>{yaw=a;},axes:stick=>movementAxes(held,stick,true),sprinting:()=>held.has('ShiftLeft')||held.has('ShiftRight'),cameraQ,aspect:SCREEN_ASPECT}});
+ const journey=cultivation({r,sim,ui,travel,cameraQ,city});ui.querySelector('[data-act=cultivation]').onclick=()=>{if(!openAtResidence())journey.resume();};
  function key(code,down,repeat=false){
   if(opening.phase&&opening.phase!=='leave'){
    if(code==='KeyE'&&down&&!repeat)opening.confirm();
@@ -170,21 +171,20 @@ export function startGame(sim,r,{startEncounter}={}){
  const entry=query.get('play');
  let enterChapter=entry==='prologue';
  let previewBattle=entry;
- const startsJourney=entry==='cultivation'||(!query.has('play')&&!query.has('view')&&!query.has('walk')&&mode==='home');
- const saved=journey.data();
- // The previous opening wrote only leftHome before placing an unawakened player in the gym.
- if(startsJourney&&saved.flags.leftHome&&saved.stage===0&&saved.area==='school'&&!saved.city&&!saved.active){
-  journey.command('leaveHome');
- }
- if(startsJourney&&saved.city?.mode==='doorway')returnToDoor();
- if(startsJourney&&mode==='home'&&saved.stage===0&&!saved.flags.leftHome&&!saved.city){
+ const startsJourney=entry==='cultivation'||entry==='school'||(!query.has('play')&&!query.has('view')&&!query.has('walk')&&mode==='home');
+ function openAtResidence(){
+  const saved=journey.data();
+  if(saved.city?.mode==='doorway'){returnToDoor();return true;}
+  if(saved.stage||saved.flags.leftHome||saved.city)return false;
+  if(mode!=='home')travel('home',spawn);
   act.innerHTML='<kbd aria-hidden="true">E</kbd> 出门';
   act.hidden=true;
   opening.start();
+  return true;
  }
- let enterJourney=entry==='school'||(startsJourney&&!opening.phase);
+ let enterJourney=startsJourney&&!openAtResidence();
  let warmingEntrance=opening.phase==='wake',disposed=false;
- const entranceYaw=schoolDirections(door.x,door.z).angle;
+ const entranceYaw=rooftopDirections(door.x,door.z).angle;
  if(warmingEntrance){
    doorstepStarted=true;
    r.region('street');
@@ -203,7 +203,7 @@ export function startGame(sim,r,{startEncounter}={}){
   if(previewBattle==='tower')travel('sky',airWorld.spawn);else journey.previewEncounter();
   previewBattle=null;
  }
- if(enterChapter&&ready&&!document.getElementById("game-ui")?.inert){enterChapter=false;story.open();}if(enterJourney&&ready&&!document.getElementById("game-ui")?.inert){enterJourney=false;journey.resume();}if(journey.tick(dt)||story.tick(dt))return;city.tick(dt);if(mode!=='home'&&mode!=='sky'){r.transit(elapsed,mode==='street'?motor.position:undefined);crowd(elapsed,mode==='street'?motor.position:mode==='sky'?skyOrigin:{x:overlook.eye[0],y:overlook.eye[1],z:overlook.eye[2]},mode==='street'?height:null,mode==='street'?yaw:mode==='panorama'?Math.atan2(overlook.eye[0]-overlook.target[0],overlook.eye[2]-overlook.target[2])+yaw:null,SCREEN_ASPECT);}else{crowd(elapsed,null,null,null,1);}scene.start();if(mode==='panorama'){
+ if(enterChapter&&ready&&!document.getElementById("game-ui")?.inert){enterChapter=false;story.open();}if(enterJourney&&ready&&!document.getElementById("game-ui")?.inert){enterJourney=false;journey.resume();}if(journey.tick(dt)||story.tick(dt))return;if(city.tick(dt)){const p=motor.position;sim.position(p.x,p.y,p.z);return;}if(mode!=='home'&&mode!=='sky'){r.transit(elapsed,mode==='street'?motor.position:undefined);crowd(elapsed,mode==='street'?motor.position:mode==='sky'?skyOrigin:{x:overlook.eye[0],y:overlook.eye[1],z:overlook.eye[2]},mode==='street'?height:null,mode==='street'?yaw:mode==='panorama'?Math.atan2(overlook.eye[0]-overlook.target[0],overlook.eye[2]-overlook.target[2])+yaw:null,SCREEN_ASPECT);}else{crowd(elapsed,null,null,null,1);}scene.start();if(mode==='panorama'){
  const eye=new Vec(...overlook.eye),target=new Vec(...overlook.target),d=eye.clone().sub(target);r.camera(eye.toArray(),cameraQ(Math.atan2(d.x,d.z)+yaw,Math.atan2(d.y,Math.hypot(d.x,d.z))+pitch-.16),SCREEN_ASPECT);r.actor([H,-100,0],0,false);scene.finish(false);updateUI();return;}
  if(opening.phase&&opening.phase!=='leave'){
   r.camera([H-4.66,4.14,-4.03],cameraQ(-Math.PI*.78,.18),SCREEN_ASPECT);

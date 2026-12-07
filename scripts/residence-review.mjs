@@ -1,4 +1,4 @@
-import {walkToSchool} from './school-walk-review.mjs';
+import {walkToRooftop} from './rooftop-walk-review.mjs';
 import {recordPlay} from './record-play.mjs';
 export default async function(play,{continueTour=false,opening=false,checkIntro=false}={}){
  const read='shanghai.player',p=play.page,state=()=>play.state(read),wait=(fn,timeoutMs=30000)=>play.waitFor(fn,{read,timeoutMs});
@@ -19,7 +19,7 @@ export default async function(play,{continueTour=false,opening=false,checkIntro=
    });
    if(await world.isVisible()||await ui.locator('.place').isVisible()||await ui.locator('.actions').isVisible())throw Error('睁眼时出现了额外界面');
    await captureLocation('opening-eyes');
-   const thought=p.getByText('该去七街中学了。',{exact:true});
+   const thought=p.getByText('去七街大厦的天台，静下心来练一会儿。',{exact:true});
    await thought.waitFor();
    if(await lids.isVisible()||await world.isVisible())throw Error('独白没有接在睁眼之后');
    await captureLocation('bedroom-monologue');
@@ -85,7 +85,7 @@ export default async function(play,{continueTour=false,opening=false,checkIntro=
    await play.keyboard.press('KeyE');
    await wait(s=>s.mode==='street'&&!s.cultivation.active);
  });
- if(opening)await play.step('从住宅楼下沿城市街道步行到校门并入校',()=>walkToSchool(play));
+ if(opening)await play.step('沿街走到大厦，乘梯上楼并在天台觉醒',()=>walkToRooftop(play));
  if(continueTour)return {animated,exitReached:true};
  const tour=await finishRecording();
  await play.reload();await wait(s=>s.mode==='home'&&s.ready,110000);await captureLocation('reloaded');

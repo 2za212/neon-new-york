@@ -7,11 +7,16 @@ export const schoolWalk=[
  [241,-313],[243,-310],[242,-309],[235,-309],[234,-308],[233,-305],[227,-302],[217,-280],
  [209,-271],[202,-260],[197,-241],[192,-209],[162,-190],[133,-195],[SITES.school.x,-195],[SITES.school.x,SITES.school.z]
 ];
-const legs=schoolWalk.slice(1).map(([x,z],i)=>{
- const [startX,startZ]=schoolWalk[i],dx=x-startX,dz=z-startZ;
+export const rooftopWalk=[schoolWalk[0],schoolWalk[1],[SITES.terrace.x,SITES.terrace.z]];
+const returnWalk=[...schoolWalk.slice(1).reverse(),rooftopWalk.at(-1)];
+export function approachPath(x,z){return Math.hypot(x-158,z+677)<30?rooftopWalk:returnWalk;}
+function segments(path){return path.slice(1).map(([x,z],i)=>{
+ const [startX,startZ]=path[i],dx=x-startX,dz=z-startZ;
  return {x:startX,z:startZ,dx,dz,length:Math.hypot(dx,dz)};
-});
-export function schoolDirections(x,z){
+});}
+const localLegs=segments(rooftopWalk),returnLegs=segments(returnWalk);
+export function rooftopDirections(x,z){
+ const legs=approachPath(x,z)===rooftopWalk?localLegs:returnLegs;
  let best,offset=Infinity;
  for(const leg of legs){
   const t=Math.max(0,Math.min(1,((x-leg.x)*leg.dx+(z-leg.z)*leg.dz)/leg.length**2));

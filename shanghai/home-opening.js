@@ -63,7 +63,7 @@ export function createHomeOpening(ui) {
    lids.style.opacity='1';
    shade.setAttribute('opacity','.19');
   }
-  if(next==='thought')thought.textContent='该去七街中学了。';
+  if(next==='thought')thought.textContent='去七街大厦的天台，静下心来练一会儿。';
   if(next==='world')rise.focus({preventScroll:true});
   if(next==='leave')rise.blur();
  }

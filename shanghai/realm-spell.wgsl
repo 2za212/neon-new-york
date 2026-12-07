@@ -20,6 +20,16 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let motif=tile-4.*tier;let p=vec2<f32>(fract(input.uv0.x),input.uv0.y)*2.-1.;
  let tm=input.frameTime;let r=length(p);let a=atan2(p.y,p.x+.00001);
  let edge=1.-smoothstep(.91,1.,max(abs(p.x),abs(p.y)));
+ if(tile>=12.){
+  let sweep=.25*sin(3.7*p.x+tm*.50)+.10*sin(7.*p.x-tm*.36);
+  let drift=p.y-sweep;
+  let ribs=.58+.42*sin(p.x*47.+sin(p.x*13.-tm*.6)*2.+tm*.8);
+  let veil=exp(-abs(drift)*3.)*(.28+.72*ribs)*smoothstep(-.4,.1,drift);
+  let hem=ink(drift,.035)+.45*ink(drift-.12,.030);
+  let gold=smoothstep(.1,.86,p.x+.18*sin(tm*.32));
+  let tint=mix(vec3<f32>(.12,.96,.78),vec3<f32>(1.45,.74,.20),gold);
+  return surfaceEmissionOnly(input,edge*(tint*(veil*.84+hem*.73)+vec3<f32>(.24,.28,.41)*veil),0.);
+ }
  var main=0.;var hot=0.;var mist=0.;
  if(motif<.5){
   // Concentric seals. Facets and broken graduations rotate at different angular velocities.

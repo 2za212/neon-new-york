@@ -5,7 +5,7 @@ import './cultivation-folios.css';
 
 const slots={basic:'基础招式',special:'绝技',heart:'心法'};
 const techniques={
-  sword:{slot:'basic',icon:0,effect:'近身挥剑。每次命中积一层剑气，最多四层，八秒内再次命中可续时。',cost:'无灵力消耗',cooldown:'0.5 秒',source:'在七街中学完成引气。'},
+  sword:{slot:'basic',icon:0,effect:'近身挥剑。每次命中积一层剑气，最多四层，八秒内再次命中可续时。',cost:'无灵力消耗',cooldown:'0.5 秒',source:'在七街大厦天台觉醒灵根。'},
   bolt:{slot:'basic',icon:1,effect:'向前发出雷矢。命中为目标附加一层雷印，最多三层，持续六秒。',cost:'无灵力消耗',cooldown:'0.65 秒',source:'货场见习结束后领取雷系入门两法。'},
   edge:{slot:'special',icon:2,effect:'向前贯刺，消耗积攒的剑气。剑气层数越多，本次贯锋伤害越高。',cost:'10 灵力',cooldown:'6 秒',source:'在学校完成护具对练或登记随队。'},
   storm:{slot:'special',icon:3,effect:'在落点形成雷域，连续落雷三次。首次击中目标时消耗其雷印，追加伤害。',cost:'10 灵力',cooldown:'6 秒',source:'货场见习结束后领取雷系入门两法。'},

@@ -1,10 +1,11 @@
 // @ts-nocheck -- game JS modules are exercised with production inputs.
+import {arriveAtTraining,sitOnTerrace} from '../../scripts/rooftop-checkpoints.mjs';
 import {describe,it,expect} from 'vitest';
 import {fresh,evolve,stats,quest,damage,createStore,MATERIALS} from '../cultivation-state.js';
 function route(jobs=['research','dojo'],contract='sponsor',coop=false,basic='sword'){
  let s=fresh(),i=0;const act=(type,id,extra={})=>s=evolve(s,{type,id,tx:'t'+(++i),...extra});
  const fight=id=>{act('enter',id,{coop});act('finish',null,{instance:s.active.instance,outcome:'won',hp:stats(s).hp,mp:stats(s).mp,hits:[s.equipped.basic,s.equipped.special],seconds:45});};
- act('film');act('awake');act('lesson','attackLesson');act('lesson','dodgeLesson');fight('duel');act('equip','edge');fight('field');if(basic==='bolt'){act('claimLightning');act('equip','bolt');act('equip','storm');}
+ act('film');for(const {type,id,...extra} of arriveAtTraining)act(type,id,extra);act('lesson','attackLesson');act('lesson','dodgeLesson');fight('duel');act('equip','edge');fight('field');if(basic==='bolt'){act('claimLightning');act('equip','bolt');act('equip','storm');}
  act('meditate',null,{hours:'cap'});act('break');
  for(const job of jobs){act('accept',job);fight('job-'+job);act('job',job);}
  act('equip',s.learned.includes('attack')?'attack':'guard');act('buy','meridian');act('meditate',null,{hours:'cap'});act('break');act('lesson','sampling');act('contract',contract);
@@ -27,11 +28,11 @@ describe('cultivation progression and economic branches',()=>{
  });
  it('fails safely when storage cannot commit',()=>{
   const map=new Map();let fail=false;const storage={getItem:k=>map.get(k)||null,setItem:(k,v)=>{if(fail)throw Error('quota');map.set(k,v);}};
-  const store=createStore(storage);store.apply({type:'film'});fail=true;expect(()=>store.apply({type:'awake'})).toThrow('quota');expect(store.data.stage).toBe(0);fail=false;store.apply({type:'awake'});expect(store.data.credits).toBe(200);
+  const store=createStore(storage);store.apply({type:'film'});for(const event of sitOnTerrace)store.apply(event);fail=true;expect(()=>store.apply({type:'awake'})).toThrow('quota');expect(store.data.stage).toBe(0);fail=false;store.apply({type:'awake'});expect(store.data.credits).toBe(200);
   const stale=createStore(storage);store.apply({type:'lesson',id:'attackLesson'});expect(()=>stale.apply({type:'lesson',id:'dodgeLesson'})).toThrow('另一页面');
  });
  it('withdrawal cannot complete training and defeats preserve scarce consumables',()=>{
-  let s=fresh();for(const e of [{type:'film'},{type:'awake'},{type:'lesson',id:'attackLesson'},{type:'lesson',id:'dodgeLesson'},{type:'enter',id:'duel',tx:'d'}])s=evolve(s,e);
+  let s=fresh();for(const e of [{type:'film'},...arriveAtTraining,{type:'lesson',id:'attackLesson'},{type:'lesson',id:'dodgeLesson'},{type:'enter',id:'duel',tx:'d'}])s=evolve(s,e);
   s=evolve(s,{type:'finish',instance:'d',outcome:'withdrawn'});expect(s.flags.duel).toBeFalsy();expect(s.items.health).toBe(1);
  });
  it('same enemies show real growth without a hidden realm multiplier',()=>{const s=fresh();s.stage=3;expect(damage(s,1,2,'sword')).toBe(29);s.stage=4;expect(damage(s,1,2,'sword')).toBe(45);});

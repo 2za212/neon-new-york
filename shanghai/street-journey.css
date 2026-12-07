@@ -99,7 +99,14 @@
 }
 #city-journey:has(article:not([hidden])) { background: #090a18a6; pointer-events: auto; }
 #city-journey:has(article:not([hidden])) :is(.street-hud,.street-actions,.street-pad,[data-talk]) { visibility: hidden; }
-#city-journey .school-walk-map { display: block; width: 100%; max-height: 43cqh; object-fit: contain; margin: 8px 0 12px; }
+#city-journey[data-rooftop] :is(.nav,.hud-chart,.street-hud),
+#city-journey[data-rooftop][data-ritual=true] :is(.street-pad,.journey-status) {display:none;}
+#city-journey .root-awakening {
+ position:absolute;left:50%;bottom:18%;transform:translateX(-50%);white-space:nowrap;
+ color:#fee8af;font:600 clamp(21px,3.4cqmin,37px)/1.5 serif;letter-spacing:.14em;
+ text-shadow:0 2px 7px #181b24,0 0 18px #534624;pointer-events:none;
+}
+#city-journey .roof-walk-map { display: block; width: 100%; max-height: 43cqh; object-fit: contain; margin: 8px 0 12px; }
 #city-journey h2 { font-size: 22px; line-height: 1.25; margin: 0 0 14px; }
 #city-journey article p { color: var(--hud-muted); margin: 6px 0 11px; }
 #city-journey article p:empty { display: none; }

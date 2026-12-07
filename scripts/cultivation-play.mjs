@@ -2,6 +2,7 @@
 // Read projections observe the same positions, telegraphs and health rendered in the game.
 import {recordPlay} from './record-play.mjs';
 import {writeFile,mkdir} from 'node:fs/promises';
+import {enterSchoolForTraining} from './rooftop-walk-review.mjs';
 import residence from './residence-review.mjs';
 export default async function(play,{recording=false,lightning=false,coop=false,independent=false,cityMaterials=false,continueFile=null,inputAuditOnly=false,afterFoundation=null,recordLabel=null}={}){
  let finishRecord;
@@ -81,7 +82,7 @@ export default async function(play,{recording=false,lightning=false,coop=false,i
  const encounters=[];let retries=0;
  await play.waitFor(s=>s.ready,{read,timeoutMs:120000});
  if(recording)finishRecord=await recordPlay(page,recordLabel||(lightning?'雷系':'剑系')+(coop?'协战':'独战'));
- if(await page.locator('#native-shanghai[data-opening]').isVisible())await residence(play,{continueTour:true,opening:true});
+ if(await page.locator('#native-shanghai[data-opening]').isVisible()){await residence(play,{continueTour:true,opening:true});await enterSchoolForTraining(play);}
  await play.waitFor(s=>s.cultivation.active,{read:'shanghai.player',timeoutMs:120000});
  if(continueFile){
   await click('暂停');const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'导入修行存档',exact:true}).click();await (await chooser).setFiles(continueFile);
@@ -89,7 +90,7 @@ export default async function(play,{recording=false,lightning=false,coop=false,i
   await page.locator('html[data-forgeax-input="open"]').waitFor({state:'attached',timeout:120000});await play.advance(.15);
   await wait(s=>s.active&&s.stage===4&&s.quest===12,120000);
  }else{
- await play.step('觉醒与学校对练',async()=>{await walk();await page.keyboard.down('KeyE');await play.advance(2.2);await page.keyboard.up('KeyE');await press('KeyJ');await play.advance(.6);await press('KeyK');await play.advance(.5);await walk();await click('开始护具对练');encounters.push(await settle(true));await wait(s=>s.quest===3);await play.screenshot('school-complete');});
+ await play.step('觉醒后的学校对练',async()=>{await walk();await press('KeyJ');await play.advance(.6);await press('KeyK');await play.advance(.5);await walk();await click('开始护具对练');encounters.push(await settle(true));await wait(s=>s.quest===3);await play.screenshot('school-complete');});
 
  if(inputAuditOnly){
   await go('滨江货场 · 调查警戒线');await click('查看东侧卸货门');await play.advance(1);await page.keyboard.down('KeyQ');await page.mouse.move(710,310);await play.advance(1);const before=await state();if(!before.aiming)throw Error('Missing manual preview');await play.screenshot('manual-direction-preview');await page.mouse.click(710,310,{button:'right'});await page.keyboard.up('KeyQ');await play.advance(.2);if((await state()).mp<before.mp||(await state()).aiming)throw Error('Cancel spent spirit');await page.keyboard.down('KeyQ');await page.mouse.move(560,320);await page.keyboard.up('KeyQ');await play.advance(.1);if((await state()).mp>before.mp-9)throw Error('Manual cast did not consume its cost');await play.screenshot('manual-cast');await click('撤回安全线');await click('暂停');await click('关闭音效');await click('开启音效');await click('继续游戏');await play.reload();await play.waitFor(s=>s.ready,{read,timeoutMs:120000});await play.waitFor(s=>s.cultivation.active,{read:'shanghai.player',timeoutMs:120000});await wait(s=>s.quest===3&&s.stage===1);await play.screenshot('input-audit-reloaded');return {manualAim:true,cancelWithoutCost:true,castCost:true,withdrawAndReload:true};

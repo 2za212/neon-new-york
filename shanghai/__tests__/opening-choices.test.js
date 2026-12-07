@@ -1,3 +1,4 @@
+import {arriveAtTraining} from '../../scripts/rooftop-checkpoints.mjs';
 import {describe, expect, it} from 'vitest';
 import {SITES} from '../city-cultivation.js';
 import {createStore, evolve, fresh, quest} from '../cultivation-state.js';
@@ -5,7 +6,7 @@ import {canVisitTide} from '../pier-tide.js';
 
 function afterLessons() {
   let s = evolve(fresh(), {type: 'film'});
-  s = evolve(s, {type: 'awake'});
+  for(const event of arriveAtTraining)s=evolve(s,event);
   s = evolve(s, {type: 'lesson', id: 'attackLesson'});
   return evolve(s, {type: 'lesson', id: 'dodgeLesson'});
 }
@@ -80,7 +81,7 @@ describe('学校随队登记和货场疏散', () => {
 
   it('开门需学校资格、滨江货场作业现场和非战斗状态，街面和同属货运的别站不可代办', () => {
     const s = afterLessons(), evacuate = {type: 'fieldEvacuate'};
-    expect(() => evolve(evolve(s, {type: 'travel', id: 'cargo'}), evacuate)).toThrow('学校入门');
+    expect(() => evolve(evolve(visit(s, 'cargo'), {type: 'travel', id: 'cargo'}), evacuate)).toThrow('学校入门');
     const signed = evolve(s, {type: 'schoolSignoff'});
     const arrived = visit(signed, 'cargo');
     for (const wrong of [signed, arrived, evolve(visit(signed, 'eastport'), {type: 'travel', id: 'cargo'}),
@@ -93,6 +94,7 @@ describe('学校随队登记和货场疏散', () => {
     const saves = new Map();
     const storage = {getItem: k => saves.get(k) ?? null, setItem: (k, v) => saves.set(k, v)};
     const old = fight(afterLessons(), 'duel');
+    delete old.city; // Early V1 saves tracked the activity area alone.
     const store = createStore(storage);
     store.importSave(JSON.stringify({...old, area: 'cargo'}));
     const evacuated = store.apply({type: 'fieldEvacuate', tx: 'gate'});

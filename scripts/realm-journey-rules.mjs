@@ -1,3 +1,4 @@
+import {arriveAtTraining} from './rooftop-checkpoints.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
@@ -79,7 +80,7 @@ export function realmJourney(branch,refined,order) {
       bonus:[hpBonus,mpBonus],materials:[...materials],quest:quest(s),refined:!!s.milestones[to].refined});
   }
 
-  act('film');act('awake');act('lesson','attackLesson');act('lesson','dodgeLesson');
+  act('film');for(const {type,id,...extra} of arriveAtTraining)act(type,id,extra);act('lesson','attackLesson');act('lesson','dodgeLesson');
   win('duel');act('equip','edge');win('field');activity('home');act('meditate',null,{hours:'cap'});act('break');
   act('accept','research');win('job-research');act('job','research');act('equip','guard');
   assert.equal(quest(s),5);

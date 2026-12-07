@@ -1,3 +1,5 @@
+import residence from './residence-review.mjs';
+import {enterSchoolForTraining} from './rooftop-walk-review.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {mkdir,writeFile} from 'node:fs/promises';
@@ -51,8 +53,8 @@ export default async function schoolCargoPlay(play) {
       url.searchParams.set('play','school');url.searchParams.set('cultivation-slot',id);
       history.replaceState(null,'',url);
     },slot);
-    await reload();
-    assert.ok((await hero()).area==='school'&&(await hero()).stage===0);
+    await play.reload();await residence(play,{continueTour:true,opening:true});await enterSchoolForTraining(play);
+    assert.ok((await hero()).area==='school'&&(await hero()).flags.spiritRoot);
   }
   function direction(x,z,limit){
     const input=[];
@@ -81,7 +83,7 @@ export default async function schoolCargoPlay(play) {
     throw Error('Cannot reach '+id+' attendant');
   }
   async function school(leg){
-    await fresh(leg);await walk(0,-3);await hold(['KeyE'],2.2);
+    await fresh(leg);await walk(0,-3);
     assert.equal((await save()).stage,1);
     await page.keyboard.press('KeyJ');await advance(.18);
     assert.ok((await save()).flags.attackLesson);
