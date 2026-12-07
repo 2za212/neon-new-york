@@ -48,7 +48,7 @@ export default async function schoolCargoPlay(play) {
     slot='school-cargo-'+leg+'-'+randomUUID();
     await page.evaluate(id=>{
       const url=new URL(location.href);
-      url.searchParams.set('play','cultivation');url.searchParams.set('cultivation-slot',id);
+      url.searchParams.set('play','school');url.searchParams.set('cultivation-slot',id);
       history.replaceState(null,'',url);
     },slot);
     await reload();

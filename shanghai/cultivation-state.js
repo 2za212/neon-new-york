@@ -113,6 +113,7 @@ export function evolve(input,event){
   break;
  }
  case 'film':s.film=true;break;
+ case 'leaveHome':s.flags.leftHome=true;break;
  case 'elapsed':{need(!s.active&&Number.isFinite(event.seconds)&&event.seconds>0&&event.seconds<=30,'非安全行动时间');s.hours+=event.seconds/720;s.metrics.seconds+=event.seconds;s.mp=Math.min(stats(s).mp,s.mp+3*Math.max(0,Math.min(event.seconds,event.recovery||0)));break;}
  case 'awake':need(!s.flags.awake,'已经觉醒');s.stage=1;s.flags.awake=true;s.credits+=200;learn(s,'sword');add(s,'health');add(s,'mana');refill(s);break;
  case 'schoolSignoff':{

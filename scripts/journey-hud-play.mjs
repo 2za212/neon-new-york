@@ -22,7 +22,7 @@ export default async function(play){
   const desktop={width:1920,height:1080};
   await page.setViewportSize(desktop);
   await page.evaluate(slot=>{
-    const url=new URL(location.href);url.searchParams.set('play','cultivation');
+    const url=new URL(location.href);url.searchParams.set('play','school');
     url.searchParams.set('cultivation-slot',slot);history.replaceState(null,'',url);
   },'hud-review-'+randomUUID());
   await play.reload();await ready();

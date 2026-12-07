@@ -1,8 +1,10 @@
 import {CITY_SITES} from '../shanghai/city-cultivation.js';
+import {enterSchoolReview} from './school-review-entry.mjs';
 export default async function(play){
  const page=play.page,read='shanghai.player',state=()=>play.state(read);
  const button=name=>page.getByRole('button',{name,exact:true}).click();
  const next=()=>play.advance(.12);
+ await enterSchoolReview(play);
  await play.waitFor(s=>s.cultivation.active&&s.ready,{read,timeoutMs:120000});
  await button('走上街道');await next();const visited=[];
  for(const s of CITY_SITES){

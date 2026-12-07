@@ -25,7 +25,7 @@ npm run build
 npm run preview
 ```
 
-打开 [本机试玩入口](http://localhost:8943/?play=cultivation)。使用 WASD 移动，E 互动；学校引气时按住 E 两秒。J 是基础攻击，Q 是绝技，K 是身法，M 打开全城线路。优先使用桌面键鼠，存档保存在当前浏览器与端口下。
+打开 [本机试玩入口](http://localhost:8943/?play=cultivation)。新档从七街里 201 室醒来，按 E 起床，用 WASD 走出卧室，穿过客厅后下到一楼，再按 E 出门去学校。在学校引气时按住 E 两秒。J 是基础攻击，Q 是绝技，K 是身法，M 打开全城线路。存档保存在当前浏览器与端口下。
 
 ## 验证交付
 

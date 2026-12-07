@@ -2,6 +2,7 @@
 // Read projections observe the same positions, telegraphs and health rendered in the game.
 import {recordPlay} from './record-play.mjs';
 import {writeFile,mkdir} from 'node:fs/promises';
+import residence from './residence-review.mjs';
 export default async function(play,{recording=false,lightning=false,coop=false,independent=false,cityMaterials=false,continueFile=null,inputAuditOnly=false,afterFoundation=null,recordLabel=null}={}){
  let finishRecord;
  const page=play.page,read='shanghai.player';
@@ -78,7 +79,10 @@ export default async function(play,{recording=false,lightning=false,coop=false,i
  async function meditate(){await click('打坐至当前瓶颈');await play.advance(6.3);}
  async function saveSnapshot(name){const text=await page.evaluate(()=>localStorage.getItem('shanghai.cultivation.v1'));await mkdir('artifacts/cultivation/saves',{recursive:true});await writeFile('artifacts/cultivation/saves/'+name+'.json',text||'{}');}
  const encounters=[];let retries=0;
- await play.waitFor(s=>s.ready,{read,timeoutMs:120000});if(recording)finishRecord=await recordPlay(page,recordLabel||(lightning?'雷系':'剑系')+(coop?'协战':'独战'));await play.waitFor(s=>s.cultivation.active,{read:'shanghai.player',timeoutMs:120000});
+ await play.waitFor(s=>s.ready,{read,timeoutMs:120000});
+ if(recording)finishRecord=await recordPlay(page,recordLabel||(lightning?'雷系':'剑系')+(coop?'协战':'独战'));
+ if(await page.getByRole('button',{name:'起床',exact:true}).isVisible())await residence(play,{continueTour:true,opening:true});
+ await play.waitFor(s=>s.cultivation.active,{read:'shanghai.player',timeoutMs:120000});
  if(continueFile){
   await click('暂停');const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'导入修行存档',exact:true}).click();await (await chooser).setFiles(continueFile);
   await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.getByRole('button',{name:'确认载入此角色',exact:true}).click()]);

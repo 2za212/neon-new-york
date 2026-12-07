@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {enterSchoolReview} from './school-review-entry.mjs';
 
 export default async function(play) {
   const page = play.page;
@@ -61,6 +62,7 @@ export default async function(play) {
 
   try {
     await page.setViewportSize({width:844,height:390});
+    await enterSchoolReview(play);
     await ready();
 
     await play.advance(.2);

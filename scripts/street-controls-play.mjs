@@ -17,7 +17,7 @@ export default async function testStreet(play){
   const slot='street-controls-'+randomUUID();
   await page.evaluate(({slot,role})=>{
     const url=new URL(location.href);
-    url.searchParams.set('play','cultivation');url.searchParams.set('cultivation-slot',slot);
+    url.searchParams.set('play','school');url.searchParams.set('cultivation-slot',slot);
     history.replaceState(null,'',url);
     localStorage.setItem('shanghai.cultivation.v1.'+slot,JSON.stringify(role));
   },{slot,role});

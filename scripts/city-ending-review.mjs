@@ -1,6 +1,8 @@
 import {resolve} from 'node:path';
+import {enterSchoolReview} from './school-review-entry.mjs';
 export default async function(play){
  const page=play.page,read='shanghai.player';
+ await enterSchoolReview(play);
  await play.waitFor(s=>s.cultivation.active&&s.ready,{read,timeoutMs:120000});
  await page.getByRole('button',{name:'暂停',exact:true}).click();
  const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'导入修行存档'}).click();

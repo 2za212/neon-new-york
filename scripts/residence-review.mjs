@@ -1,10 +1,18 @@
 import {recordPlay} from './record-play.mjs';
-export default async function(play,{continueTour=false}={}){
+export default async function(play,{continueTour=false,opening=false}={}){
  const read='shanghai.player',p=play.page,state=()=>play.state(read),wait=(fn,timeoutMs=30000)=>play.waitFor(fn,{read,timeoutMs});
  await wait(s=>s?.mode==='home'&&s.ready,110000);
  const ui=p.locator('#native-shanghai'),canvas=p.locator('canvas#app');
  if(await p.locator('canvas[data-engine*="three" i]').count())throw Error('Legacy renderer present');
  const finishRecording=continueTour?null:await recordPlay(p,'七街里201室');
+ if(opening){
+  const wake=p.getByRole('button',{name:'起床',exact:true});
+  await wake.waitFor();
+  if((await state()).cultivation.active)throw Error('新档在起床前进入了学校');
+  await captureLocation('wake-in-bedroom');
+  await p.keyboard.press('KeyE');
+  await wake.waitFor({state:'hidden'});
+ }
  await captureLocation('bedroom-door');await p.waitForTimeout(1400);
  await canvas.hover({position:{x:140,y:155}});await p.mouse.down();await p.mouse.move(182,155);await p.mouse.up();
  let current=await state();if(Math.abs(current.yaw)>.03)throw Error('Camera cursor rotation '+current.yaw);
@@ -41,7 +49,10 @@ export default async function(play,{continueTour=false}={}){
  });
  await play.step('从住宅走到单元出口',async()=>{
    for(const [x,z] of [[2.78,.43],[5.8,.45],[6.65,.43],[6.65,-1.75],[7.77,-1.75],[7.77,4.9]])await walk(x,z);
-   await captureLocation('stair-landing');await play.keyboard.press('KeyE');await wait(s=>s.mode==='street');
+   await captureLocation('stair-landing');
+   if(opening)await p.getByRole('button',{name:'出门去学校 E',exact:true}).waitFor();
+   await play.keyboard.press('KeyE');
+   await wait(s=>opening?s.cultivation.active&&s.cultivation.area==='school':s.mode==='street');
  });
  if(continueTour)return {animated,exitReached:true};
  const tour=await finishRecording();

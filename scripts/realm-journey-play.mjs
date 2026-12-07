@@ -103,7 +103,7 @@ export default async function realmJourneyPlay(play) {
   }
   await page.setViewportSize({width:1280,height:720});
   await page.evaluate(id=>{
-    const url=new URL(location.href);url.searchParams.set('play','cultivation');
+    const url=new URL(location.href);url.searchParams.set('play','school');
     url.searchParams.set('cultivation-slot',id);history.replaceState(null,'',url);
   },slot);
   await play.reload();await wait(s=>s.ready&&s.cultivation.active);
