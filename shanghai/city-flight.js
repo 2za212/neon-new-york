@@ -103,7 +103,7 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
    phase==='land'?clamp((p.y-landingY)/4,0,1):phase==='charge'?Math.max(.15,1-age*3):dash?.12:1;
   r.motion('Jump',false,1);
   r.actor(p.toArray(),bearing,!dash,lean,bank);
-  effects.draw(p,bearing,bank,lean,wings,phase,age,clock,pace,lastBoost);
+  effects.draw(p,bearing,wings,phase,age,clock,dt,pace,lastBoost);
   const targetDistance=phase==='launch'?4.7+age*3.5:dash?12.2:8.4;
   cameraDistance+=(targetDistance-cameraDistance)*(1-Math.exp(-dt*6));
   const el=phase==='launch'?.37:.27;

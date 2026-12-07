@@ -59,9 +59,32 @@ export async function nativeRender(world:World,assets:AssetRegistry){
   const material=mat(Materials.unlit('#ffffff',{baseColorTexture:{source:texture.source},renderState:{cullMode:'none'}}));
   return drawable(labelQuad,material,[0,-900,0]);
  }
- function bodyMesh(pieces:Piece[],color:string,lit=false){
+ function wingMesh(parent:EntityHandle,pieces:Piece[],color:string,lit=false){
   const shape=keep(assets.create(groupedBoxMesh(pieces,[0,0,0])).unwrap(),h=>assets.release(h).unwrap());
-  return drawable(shape,surface(color,lit),[0,-900,0]);
+  world.spawn({component:Transform,data:{pos:[0,0,0]}},
+   {component:ChildOf,data:{parent}},
+   {component:MeshFilter,data:{assetHandle:shape}},
+   {component:MeshRenderer,data:{materials:[surface(color,lit)]}}).unwrap();
+ }
+ function wingJoint(parent:EntityHandle,pos:V){
+  return world.spawn({component:Transform,data:{pos}},{component:ChildOf,data:{parent}}).unwrap();
+ }
+ function wingMount(){
+  const spine=jointsByName.get('spine_04');
+  if(spine===undefined)throw Error('ResidentRig is missing its upper spine');
+  // Align with the fitted resident's shoulder blades in the Jump clip.
+  const unit=1/1.09718;
+  return world.spawn({component:Transform,data:{
+   pos:[-.14544,-.00906,-.11781],quat:[.499034,-.468818,.499019,-.531182],scale:[unit,unit,unit]
+  }},{component:ChildOf,data:{parent:spine}},
+    {component:Visibility,data:{state:VisibilityStateValue.hidden}}).unwrap();
+ }
+ function showWings(mount:EntityHandle,visible:boolean){
+  world.set(mount,Visibility,{state:visible?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();
+ }
+ function wingPoint(joint:EntityHandle){
+  const transform=world.get(joint,GlobalTransform);
+  if(transform.ok)return Array.from(transform.value.world.slice(12,15));
  }
  const projectionMaterial=keep((await assets.load(guid(overlayAssets.material),'material')).unwrap(),h=>assets.release(h).unwrap());
  const projections=new Map<string,typeof cube>();
@@ -104,7 +127,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  let active=0,previous=-1,fade=1;const weights:number[]=clips.map((_,i)=>i===0?1:0);
  world.addComponent(root,{component:AnimationPlayer,data:{clips,times:clips.map(()=>0),weights,speeds:clips.map(()=>1)}}).unwrap();
  bindAnimationTargets(world,root,joints).unwrap();
- const wrists=new Map(joints.map(e=>[world.get(e,Name).unwrap().value,e]));
+ const jointsByName=new Map(joints.map(e=>[world.get(e,Name).unwrap().value,e]));
  const bladeMesh=keep((await assets.load(guid('01a23725-30e7-788a-aed8-6661d176667e'),'mesh')).unwrap(),h=>assets.release(h).unwrap());
  const bladeMat=keep((await assets.load(guid('01a23725-30e7-788a-aed8-6662542f28f5'),'material')).unwrap(),h=>assets.release(h).unwrap());
  let signage:EntityHandle|undefined;
@@ -301,11 +324,11 @@ let mode='';
   }
   spiritLit=strength>0;
  }
- return {view,lightSpiritSurfaces,spellPlane,spellCylinder,worldLabel,bodyMesh,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded};},
+ return {view,lightSpiritSurfaces,spellPlane,spellCylinder,worldLabel,wingMesh,wingJoint,wingMount,showWings,wingPoint,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded};},
  setReducedEffects(enabled:boolean){reducedEffects=enabled;view.setReducedEffects(enabled);},
  transit(time:number,actor?:{x:number,y:number,z:number}){if(!advanceTraffic||time>=lastTraffic&&time-lastTraffic<1/30)return;lastTraffic=time;advanceTraffic(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
- poseSample(){const joint=wrists.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},
- hand(name:string){const e=wrists.get(name);if(!e)return;const t=world.get(e,GlobalTransform);if(!t.ok)return;return Array.from(t.value.world.slice(12,15),(v,i)=>v-(shift?.[i]??0));},
+ poseSample(){const joint=jointsByName.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},
+ hand(name:string){const e=jointsByName.get(name);if(!e)return;const t=world.get(e,GlobalTransform);if(!t.ok)return;return Array.from(t.value.world.slice(12,15),(v,i)=>v-(shift?.[i]??0));},
  region(next:string){if(mode===next)return;if(next==='home'&&mode==='street')retainStreetUntil=performance.now()+45000;mode=next;view.lighting(next==="home",next==="sky");world.set(fog,Fog,{density:next==='home'?0:.00063}).unwrap();},
  camera(p:V,q:Q,a:number,fov?:number){
   p=project(p);
@@ -349,6 +372,7 @@ let mode='';
  world.set(root,AnimationPlayer,{times,speeds}).unwrap();},
  blend(dt:number){if(fade>=1)return;fade=Math.min(1,fade+dt*10);weights.fill(0);if(previous!==active)weights[previous]=1-fade;weights[active]=previous===active?1:fade;world.set(root,AnimationPlayer,{weights}).unwrap();},
  model(shape:string,color:string,lit=false){if(shape==='foot-shadow')return projection('foot-shadow',[0,-800,0]);if(shape==='blade')return drawable(bladeMesh,bladeMat,[0,-800,0]);return drawable(shape==='ring'?ring:shape==='sphere'?sphere:cube,surface(color,lit),[0,-800,0]);},
+ turnWing(joint:EntityHandle,quat:Q){world.set(joint,Transform,{quat}).unwrap();},
  pose(e:EntityHandle,pos:V,quat:Q,scale:V){world.set(e,Transform,{pos:project(pos),quat,scale}).unwrap();},
  dispose(){stopped=true;window.removeEventListener('forgeax:frame-completed',presented,true);releaseFrame?.();nearDetails.dispose();streetDetails.dispose();closeInstance();if(signage)worldDespawnScene(world,signage).unwrap();worldDespawnScene(world,instance).unwrap();for(const id of owned.reverse())world.despawn(id).unwrap();view.dispose();for(const r of resources.reverse())r.release();}
  };

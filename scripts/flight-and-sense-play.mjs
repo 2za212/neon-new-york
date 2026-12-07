@@ -19,6 +19,8 @@ export default async function(play){
  await play.step('天台展翼、升降并落回屋顶',async()=>{
   assert.equal(await button('遁').isVisible(),false);
   await button('身法').click();
+  await wait(s=>s.city?.flight==='launch'&&s.position[1]>32.1);
+  await play.screenshot('wing-takeoff');
   await wait(s=>s.city?.flight==='flight'&&s.position[1]>36);
   await play.screenshot('spread-wings');
   await page.keyboard.down('KeyR');
@@ -31,7 +33,10 @@ export default async function(play){
   await button('身法').click();await wait(s=>s.city?.flight==='flight');
   const [x,y,z]=(await state()).position;
   await page.keyboard.down('KeyW');
-  try{await play.advance(.45);}finally{await page.keyboard.up('KeyW');}
+  try{
+   await play.advance(.45);
+   await play.screenshot('wingtip-airflow');
+  }finally{await page.keyboard.up('KeyW');}
   const before=(await state()).position;
   assert.ok(Math.hypot(before[0]-x,before[2]-z)>2);
   await button('遁').click();
