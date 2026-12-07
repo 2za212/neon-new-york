@@ -19,11 +19,10 @@ export default async function(play,{continueTour=false,opening=false,checkIntro=
    });
    if(await world.isVisible()||await ui.locator('.place').isVisible()||await ui.locator('.actions').isVisible())throw Error('睁眼时出现了额外界面');
    await captureLocation('opening-eyes');
-   const thought=p.getByText('今天轮到我了……护腕可别落家里。',{exact:true});
+   const thought=p.getByText('该去七街中学了。',{exact:true});
    await thought.waitFor();
    if(await lids.isVisible()||await world.isVisible())throw Error('独白没有接在睁眼之后');
    await captureLocation('bedroom-monologue');
-   await p.getByText('得去七街中学了。周老师说在体育馆集合。',{exact:true}).waitFor();
   }
   await world.waitFor();
   if(await ui.locator('.home-thought').isVisible())throw Error('世界观卡叠在了独白上');

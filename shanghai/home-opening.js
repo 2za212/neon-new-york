@@ -1,10 +1,7 @@
 import './home-opening.css';
 
 const wakeSeconds=3.4;
-const thoughts=[
- {until:3.1,text:'今天轮到我了……护腕可别落家里。'},
- {until:6.6,text:'得去七街中学了。周老师说在体育馆集合。'}
-];
+const thoughtSeconds=3.1;
 
 function smooth(seconds,start,end) {
  const t=Math.min(1,Math.max(0,(seconds-start)/(end-start)));
@@ -68,7 +65,7 @@ export function createHomeOpening(ui,canvas) {
    drawLids(0,0);
    lids.style.opacity='1';
   }else canvas.style.removeProperty('filter');
-  if(next==='thought')thought.textContent=thoughts[0].text;
+  if(next==='thought')thought.textContent='该去七街中学了。';
   if(next==='world')rise.focus({preventScroll:true});
   if(next==='leave')rise.blur();
  }
@@ -89,10 +86,8 @@ export function createHomeOpening(ui,canvas) {
     canvas.style.filter=`blur(${(1.3*defocus).toFixed(3)}vmin) brightness(${(1-.19*defocus).toFixed(3)})`;
    }
    if(age>=(reduced?.52:wakeSeconds))change('thought');
-  }else if(phase==='thought'){
-   const line=thoughts.find(cue=>age<cue.until);
-   if(!line)change('world');
-   else if(thought.textContent!==line.text)thought.textContent=line.text;
+  }else if(phase==='thought'&&age>=thoughtSeconds){
+   change('world');
   }
  }
 
