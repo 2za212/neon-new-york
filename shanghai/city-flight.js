@@ -63,7 +63,7 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
  }
  function airMove(p,dt,axes,vertical,yaw,steering){
   if(phase==='charge'&&age>=.25){
-   enter('dash');lastBoost={start:p.clone(),end:p.clone(),time:clock};sound('thunder');
+   enter('dash');lastBoost={start:p.clone(),end:p.clone(),time:clock,started:clock};sound('thunder');
   }
   const dash=phase==='dash',flying=phase==='flight';
   const forward=dash?headingLocked:yaw+Math.PI;
@@ -175,7 +175,7 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
   if(launch&&age<.30)r.motion('Jump');
   else r.flightMotion(posture);
   r.actor(body.toArray(),bearing,!dash,lean,bank);
-  effects.draw(body,bearing,wings,phase,age,clock,dt,pace,lastBoost,bank);
+  effects.draw(p,bearing,wings,phase,age,clock,dt,pace,lastBoost,bank,lean);
   followCamera(p,yaw,dt);
   r.blend(dt);
   return true;

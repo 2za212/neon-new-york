@@ -34,7 +34,8 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  owned.push(id);return id;}
  const spellMaterial=keep((await assets.load(AssetGuid.derive(packageId,'material/realm-spell'),'material')).unwrap(),h=>assets.release(h).unwrap());
  const spellQuads=new Map<number,typeof cube>();
- function spellShape(tile:number,cylinder=false){
+ type WingFilm={parent:EntityHandle;pos:V;quat:Q;scale:V};
+ function spellShape(tile:number,cylinder=false,film?:WingFilm){
   const key=cylinder?-tile:tile;
   let geom=spellQuads.get(key);
   if(!geom){
@@ -45,10 +46,19 @@ export async function nativeRender(world:World,assets:AssetRegistry){
    for(let i=0;i<uv.length/2;i++){uv[i*2]=Math.min(.9999,uv[i*2]!)+tile;meshData.vertices[i*12+6]=uv[i*2]!;}
    geom=keep(assets.create(meshData).unwrap(),h=>assets.release(h).unwrap());spellQuads.set(key,geom);
   }
+  if(film){
+   const {parent,pos,quat,scale}=film;
+   return world.spawn({component:Transform,data:{pos,quat,scale}},
+    {component:ChildOf,data:{parent}},
+    {component:Visibility,data:{state:VisibilityStateValue.hidden}},
+    {component:MeshFilter,data:{assetHandle:geom}},
+    {component:MeshRenderer,data:{materials:[spellMaterial]}}).unwrap();
+  }
   return drawable(geom,spellMaterial,[0,-900,0]);
  }
  const spellPlane=(tile:number)=>spellShape(tile);
  const spellCylinder=(tile:number)=>spellShape(tile,true);
+ const wingFilm=(film:WingFilm)=>spellShape(20,false,film);
  const labelQuad=keep(assets.create(createPlaneGeometry(1,1).unwrap()).unwrap(),h=>assets.release(h).unwrap());
  function worldLabel(text:string){
   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=72;
@@ -334,7 +344,7 @@ let mode='';
   }
   spiritLit=strength>0;
  }
- return {view,lightSpiritSurfaces,spellPlane,spellCylinder,worldLabel,wingMesh,wingJoint,wingMount,showWings,wingPoint,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded};},
+ return {view,lightSpiritSurfaces,spellPlane,spellCylinder,worldLabel,wingMesh,wingFilm,wingJoint,wingMount,showWings,wingPoint,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded};},
  setReducedEffects(enabled:boolean){reducedEffects=enabled;view.setReducedEffects(enabled);},
  transit(time:number,actor?:{x:number,y:number,z:number}){if(!advanceTraffic||time>=lastTraffic&&time-lastTraffic<1/30)return;lastTraffic=time;advanceTraffic(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
  poseSample(){const joint=jointsByName.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},

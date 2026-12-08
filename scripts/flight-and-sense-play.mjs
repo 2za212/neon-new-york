@@ -75,6 +75,7 @@ export default async function(play){
   const after=(await state()).position;
   assert.ok(after[0]-stopped[0]>26);
   assert.ok(Math.abs(after[1]-y)<1);
+  await play.screenshot('dash-exit-wake');
   await play.reload();await wait(s=>s.ready&&s.city?.roof==='roof'&&!s.city.flight);
  });
  await play.step('天台神识扫过并在场景标识入口',async()=>{

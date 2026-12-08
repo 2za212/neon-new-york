@@ -36,26 +36,44 @@ function airflowPlane(yaw,pitch=0){
 }
 
 export function flightWingMotion(r){
- let mount,pairs,visible=false,cycle=0;
+ let mount,hinge,pairs,visible=false,filmsVisible=false,cycle=0;
  const park=id=>r.pose(id,[0,-900,0],neutral,[.001,.001,.001]);
  function init(){
   mount=r.wingMount();
+  // Connected saddles keep the wing pivots at the shoulder blades as chord pitch changes.
+  r.wingMesh(mount,[box([0,-.034,.025],[.30,.15,.17]),box([0,-.11,.04],[.16,.18,.14])],'#405958');
+  hinge=r.wingJoint(mount,[0,0,0]);
+  const flat=quaternion(Math.PI/2,0,0);
   pairs=[-1,1].map(side=>{
-   const shoulder=r.wingJoint(mount,[side*.098,0,0]);
+   const shoulder=r.wingJoint(hinge,[side*.083,0,0]);
    const wrist=r.wingJoint(shoulder,[side*.69,.008,-.23]);
-   const tip=r.wingJoint(wrist,[side*.83,-.025,-.35]);
    featherRow(r,shoulder,side,false);
    featherRow(r,wrist,side,true);
-   return {side,shoulder,wrist,tip,flow:[],wake:[],sampledAt:-Infinity,flowing:false};
+   const films=[
+    r.wingFilm({parent:shoulder,pos:[side*.32,.093,-.245],quat:flat,scale:[.68,.76,1]}),
+    r.wingFilm({parent:wrist,pos:[side*.35,.078,-.265],quat:flat,scale:[.74,.75,1]})
+   ];
+   const wakes=[
+    {node:r.wingJoint(shoulder,[side*.30,.063,-.43]),segments:2,width:.55},
+    {node:r.wingJoint(wrist,[side*.37,.061,-.48]),segments:3,width:.77},
+    {node:r.wingJoint(wrist,[side*.80,.018,-.34]),segments:4,width:1}
+   ].map(s=>({...s,flow:[],wake:[],sampledAt:-Infinity,flowing:false}));
+   return {side,shoulder,wrist,wakes,films};
   });
  }
+ function showFilms(visible){
+  if(filmsVisible===visible)return;
+  filmsVisible=visible;
+  for(const pair of pairs)for(const film of pair.films)r.showWings(film,visible);
+ }
+ function clearWake(){for(const pair of pairs)pair.wakes.forEach(fadeWake);}
  function fadeWake(pair){
   if(!pair.flowing)return;
   pair.flow.forEach(park);
   pair.flowing=false;pair.wake.length=0;pair.sampledAt=-Infinity;
  }
  function drawWake(pair,point,t,speed){
-  if(!pair.flow.length)pair.flow=Array.from({length:4},()=>r.spellPlane(19));
+  if(!pair.flow.length)pair.flow=Array.from({length:pair.segments},()=>r.spellPlane(19));
   if(t-pair.sampledAt>=.082){
    pair.wake.unshift(point);
    pair.sampledAt=t;
@@ -70,41 +88,47 @@ export function flightWingMotion(r){
    const along=Math.hypot(x,z),length=Math.hypot(along,y);
    const fade=1-i*.21;
    if(length>.16){
-    const width=(.24+.23*clamp(speed/46,0,1))*fade;
+    const width=(.25+.22*clamp(speed/46,0,1))*fade*pair.width;
     r.pose(strand,[tip[0]+x*.5,tip[1]+y*.5-.018,tip[2]+z*.5],
      airflowPlane(Math.atan2(-x,-z),Math.atan2(y,along)),[width,length*1.56,1]);
    }else park(strand);
    tip=end;
   }
  }
- function draw(spread,phase,t,dt,speed,bank){
+ function draw(spread,phase,t,dt,speed,bank,lean){
   if(!mount)init();
   const drawn=phase!=='dash';
   if(visible!==drawn){r.showWings(mount,drawn);visible=drawn;}
-  if(!drawn){pairs.forEach(fadeWake);return;}
+  const flowing=phase==='flight'&&speed>6;
+  showFilms(flowing&&speed>10);
+  if(!drawn){clearWake();return;}
   const glide=clamp(speed/42,0,1);
+  // Cancel body pitch at the wing hinge while keeping roll around the airflow.
+  const incidence=-(lean+.04+.15*glide)*.5,sin=Math.sin(incidence);
+  r.turnWing(hinge,[Math.cos(bank)*sin,-Math.sin(bank)*sin,0,Math.cos(incidence)]);
   cycle+=dt*(phase==='launch'?1.7:1.22-.60*glide);
   const drive=phase==='launch'?.86:phase==='charge'?.14:phase==='land'?.37:.66-.53*glide;
   const sweep=stroke(cycle),late=stroke(cycle-.12);
   const fold=1-spread;
   for(const pair of pairs){
-   const {side,shoulder,wrist,tip}=pair;
+   const {side,shoulder,wrist,wakes}=pair;
    r.turnWing(shoulder,quaternion(0,side*(fold*1.18+.11+sweep*.13*drive),
     side*(.18+fold*.40+sweep*drive*spread)));
    r.turnWing(wrist,quaternion(0,side*(.07+fold*.95),
     side*(-.15+(late-sweep)*drive*.74+fold*.40)+bank*.17));
 
-   const point=r.wingPoint(tip);
-   if(!point)continue;
-   if(phase==='flight'&&speed>6)drawWake(pair,point,t,speed);
-   else fadeWake(pair);
-
+   for(const wake of wakes){
+    if(flowing){
+     const point=r.wingPoint(wake.node);
+     if(point)drawWake(wake,point,t,speed);
+    }else fadeWake(wake);
+   }
   }
  }
  function clear(){
   if(!mount)return;
   if(visible){r.showWings(mount,false);visible=false;}
-  pairs.forEach(fadeWake);cycle=0;
+  showFilms(false);clearWake();cycle=0;
  }
  return {draw,clear};
 }

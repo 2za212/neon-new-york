@@ -40,21 +40,30 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   return surfaceEmissionOnly(input,surf*vec3<f32>(.17,1.00,.73),0.);
  }
  if(tile==15.){
-  let rim=ink(r-.60-.031*sin(14.*a+tm*24.),.023);
-  let arc=ink(r-.75-.041*sin(7.*a-tm*15.),.012)*smoothstep(-.74,.48,cos(3.*a+tm*8.));
-  let core=exp(-r*r*33.);
-  let light=vec3<f32>(2.3,1.67,.62)*(core*1.36+arc*.43)+vec3<f32>(.36,1.21,3.08)*(rim*.67+arc*.25);
-  return surfaceEmissionOnly(input,edge*light,0.);
+  let angle=floor((a+3.14159)*15.);
+  let seed=fract(sin(angle*22.64+floor(tm*27.)*3.54)*4371.6);
+  let corona=ink(r-.59-.072*sin(a*13.+tm*22.),.022)*smoothstep(.08,.68,seed);
+  let inner=exp(-r*r*28.);
+  let strands=ink(r-.75-.039*cos(a*9.-tm*17.),.014)*smoothstep(-.05,.85,sin(a*5.+tm*9.));
+  let rim=vec3<f32>(.55,.78,1.33)*corona*.64;
+  let gold=vec3<f32>(2.39,1.78,.77)*(inner*.95+strands*.54);
+  return surfaceEmissionOnly(input,edge*(rim+gold),0.);
  }
  if(tile==16.){
-  let v=p.y;
-  let wav=.19*sin(v*24.+tm*61.)+.13*sin(v*57.-tm*43.);
-  let twig=wav+.23*sin(v*29.+tm*20.);
-  let branching=ink(p.x-twig,.024)*smoothstep(-.1,.7,cos(v*24.+tm*13.));
-  let bolt=ink(p.x-wav,.032)*1.7+branching*.52;
-  let wind=ink(abs(p.x)-.62-.12*sin(v*9.-tm*19.),.025)*.24;
-  let fade=smoothstep(-1.,-.40,v)*(1.-smoothstep(.94,1.,v));
-  return surfaceEmissionOnly(input,fade*edge*(vec3<f32>(2.2,1.76,.86)*bolt+vec3<f32>(.24,1.12,2.55)*(wind+bolt*.26)),0.);
+  let v=input.uv0.y;
+  let k=v*19.;
+  let frame=floor(tm*26.);
+  let h0=fract(sin(floor(k)*62.86+frame*7.31)*4112.2)-.5;
+  let h1=fract(sin((floor(k)+1.)*62.86+frame*7.31)*4112.2)-.5;
+  let root=.48*mix(h0,h1,fract(k));
+  let progress=fract(v*5.2+tm*.88);
+  let fork=root+smoothstep(.19,.85,progress)*.59*sin(floor(v*5.2+tm*.88)*7.1);
+  let twig=ink(p.x-fork,.021)*sin(progress*3.14159)*.69;
+  let main=ink(p.x-root,.033)*1.35;
+  let ends=smoothstep(0.,.13,v)*(1.-smoothstep(.86,1.,v));
+  let corona=vec3<f32>(.34,.48,1.1)*ink(p.x-root,.13)*.38;
+  let bolt=vec3<f32>(2.22,1.66,.76)*(main+twig);
+  return surfaceEmissionOnly(input,edge*ends*(corona+bolt),0.);
  }
  if(tile==17.){
   let spark=exp(-r*r*20.)+ink(p.x,.039)*exp(-abs(p.y)*8.)*.5;
@@ -75,6 +84,29 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let veil=exp(-abs(p.x-bend)*3.9)*.17;
   let taper=smoothstep(0.,.19,v)*(1.-smoothstep(.59,1.,v));
   return surfaceEmissionOnly(input,edge*taper*(spine*.66+thread+veil)*vec3<f32>(.32,.50,.76),0.);
+ }
+ if(tile==20.){
+  let v=input.uv0.y;
+  let path=p.x+.14*sin(v*4.+p.x*3.);
+  let spacing=fract(path*4.1+.14*sin(v*7.9));
+  let filament=ink(spacing-.50,.062);
+  let gust=.28+.72*pow(.5+.5*sin(v*28.+path*26.+tm*17.),2.);
+  let taper=smoothstep(.04,.29,v)*(1.-smoothstep(.78,1.,v));
+  return surfaceEmissionOnly(input,edge*taper*filament*gust*vec3<f32>(.16,.31,.42),0.);
+ }
+ if(tile==21.){
+  let v=input.uv0.y;
+  let drift=.26*sin(v*5.1+tm*6.9);
+  let runner=ink(p.x-drift,.044)*(.55+.45*sin(v*23.+tm*21.));
+  let flutter=ink(p.x-drift-.29,.034)*.42;
+  let taper=smoothstep(0.,.30,v)*(1.-smoothstep(.87,1.,v));
+  return surfaceEmissionOnly(input,edge*taper*(runner+flutter)*vec3<f32>(1.28,1.02,.51),0.);
+ }
+ if(tile==22.){
+  let swell=ink(r-.63-.029*sin(a*17.),.033);
+  let echo=ink(r-.76,.018)*.42;
+  let gaps=smoothstep(-.57,.34,cos(a*7.+tm*3.));
+  return surfaceEmissionOnly(input,edge*(swell+echo)*gaps*vec3<f32>(.43,.68,1.),0.);
  }
  if(tile>=12.){
   let sweep=.25*sin(3.7*p.x+tm*.50)+.10*sin(7.*p.x-tm*.36);
