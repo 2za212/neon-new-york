@@ -72,5 +72,38 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let gaps=smoothstep(-.57,.34,cos(a*7.+tm*3.));
   return surfaceEmissionOnly(input,edge*(swell+echo)*gaps*vec3<f32>(.43,.68,1.),0.);
  }
+ if(tile>=24.){
+  let v=input.uv0.y;
+  let slip=tm+.24*sin(dot(input.positionWS.xz,vec2<f32>(.27,.18)));
+  let fade=smoothstep(.04,.24,v)*(1.-smoothstep(.68,.99,v));
+  if(tile==24.){
+   let swing=.23*sin(v*8.9-slip*3.8)+.11*sin(v*18.-slip*4.6);
+   let drift=fract(v*2.8-slip*1.62);
+   let crest=smoothstep(.19,.42,drift)*(1.-smoothstep(.65,.91,drift));
+   let silk=exp(-abs(p.x-swing)*2.75)*(.11+.20*crest);
+   let rim=ink(p.x-swing-.31,.062)*(.20+.47*crest);
+   let branch=ink(p.x-swing+.37+.15*v,.047)*(.11+.23*crest);
+   let tint=mix(vec3<f32>(.27,.53,.54),vec3<f32>(.64,.88,.81),crest);
+   return surfaceEmissionOnly(input,edge*fade*(silk+rim+branch)*tint,0.);
+  }
+  if(tile==25.){
+   let q=v*8.6-slip*3.1;
+   let cell=floor(q);
+   let strand=fract(q);
+   let seed=fract(sin(cell*53.1+7.7)*2631.3);
+   let spine=.42*sin(v*12.+seed*4.2);
+   let spark=ink(p.x-spine,.049)*(1.-smoothstep(.05,.36,abs(strand-.43)))*smoothstep(.16,.94,seed);
+   let curl=ink(p.x-spine*.64-.33,.067)*smoothstep(.04,.24,strand)*(1.-smoothstep(.41,.67,strand));
+   let mist=exp(-abs(p.x-spine)*3.1)*.075;
+   let tint=mix(vec3<f32>(.37,.70,.75),vec3<f32>(1.05,1.05,.74),seed*seed);
+   return surfaceEmissionOnly(input,edge*fade*((spark*.86+curl*.24)*tint+mist*vec3<f32>(.32,.63,.62)),0.);
+  }
+  let curve=.40*sin(v*4.5-.38)+.12*v;
+  let shear=sin(v*17.3-p.x*5.4-tm*5.);
+  let nose=ink(p.x-curve,.071)*(.50+.32*shear);
+  let fringe=ink(p.x-curve+.32+.17*v,.067)*(.20+.13*shear);
+  let spray=exp(-abs(p.x-curve)*3.)*.15;
+  return surfaceEmissionOnly(input,edge*fade*(nose+fringe+spray)*vec3<f32>(.46,.77,.77),0.);
+ }
  return surfaceEmissionOnly(input,vec3<f32>(0.),0.);
 }

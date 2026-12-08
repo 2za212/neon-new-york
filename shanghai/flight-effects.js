@@ -1,5 +1,6 @@
 import {clamp,quaternion,MathUtils} from './spatial.js';
 import {flightWingMotion} from './flight-wing-motion.js';
+import {flightWindField} from './flight-wind-field.js';
 
 const identity=[0,0,0,1];
 const hidden=[0,-900,0];
@@ -10,8 +11,8 @@ function alongFlight(yaw,pitch){
  return [cy*sx,sy*cx,-sy*sx,cy*cx];
 }
 
-export function flightEffects(r){
- const wings=flightWingMotion(r);
+export function flightEffects(r,orient){
+ const wings=flightWingMotion(r),wind=flightWindField(r,orient);
  let storm,coreVisible=false,trailVisible=false,shockVisible=false;
  const park=id=>r.pose(id,hidden,identity,[.001,.001,.001]);
  function initStorm(){
@@ -77,7 +78,8 @@ export function flightEffects(r){
   }else clearShock();
  }
  function draw(p,yaw,spread,phase,age,t,dt,speed,trail,bank,lean,opening,pitch,vertical){
-  wings.draw(spread,phase,t,dt,speed,bank,lean,opening,yaw,pitch,vertical);
+  const downstroke=wings.draw(spread,phase,t,dt,speed,bank,lean,opening,yaw,pitch,vertical);
+  wind.draw(p,yaw,phase,t,dt,speed,pitch,bank,vertical,downstroke);
   const striking=phase==='charge'||phase==='dash';
   if(striking){
    storm??=initStorm();
@@ -86,5 +88,5 @@ export function flightEffects(r){
   if(trail&&storm)drawTrail(trail,t);
   else{clearTrail();clearShock();}
  }
- return {prepare:wings.prepare,draw,clear(){wings.clear();clearCore();clearTrail();clearShock();}};
+ return {prepare(){wings.prepare();wind.prepare();},draw,clear(){wings.clear();wind.clear();clearCore();clearTrail();clearShock();}};
 }

@@ -124,6 +124,7 @@ export function flightWingMotion(r){
     drawGust(gust,side,t);
    }
   }
+  return shedding&&phaseWrap(cycle-.23)<advance;
  }
  function clear(){
   if(!mount)return;

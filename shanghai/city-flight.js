@@ -16,7 +16,7 @@ function overhead(x,z){
 }
 
 export function cityFlight({r,position,height,heading,controls,land,sound,notice}){
- const effects=flightEffects(r),velocity=new Vector3();
+ const effects=flightEffects(r,controls.cameraQ),velocity=new Vector3();
  effects.prepare();
  let phase='',age=0,clock=0,bearing=0,bank=0,lastBoost=null,takeoffY=0,landingY=0;
  let headingLocked=0,pitchLocked=0,pitch=0,pace=0,lean=0,posture=0;

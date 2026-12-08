@@ -15,6 +15,7 @@ import bankProfiles from './banks.json';
 import {traffic} from './traffic.js';
 import type {AnimationClip} from '@forgeax/engine/types';
 import {glidePose} from './glide-pose.ts';
+import {flightWindMesh,type FlightWindShape} from './flight-wind-mesh.ts';
 import {groupedBoxMesh,type Piece} from './static-props.ts';
 import {createApartmentView} from './apartment-view.ts';
 function guid(id:string){const r=AssetGuid.parse(id);if(!r.ok)throw r.error;return r.value;}
@@ -67,7 +68,17 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const spellPlane=(tile:number)=>spellShape(tile);
  const spellCylinder=(tile:number)=>spellShape(tile,true);
  const wingFilm=(film:WingFilm)=>spellShape(20,false,film);
- const wingWarmMeshes:{mesh:typeof cube;material:typeof facade}[]=[];
+ const flightWarmMeshes:{mesh:typeof cube;material:typeof facade;scale:number}[]=[];
+ const windMeshes=new Map<FlightWindShape,typeof cube>();
+ function windRibbon(kind:FlightWindShape){
+  let shape=windMeshes.get(kind);
+  if(!shape){
+   shape=keep(assets.create(flightWindMesh(kind)).unwrap(),h=>assets.release(h).unwrap());
+   windMeshes.set(kind,shape);
+   flightWarmMeshes.push({mesh:shape,material:flightMaterial,scale:.0004});
+  }
+  return drawable(shape,flightMaterial,[0,-900,0]);
+ }
  const labelQuad=keep(assets.create(createPlaneGeometry(1,1).unwrap()).unwrap(),h=>assets.release(h).unwrap());
  function worldLabel(text:string){
   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=72;
@@ -83,7 +94,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  function wingMesh(parent:EntityHandle,pieces:Piece[],color:string,lit=false){
   const shape=keep(assets.create(groupedBoxMesh(pieces,[0,0,0])).unwrap(),h=>assets.release(h).unwrap());
   const material=surface(color,lit);
-  wingWarmMeshes.push({mesh:shape,material});
+  flightWarmMeshes.push({mesh:shape,material,scale:.002});
   world.spawn({component:Transform,data:{pos:[0,0,0]}},
    {component:ChildOf,data:{parent}},
    {component:MeshFilter,data:{assetHandle:shape}},
@@ -203,7 +214,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const loadedCore=new Set<string>();
  let releaseFrame:(()=>void)|undefined;
  let lastFrame=0,lastSlowFrame=0;
- let flightPrepared=false,flightWarmup:{plane:EntityHandle;wings:EntityHandle[];frames:number}|undefined;
+ let flightPrepared=false,flightWarmup:{plane:EntityHandle;meshes:EntityHandle[];frames:number}|undefined;
  function warmFlightSurface(p:V,q:Q){
    if(flightPrepared||flightWarmup)return;
    const [x,y,z,w]=q;
@@ -212,14 +223,14 @@ export async function nativeRender(world:World,assets:AssetRegistry){
    const point=p.map((value,axis)=>value+.42*forward[axis]!) as V;
    const plane=spellPlane(flightWarmupTile);
    world.set(plane,Transform,{pos:point,quat:q,scale:[.02,.02,1]}).unwrap();
-   // Submit the actual feather buffers while the mounted wings stay hidden.
-   const wings=wingWarmMeshes.splice(0).map(({mesh,material})=>spawnDrawable(mesh,material,point,[.002,.002,.002]));
-   flightWarmup={plane,wings,frames:0};
+   // Submit feather and wind meshes while the mounted wings stay hidden.
+   const meshes=flightWarmMeshes.splice(0).map(({mesh,material,scale})=>spawnDrawable(mesh,material,point,[scale,scale,scale]));
+   flightWarmup={plane,meshes,frames:0};
  }
  function clearFlightWarmup(){
    if(!flightWarmup)return;
    world.set(flightWarmup.plane,Transform,{pos:[0,-900,0]}).unwrap();
-   for(const wing of flightWarmup.wings)world.despawn(wing).unwrap();
+   for(const mesh of flightWarmup.meshes)world.despawn(mesh).unwrap();
    flightWarmup=undefined;
  }
  function presented(event:Event){
@@ -396,7 +407,7 @@ let mode='';
   }
   spiritLit=strength>0;
  }
- return {view,get cameraPosition(){return cameraPosition;},get flightPrepared(){return cityLoadSettled&&flightPrepared;},lightSpiritSurfaces,spellPlane,spellCylinder,worldLabel,wingMesh,wingFilm,wingJoint,wingMount,showWings,wingPoint,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded,visibleDistricts:districts.filter(t=>t.visible).length,groundDetailHidden,reflections:showMirrors};},
+ return {view,get cameraPosition(){return cameraPosition;},get flightPrepared(){return cityLoadSettled&&flightPrepared;},get reducedEffects(){return reducedEffects;},lightSpiritSurfaces,spellPlane,spellCylinder,worldLabel,windRibbon,wingMesh,wingFilm,wingJoint,wingMount,showWings,wingPoint,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded,visibleDistricts:districts.filter(t=>t.visible).length,groundDetailHidden,reflections:showMirrors};},
  setReducedEffects(enabled:boolean){reducedEffects=enabled;view.setReducedEffects(enabled);},
  transit(time:number,actor?:{x:number,y:number,z:number}){if(!advanceTraffic||time>=lastTraffic&&time-lastTraffic<1/30)return;lastTraffic=time;advanceTraffic(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
  poseSample(){const joint=jointsByName.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},
