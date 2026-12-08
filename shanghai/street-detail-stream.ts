@@ -3,12 +3,12 @@ import {AssetGuid} from '@forgeax/engine/pack/guid';
 import type {World,EntityHandle} from '@forgeax/engine/ecs';
 import type {AssetRegistry} from '@forgeax/engine/assets-runtime';
 import {Transform} from '@forgeax/engine/scene';
-import {MeshFilter,MeshRenderer} from '@forgeax/engine/render';
+import {MeshFilter,MeshRenderer,Visibility,VisibilityStateValue} from '@forgeax/engine/render';
 import survey from './street-detail-map.json';
 import relief from './facade-relief-map.json';
 
 type Cell = { key:string; guid:string; x:number; z:number; wanted:boolean; pending:boolean;
-  remove?:()=>void; retryAt:number };
+  entity?:EntityHandle; remove?:()=>void; retryAt:number };
 type DetailLayer = { entries:readonly {key:string;guid:string}[]; size:number; halfExtent:number;
   enter:number; leave:number; concurrency:number };
 const facadeLayer:DetailLayer={entries:[...survey,...relief],size:128,halfExtent:64,enter:84,leave:104,concurrency:1};
@@ -22,8 +22,8 @@ export function streamStreetDetails(world:World,assets:AssetRegistry,material:As
   group.push({...entry,x:(Number(ix)+.5)*size,z:(Number(iz)+.5)*size,wanted:false,pending:false,retryAt:0});
   cells.set(key,group);
  }
- let nearby:Cell[]=[],pending=0,disposed=false,misses=0,lastX=Infinity,lastZ=Infinity;
- const remove=(c:Cell)=>{c.remove?.();c.remove=undefined;};
+ let nearby:Cell[]=[],pending=0,disposed=false,suspended=false,misses=0,lastX=Infinity,lastZ=Infinity;
+ const remove=(c:Cell)=>{c.remove?.();c.remove=undefined;c.entity=undefined;};
  async function load(c:Cell){
   c.pending=true;pending++;
   try{
@@ -32,14 +32,15 @@ export function streamStreetDetails(world:World,assets:AssetRegistry,material:As
    const mesh=result.value;let entity:EntityHandle|undefined;
    try{
     if(disposed||!c.wanted)return;
-    entity=world.spawn({component:Transform,data:{pos:[0,0,0]}},{component:MeshFilter,data:{assetHandle:mesh}},{component:MeshRenderer,data:{materials:[material]}}).unwrap();
-    const e=entity;c.remove=()=>{world.despawn(e).unwrap();assets.release(mesh).unwrap();};
+    entity=world.spawn({component:Transform,data:{pos:[0,0,0]}},{component:MeshFilter,data:{assetHandle:mesh}},{component:MeshRenderer,data:{materials:[material]}},
+     {component:Visibility,data:{state:suspended?VisibilityStateValue.hidden:VisibilityStateValue.visible}}).unwrap();
+    const e=entity;c.entity=e;c.remove=()=>{world.despawn(e).unwrap();assets.release(mesh).unwrap();};
    }finally{if(entity===undefined)assets.release(mesh).unwrap();}
   }catch(error){if(!disposed){misses++;c.retryAt=performance.now()+5000;console.warn('Street detail load',c.key,error);}}
   finally{c.pending=false;pending--;}
  }
  function update(x:number,z:number,visible:boolean){
-  if(disposed)return;
+  if(disposed||suspended)return;
   if(!visible){for(const c of nearby){c.wanted=false;remove(c);}nearby=[];lastX=lastZ=Infinity;return;}
   if(Math.hypot(x-lastX,z-lastZ)>8){
    lastX=x;lastZ=z;const next:Cell[]=[];
@@ -60,6 +61,12 @@ export function streamStreetDetails(world:World,assets:AssetRegistry,material:As
    if(!c.pending&&!c.remove&&performance.now()>=c.retryAt)void load(c);
   }
  }
- return {update,stats:()=>({wanted:nearby.length,loaded:nearby.filter(c=>c.remove).length,failures:misses}),
+ function suspend(next:boolean){
+  if(next===suspended)return;
+  suspended=next;
+  const state=next?VisibilityStateValue.hidden:VisibilityStateValue.visible;
+  for(const cell of nearby)if(cell.entity!==undefined)world.set(cell.entity,Visibility,{state}).unwrap();
+ }
+ return {update,suspend,stats:()=>({wanted:nearby.length,loaded:nearby.filter(c=>c.remove).length,failures:misses}),
   dispose(){disposed=true;for(const c of nearby){c.wanted=false;remove(c);}nearby=[];}};
 }

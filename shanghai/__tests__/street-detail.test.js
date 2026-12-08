@@ -70,6 +70,24 @@ describe('streamed facade meshes',()=>{
   expect(world.spawn).not.toHaveBeenCalled();expect(release.mock.calls.length).toBe(completions.length);
   expect(stream.stats()).toEqual({wanted:0,loaded:0,failures:0});stream.dispose();
  });
+ it('hides cached street details during flight and restores them after landing',async()=>{
+  const ok=()=>({unwrap(){}});
+  const assets={load:vi.fn(async()=>({ok:true,value:9})),release:vi.fn(ok)};
+  const world={spawn:()=>({unwrap:()=>42}),set:vi.fn(ok),despawn:vi.fn(ok)};
+  const stream=streamStreetDetails(world,assets,1,{
+   entries:[{key:'detail_0_0',guid:'28d92b67-385a-53e7-b54b-8719b351a5bb'}],
+   size:32,halfExtent:0,enter:30,leave:45,concurrency:1
+  });
+  stream.update(16,16,true);await Promise.resolve();await Promise.resolve();
+  stream.suspend(true);stream.update(500,500,true);
+  expect(stream.stats().loaded).toBe(1);
+  expect(world.set).toHaveBeenCalledTimes(1);
+  expect(assets.release).not.toHaveBeenCalled();
+  stream.suspend(false);stream.update(16,16,true);
+  expect(world.set.mock.calls[0][2]).not.toEqual(world.set.mock.calls[1][2]);
+  expect(assets.load).toHaveBeenCalledTimes(1);
+  stream.dispose();
+ });
  it('despawns installed entities and releases their meshes on disposal',async()=>{
   const release=vi.fn(()=>({unwrap(){}}));const assets={load:async()=>({ok:true,value:9}),release};
   const world={spawn:vi.fn(()=>({unwrap:()=>42})),despawn:vi.fn(()=>({unwrap(){}}))};

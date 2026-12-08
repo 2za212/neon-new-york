@@ -19,6 +19,7 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
  let phase='',age=0,clock=0,bearing=0,bank=0,lastBoost=null,takeoffY=0,landingY=0;
  let headingLocked=0,pace=0,lean=0,posture=0;
  const camera={yaw:0,elevation:.30,distance:4,boom:1,fov:Math.PI/3,roll:0};
+ const cameraMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:1;
  const smooth=(value,target,dt,response)=>value+(target-value)*(1-Math.exp(-dt*response));
  const enter=next=>{phase=next;age=0;};
  const inAir=()=>phase==='flight'||phase==='charge'||phase==='dash';
@@ -118,26 +119,31 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
   return 1;
  }
  function followCamera(p,yaw,dt){
-  const dash=phase==='dash',gain=clamp(pace/46,0,1),launch=phase==='launch';
+  const dash=phase==='dash',launch=phase==='launch',charge=phase==='charge';
+  const gain=MathUtils.smoothstep(pace,3,46);
+  const burst=dash?Math.exp(-age*5.7):0;
+  const kick=cameraMotion*(burst+.23*(launch?Math.exp(-((age-.53)**2)*49):0));
+  const gather=charge?MathUtils.smoothstep(age,0,.23):0;
   camera.yaw+=angleDelta(camera.yaw,yaw)*(1-Math.exp(-dt*(dash?6.8:7.6)));
   const eyePitch=clamp(controls.pitch()-.16,-.30,.56);
-  const elevation=launch?.38:.24+eyePitch+.07*clamp(-velocity.y/15,-1,1);
-  camera.elevation=smooth(camera.elevation,elevation,dt,6.4);
-  camera.distance=smooth(camera.distance,launch?4.5+4.0*age:dash?13.4:7.2+3.1*gain,dt,dash?7.5:4);
-  camera.fov=smooth(camera.fov,Math.PI/3+gain*.14+(dash?.24:0),dt,7);
-  camera.roll=smooth(camera.roll,bank*(dash?.13:.23),dt,5.4);
+  const elevation=launch?.36:.24+eyePitch+.10*clamp(-velocity.y/15,-1,1);
+  camera.elevation=smooth(camera.elevation,elevation,dt,7.9);
+  const distance=launch?4.6+3.4*age:dash?13.4:7.05+4.1*gain-gather*1.7*cameraMotion;
+  camera.distance=smooth(camera.distance,distance,dt,dash?11:charge?12:5.8);
+  const targetFov=Math.PI/3+cameraMotion*(gain*.21+(dash?.27:0)-gather*.12);
+  camera.fov=smooth(camera.fov,targetFov,dt,dash?13:9);
+  camera.roll=smooth(camera.roll,cameraMotion*bank*(dash?.13:.40),dt,7.4);
   const sy=Math.sin(camera.yaw),cy=Math.cos(camera.yaw),el=camera.elevation;
-  const dx=sy*camera.distance,dz=cy*camera.distance,dy=Math.tan(el)*camera.distance;
+  const reach=camera.distance+kick*.92,dx=sy*reach,dz=cy*reach,dy=Math.tan(el)*reach;
   const clearance=cameraClearance(p,dx,dy,dz);
   camera.boom=Math.min(clearance,smooth(camera.boom,clearance,dt,5));
   const boom=camera.boom;
-  // Retain a little lead in the direction of travel so the city scrolls underneath.
-  const look=Math.min(.07,2.8/Math.max(1,pace))*clamp((boom-.45)*2,0,1);
-  const ex=dx*boom,ez=dz*boom,ey=dy*boom;
+  const look=Math.min(.079,3.15/Math.max(1,pace))*clamp((boom-.45)*2,0,1);
+  const ex=dx*boom,ez=dz*boom,ey=(dy-kick*.32)*boom;
   const vx=ex-velocity.x*look,vz=ez-velocity.z*look,vy=ey-velocity.y*look*.42;
   r.camera([p.x+ex,p.y+1.02+ey,p.z+ez],
    controls.cameraQ(Math.atan2(vx,vz),Math.atan2(vy,Math.hypot(vx,vz)),camera.roll),
-   controls.aspect,Math.round(camera.fov*750)/750);
+   controls.aspect,Math.round(camera.fov*160)/160,phase,pace);
  }
  function tick(dt,axes,vertical){
   if(!phase)return false;

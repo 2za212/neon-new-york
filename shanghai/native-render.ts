@@ -111,7 +111,9 @@ export async function nativeRender(world:World,assets:AssetRegistry){
    if(parent)world.addComponent(id,{component:ChildOf,data:{parent}}).unwrap();
    return id;
  }
- projection('street-projections',[0,0,0]);
+ const streetOverlay=projection('street-projections',[0,0,0]);
+ world.addComponent(streetOverlay,{component:Visibility,data:{state:VisibilityStateValue.visible}}).unwrap();
+ let overlayVisible=true;
  const roomMesh=keep((await assets.load(guid('01a23f75-b244-7207-9fc4-1d350f0ab252'),'mesh')).unwrap(),h=>assets.release(h).unwrap());
  const roomMat=keep((await assets.load(AssetGuid.derive(packageId,'material/residence'),'material')).unwrap(),h=>assets.release(h).unwrap());
  drawable(roomMesh,roomMat,[12000,0,0]);
@@ -154,8 +156,8 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const skylineMeshes:(typeof cube)[]=[];
  const fleet=new Map<string,typeof cube>();
  const mirrors:EntityHandle[]=[];let showMirrors=false,reducedEffects=false;
- function reflectionVisible(p:V){const i=Math.max(0,Math.min(bankProfiles.length-1,Math.round((p[0]+1350)/2)));
-  const [near,far]=bankProfiles[i]!;return !reducedEffects&&!shift&&mode!=='home'&&(p[1]>18||(p[2]>near!-130&&p[2]<far!+130));}
+ function reflectionVisible(p:V,flight:boolean){const i=Math.max(0,Math.min(bankProfiles.length-1,Math.round((p[0]+1350)/2)));
+  const [near,far]=bankProfiles[i]!;return !flight&&!reducedEffects&&!shift&&mode!=='home'&&(mode==='panorama'||p[2]>near!-130&&p[2]<far!+130);}
  const streetDetails=streamStreetDetails(world,assets,facade);
  const detailEntries=cityMeshes.filter(t=>t.key.startsWith('detail_'));
  const nearDetails=streamStreetDetails(world,assets,facade,{
@@ -237,7 +239,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const snapshot:{id:EntityHandle;pos:V;rotation:{y:number};size:number}[]=[];
  let lastTraffic=-Infinity;
  let advanceTraffic:((time:number,actor?:{x:number,y:number,z:number})=>void)|undefined;
- let lastBackgroundLoad=0;
+ let lastBackgroundLoad=0,flightCamera=false,holdDistricts=false,flightSpeed=0;
  async function loadSurroundings(){
    if(streaming)return;
    streaming=true;
@@ -247,40 +249,55 @@ export async function nativeRender(world:World,assets:AssetRegistry){
      // Leave headroom for nearby detail, movement and camera turns between
      // background uploads. Even a slow device gets a slot within half a second.
      const now=performance.now(),sinceLoad=now-lastBackgroundLoad;
-     if(sinceLoad<120||(sinceLoad<500&&now-lastSlowFrame<100))continue;
-     const tile=wanted.shift();
+     if(holdDistricts)continue;
+     const gap=flightCamera?290:120;
+     if(sinceLoad<gap||(sinceLoad<(flightCamera?1100:500)&&now-lastSlowFrame<120))continue;
+     const tile=wanted[0];
+     if(tile&&flightSpeed>12){
+      const [x,z]=tile.key.split('_').map(Number);
+      if(Math.hypot((x+.5)*256-focusX,(z+.5)*256-focusZ)>490)continue;
+     }
+     wanted.shift();
      if(!tile||stopped||loadedCore.has(tile.key))continue;
      await loadTile(tile);loadedCore.add(tile.key);lastBackgroundLoad=performance.now();
     }
-   }catch(error){console.warn('District streaming',error);cityView='';}
+   }catch(error){if(!stopped){console.warn('District streaming',error);cityView='';}}
    finally{streaming=false;}
  }
  function updateDistricts(p:V,q:Q){
    if(!baseReady)return;
-   const view=skyVisit||(!shift&&mode==='panorama')||(!shift&&mode==='street'&&p[1]>18)?'vista':shift||mode==='home'?'inside':'street';
-   // Camera forward (-Z) projected onto the street.
+   const view=skyVisit||(!shift&&mode==='panorama')?'vista':
+     shift||mode==='home'?'inside':flightCamera||mode==='street'&&p[1]>18?'elevated':'street';
    const dx=-2*(q[0]*q[2]+q[3]*q[1]),dz=2*(q[0]*q[0]+q[1]*q[1])-1;
-   const yaw=Math.atan2(dx,dz);
+   const yaw=Math.atan2(dx,dz),directed=view==='street'||view==='elevated';
    const [doorX,,doorZ]=groundSurvey.door;
    const courtyard=view==='street'&&p[1]<8&&Math.hypot(p[0]-doorX!,p[2]-doorZ!)<48;
    if(view===cityView&&courtyard===inCourtyard&&Math.hypot(p[0]-focusX,p[2]-focusZ)<64&&
-      (view!=='street'||Math.cos(yaw-focusYaw)>.97))return;
+      (!directed||Math.cos(yaw-focusYaw)>.97))return;
    focusX=p[0];focusZ=p[2];focusYaw=yaw;inCourtyard=courtyard;cityView=view;
+   const forwardX=Math.sin(yaw),forwardZ=Math.cos(yaw);
+   function inView(x:number,z:number,distance:number,resident=false){
+    if(view==='vista')return true;
+    if(view==='inside')return false;
+    const ahead=(x-focusX)*forwardX+(z-focusZ)*forwardZ;
+    if(view==='elevated'){
+     // Keep the near skyline across quick turns and stream distant blocks in front.
+     return distance<(resident?535:455)||
+       distance<(resident?1470:1340)&&ahead+182>distance*(resident?.20:.35);
+    }
+    if(resident)return distance<1060;
+    if(courtyard)return distance<310;
+    return distance<400||distance<960&&ahead+182>distance*.38;
+   }
    for(const tile of districts){
-    const visible=view==='vista'||view==='street'&&Math.hypot(tile.x-focusX,tile.z-focusZ)<(tile.visible?1060:960);
+    const distance=Math.hypot(tile.x-focusX,tile.z-focusZ);
+    const visible=view==='street'?distance<(tile.visible?1060:960):inView(tile.x,tile.z,distance,tile.visible);
     if(visible!==tile.visible){world.set(tile.id,Visibility,{state:visible?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();tile.visible=visible;}
    }
    wanted=view==='inside'?[]:orderedDistrict(focusX,focusZ).filter(({tile,distance})=>{
-     if(loadedCore.has(tile.key)||!Number.isFinite(distance))return false;
-     // The surrounding blocks enclose the residential lane. Its six doorstep
-     // tiles already cover the view until the player leaves or takes the lift.
-     if(courtyard)return distance<310;
-     if(view==='vista'||distance<400)return true;
-     if(distance>=960)return false;
-     const [ix,iz]=tile.key.split('_').map(Number);
-     const forward=((ix+.5)*256-focusX)*Math.sin(yaw)+((iz+.5)*256-focusZ)*Math.cos(yaw);
-     // Keep a half-diagonal margin for buildings straddling the edge of the view.
-     return forward+182>distance*.38;
+    if(loadedCore.has(tile.key)||!Number.isFinite(distance))return false;
+    const [x,z]=tile.key.split('_').map(Number);
+    return inView((x+.5)*256,(z+.5)*256,distance);
    }).map(t=>t.tile);
    if(wanted.length)void loadSurroundings();
  }
@@ -344,15 +361,25 @@ let mode='';
   }
   spiritLit=strength>0;
  }
- return {view,lightSpiritSurfaces,spellPlane,spellCylinder,worldLabel,wingMesh,wingFilm,wingJoint,wingMount,showWings,wingPoint,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded};},
+ return {view,lightSpiritSurfaces,spellPlane,spellCylinder,worldLabel,wingMesh,wingFilm,wingJoint,wingMount,showWings,wingPoint,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded,visibleDistricts:districts.filter(t=>t.visible).length,groundDetailHidden:flightCamera,reflections:showMirrors};},
  setReducedEffects(enabled:boolean){reducedEffects=enabled;view.setReducedEffects(enabled);},
  transit(time:number,actor?:{x:number,y:number,z:number}){if(!advanceTraffic||time>=lastTraffic&&time-lastTraffic<1/30)return;lastTraffic=time;advanceTraffic(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
  poseSample(){const joint=jointsByName.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},
  hand(name:string){const e=jointsByName.get(name);if(!e)return;const t=world.get(e,GlobalTransform);if(!t.ok)return;return Array.from(t.value.world.slice(12,15),(v,i)=>v-(shift?.[i]??0));},
  region(next:string){if(mode===next)return;if(next==='home'&&mode==='street')retainStreetUntil=performance.now()+45000;mode=next;view.lighting(next==="home",next==="sky");world.set(fog,Fog,{density:next==='home'?0:.00063}).unwrap();},
- camera(p:V,q:Q,a:number,fov?:number){
+ camera(p:V,q:Q,a:number,fov?:number,flightPhase?:string,speed=0){
   p=project(p);
+  flightCamera=!!flightPhase;flightSpeed=speed;
+  holdDistricts=flightPhase==='launch'||flightPhase==='charge'||flightPhase==='dash';
   updateDistricts(p,q);
+  const suspendDetails=flightCamera;
+  const showGroundOverlay=!flightCamera;
+  if(showGroundOverlay!==overlayVisible){
+   overlayVisible=showGroundOverlay;
+   world.set(streetOverlay,Visibility,{state:overlayVisible?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();
+  }
+  streetDetails.suspend(suspendDetails);
+  nearDetails.suspend(suspendDetails);
   if(shift&&cutaway.length){
     const dx=p[0]-24000,dz=p[2],distance=Math.hypot(dx,dz);
     for(const part of cutaway){
@@ -373,7 +400,7 @@ let mode='';
     streetDetails.update(p[0],p[2],!shift&&mode!=="home"&&p[1]<135);
     nearDetails.update(p[0],p[2],!shift&&mode!=="home"&&p[1]<100);
   }
-  const visible=reflectionVisible(p);if(visible!==showMirrors){showMirrors=visible;for(const id of mirrors)world.set(id,Visibility,{state:visible?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();}
+  const visible=reflectionVisible(p,flightCamera);if(visible!==showMirrors){showMirrors=visible;for(const id of mirrors)world.set(id,Visibility,{state:visible?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();}
   const streetLevel=mode==='street'||mode==='panorama'&&p[1]<8;
   // Panorama cameras do not approach surfaces as closely as the walking camera.
   const near=mode==='home'?.055:mode==='panorama'&&p[1]>=8?.55:.13;
