@@ -49,6 +49,11 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  const updateCorners=bindCorners(root),questName=root.querySelector('.street-quest strong'),route=root.querySelector('.street-route');
  let enabled=false,target='school',walkingRoute=false,nearest=null,lastSaved=null,saveTimer=0,currentPanel='',returnFromMap=null;
  const j=()=>getJourney(),data=()=>j().data();
+ const showTaskTitle=title=>{
+  const button=questName.parentElement;
+  button.hidden=!title;
+  if(questName.textContent!==title)questName.textContent=title;
+ };
  const roof=rooftopScene({r,position,ground:height,data,...roofControls,axes:()=>roofControls.axes(stick.axis),
   command:(...args)=>j().command(...args),leave:arrival=>{liftArmed=false;show(data().city.target,{restore:true,arrival});}});
  const flightPanel=root.querySelector('.flight-controls'),flightButton=flightPanel.querySelector('[data-flight]');
@@ -225,8 +230,8 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   heading('菜单','');
   button('继续游戏',dismiss).className='primary';
   if(data().stage===0)button('技法',()=>characterPage('skills'));
-  button('修行手册',()=>guide());
-  if(data().flags.field)button('修行打算',plan);
+  button('修行手册',()=>guide(data().tasksSuspended?'realm':'tasks'));
+  if(!data().tasksSuspended&&data().flags.field)button('修行打算',plan);
   button('操作',()=>{
    currentPanel='controls';
    heading('操作',flight.flying?flightHelp:'WASD／方向键移动　Shift 奔跑　拖动转向　E 互动　M 地图　L 任务　H 消息　O 技艺');
@@ -284,9 +289,11 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   const redraw=()=>drawCityGuide(canvas,sites,position(),stops[select.value],trackedPlace(data()),!!enabled);
   search.addEventListener('input',()=>{filter();redraw();});select.addEventListener('change',redraw);
   filter();redraw();
-  const h=document.createElement('p');h.textContent=materials(data());box.append(h);
-  if(enabled&&data().flags.field)button('修行打算',plan);
-  mapShift(navigate);
+  if(!data().tasksSuspended){
+   const h=document.createElement('p');h.textContent=materials(data());box.append(h);
+   if(enabled&&data().flags.field)button('修行打算',plan);
+   mapShift(navigate);
+  }
   renderRiftDirectory(box,data(),track);
   button('合上线路图',dismiss);
  }
@@ -351,15 +358,19 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  }
  function renderContact(s,feedback=''){
   currentPanel='contact';const d=data();
+  if(d.tasksSuspended){
+   heading(s.person?s.label+' · '+s.person:s.label,'');
+   serviceButtons(s);
+   contactExit(s);
+   return;
+  }
   const incident=siteEncounter(d,s.id);
   const greeting=s.id==='cargo'&&d.flags.fieldEvacuated
    ?'赵芷朝侧门扬了扬下巴：“那天你抬闸放出来的两个人，今天都回来上工了。”':s.line;
   heading(s.label+' · '+s.person,incident?encounterScene(incident).brief:greeting);
   if(feedback)postLine(feedback).setAttribute('role','status');
   if(s.id==='westpier')pierContact(d);
-  if(['repair','lab'].includes(s.id))button('工坊制备',()=>guide('craft'));
-  if(['repair','lab'].includes(s.id))button('补给交易',()=>guide('trade'));
-  if(['cargo','westfreight'].includes(s.id))button('回收碎灵材',()=>guide('craft'));
+  serviceButtons(s);
   if(Object.hasOwn(offices,s.id)){
    const id=offices[s.id];
    if(d.flags.accepted===id&&d.flags['jobwin:'+id])button('交付委托',()=>{
@@ -394,6 +405,16 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   }
   const work=CITY_RECIPES.filter(v=>v.at===s.id&&d.city.made?.[v.id]).map(v=>NAMES[v.id]);
   const line=document.createElement('p');line.textContent=work.length?'已交付：'+work.join('、'):'';if(work.length)box.append(line);
+  contactExit(s);
+ }
+ function serviceButtons(s){
+  if(['repair','lab'].includes(s.id)){
+   button('工坊制备',()=>guide('craft'));
+   button('补给交易',()=>guide('trade'));
+  }
+  if(['cargo','westfreight'].includes(s.id))button('回收碎灵材',()=>guide('craft'));
+ }
+ function contactExit(s){
   if(s.area){const block=j().locked(s.area);button(block||'进入现场 · '+s.label,()=>{if(j().enterSite(s.id))hide();},!!block);}
   if(['eastpier','westpier'].includes(s.id))button('搭东金渡线去对岸',()=>show(s.id==='eastpier'?'westpier':'eastpier'));
   button('查看全城线路',map);button('结束交谈',dismiss);
@@ -412,8 +433,8 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   streetHudElapsed=0;
   const {site,distance}=nearestStop(p);
   updateCorners(d,d,distance<65**2?site.label:'上海街道',p.x,p.z,flight.heading,walkingRoute?target:null,null);
-  const title=mainObjective(d,j().questTitle()).title;
-  if(questName.textContent!==title)questName.textContent=title;
+  const title=d.tasksSuspended?'':mainObjective(d,j().questTitle()).title;
+  showTaskTitle(title);
   const tracking=trackedPlace(d);
   route.hidden=!tracking;
   if(tracking)route.textContent=tracking.label+' · '+Math.round(Math.hypot(p.x-tracking.x,p.z-tracking.z))+' 米';
@@ -441,14 +462,14 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    root.dataset.roofPhase=roof.phase;markers.update(d.discoveredRifts,p.x,p.z);
    root.dataset.ritual=quiet?'true':'false';banner.hidden=roof.phase!=='awakened';
    updateCorners(d,d,'七街大厦 · 天台',p.x,p.z,headingAngle(),null,null);
-   const title=d.stage?mainObjective(d,j().questTitle()).title:'到天台坐垫处';
+   const title=d.tasksSuspended?'':d.stage?mainObjective(d,j().questTitle()).title:'到天台坐垫处';
    const tracking=roof.phase==='roof'&&trackedPlace(d);
    route.hidden=!tracking;
    if(tracking){
     const step='走西侧外梯下楼 · '+tracking.label;
     if(route.textContent!==step)route.textContent=step;
    }
-   if(questName.textContent!==title)questName.textContent=title;
+   showTaskTitle(title);
    talk.hidden=!action;if(action&&talkLabel.textContent!==action)talkLabel.textContent=action;
    return true;
   }
@@ -488,7 +509,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   }
   const name=nearestDistance<65**2?nearest.label:'上海街道';
   updateCorners(player,player,name,p.x,p.z,headingAngle(),walkingRoute?target:null,commute?approachPath(p.x,p.z):null);
-  const title=commute?'去七街大厦天台':mainObjective(player,j().questTitle()).title;if(questName.textContent!==title)questName.textContent=title;
+  const title=player.tasksSuspended?'':commute?'去七街大厦天台':mainObjective(player,j().questTitle()).title;showTaskTitle(title);
   if(commute)walkingRoute=d>2.6;
   else if(d<=2.6)walkingRoute=false;
   if(walkingRoute||tracking&&d>2.6){
@@ -518,7 +539,10 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  const canUseHud=()=>!flight.flying||flight.phase==='flight';
  for(const el of root.querySelectorAll('[data-action]'))el.onclick=()=>{if(canUseHud())pages[el.dataset.action]();};
  root.querySelector('.street-quest').onclick=()=>{if(canUseHud())(data().city?.roofWalk?map:pages.tasks)();};
- talk.onclick=contact;route.onclick=()=>{if(data().city?.roofWalk){map();return;}if(data().trackedPlace){guide('tasks');return;}walkingRoute=false;route.hidden=true;};
+ talk.onclick=contact;route.onclick=()=>{if(data().city?.roofWalk){map();return;}if(data().trackedPlace){
+  if(!data().tasksSuspended){guide('tasks');return;}
+  j().command('trackPlace',null);
+ }walkingRoute=false;route.hidden=true;};
  function key(code,down,repeat){
   if(sense){if(code==='Escape'&&down&&!repeat)dismiss();return true;}
   if(currentPanel){if(code==='Escape'&&down&&!repeat)dismiss();return true;}

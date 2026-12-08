@@ -146,7 +146,7 @@ export function startGame(sim,r,{startEncounter}={}){
  const leaving=opening.phase==='leave';
  act.hidden=mode==='home'?(leaving?!(journey.data().stage>0&&near(spawn,1.7)):!near(spawn,1.7)):mode==='street'?!near(gate,4.5):mode!=='sky';
  const text=loc+sub;if(text!==previousText){label.textContent=loc;info.textContent=sub;hint.textContent=leaving?'':mode==='sky'?'WASD 移动 · R/F 升降 · J 普攻 · K 闪避 · 1–7 技能':'WASD 移动 · 拖动转向 · Shift 跑 · 空格跳 · E 互动';previousText=text;}}
- const story=chapter({r,sim,ui,travel,street,height,cameraQ,startEncounter,free:()=>travel("home",spawn)});ui.querySelector("[data-act=chapter]").onclick=story.open;
+ const story=chapter({r,sim,ui,travel,street,height,cameraQ,startEncounter,free:()=>travel("home",spawn)});const oldChapter=ui.querySelector("[data-act=chapter]");oldChapter.onclick=story.open;
  function prepareExit(){
   if(cityAssets!=='idle'||doorstepStarted)return;
   doorstepStarted=true;
@@ -202,9 +202,11 @@ export function startGame(sim,r,{startEncounter}={}){
  openSurveyView();
  const query=new URLSearchParams(location.search);
  const entry=query.get('play');
- let enterChapter=entry==='prologue';
+ const legacyTasksActive=!journey.data().tasksSuspended;
+ oldChapter.hidden=!legacyTasksActive;
+ let enterChapter=entry==='prologue'&&legacyTasksActive;
  let previewBattle=entry;
- const startsJourney=entry==='cultivation'||entry==='school'||(!query.has('play')&&!query.has('view')&&!query.has('walk')&&mode==='home');
+ const startsJourney=entry==='cultivation'||entry==='school'||entry==='prologue'&&!legacyTasksActive||(!query.has('play')&&!query.has('view')&&!query.has('walk')&&mode==='home');
  function openAtResidence(){
   const saved=journey.data();
   if(saved.city?.mode==='doorway'){

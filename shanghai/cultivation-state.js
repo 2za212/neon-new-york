@@ -69,9 +69,15 @@ function finishBreakthrough(s,event,to,materials,hours){
  s.xp=0;
  refill(s);
 }
+const retiredTaskCommands=new Set(['schoolSignoff','fieldEvacuate','cityPractice','waitForShift','accept','job','registerOffice','officeReward','contract','sample','shortcut','report','pill','ready','chapter','goldenBrief','goldenComplete','pierSample','waitForPierTide','readEcho','decodeEcho','cityProof','cityMake']);
+const retiredBulletins=new Set(['委托结算','城市委托结算','城市换班','委托处登记']);
+
 export function evolve(input,event){
  const s=structuredClone(input),{type,id}=event;
  if(event.tx&&s.settled.includes(event.tx))return s;
+ const freeRoam=!!s.tasksSuspended;
+ const canStudy=freeRoam?s.stage>0:s.flags.duel,canTrade=freeRoam?s.stage>0:s.flags.field;
+ if(freeRoam)need(!retiredTaskCommands.has(type)&&(type!=='enter'||Object.hasOwn(riftById,id)),'当前没有开放的任务');
  switch(type){
  case 'flightScanRifts':
  case 'scanRifts':{
@@ -144,7 +150,7 @@ export function evolve(input,event){
   need(Number.isFinite(x)&&Number.isFinite(z)&&Math.hypot(x-SITES.home.x,z-SITES.home.z)<2&&
    (y===undefined||Number.isFinite(y)&&Math.abs(y)<2),'单元门位置无效');
   s.flags.leftHome=true;
-  s.city={...s.city,mode:'street',roofWalk:!s.stage||undefined,site:'home',target:s.stage?s.city.target:'terrace',contact:null,x,y,z};
+  s.city={...s.city,mode:'street',roofWalk:!freeRoam&&!s.stage||undefined,site:'home',target:s.stage?s.city.target:'terrace',contact:null,x,y,z};
   break;
  }
  case 'returnHome':{
@@ -217,23 +223,23 @@ export function evolve(input,event){
   need(id===null||battleSupplies.includes(id)&&s.items[id]>0,'请装配已有补给');
   s.quickItems={...s.quickItems,[event.slot]:id};break;
  case 'studyTechnique':
-  need(s.flags.duel&&safeStudy(s)&&studyTechniques.includes(id)&&s.learned.includes(id),'请先完成学校入门并习得此招');
+  need(canStudy&&safeStudy(s)&&studyTechniques.includes(id)&&s.learned.includes(id),'请先完成学校入门并习得此招');
   need(s.credits>=20&&(s.mastery[id]??0)<90,'需要 20 信用点且熟练度尚未练满');
   s.credits-=20;s.hours+=2;s.mastery[id]=Math.min(90,(s.mastery[id]||0)+8);break;
  case 'improveTechnique':
-  need(s.flags.duel&&safeStudy(s)&&studyTechniques.includes(id)&&s.learned.includes(id),'请先习得此招');
+  need(canStudy&&safeStudy(s)&&studyTechniques.includes(id)&&s.learned.includes(id),'请先习得此招');
   need(s.mastery[id]>=45&&s.credits>=35&&Object.hasOwn(insightNames,event.insight)&&s.insights?.[id]!==event.insight,'需熟练度 45 和 35 信用点');
   s.credits-=35;s.hours+=2;s.insights={...s.insights,[id]:event.insight};break;
  case 'workshopCraft':{
   const recipe=Object.hasOwn(workshopRecipes,id)&&workshopRecipes[id];
-  need(s.flags.field&&atDesk(s,['repair','lab'])&&recipe,'请到研究站或社区工坊制备');
+  need(canTrade&&atDesk(s,['repair','lab'])&&recipe,'请到研究站或社区工坊制备');
   need(s.credits>=recipe.credits&&freeItem(s,'scrap')>=recipe.scrap,'材料或信用点不足');
   need(!artifacts[id]||!s.items[id],'已有这件法宝');
   s.credits-=recipe.credits;s.hours+=recipe.hours;consume(s,'scrap',recipe.scrap);add(s,id);break;
  }
  case 'reclaimScrap':{
   const today=Math.floor(s.hours/24);
-  need(s.flags.field&&s.city?.mode==='street'&&atDesk(s,['cargo','westfreight']),'请到货场或西旧货运街回收');
+  need(canTrade&&s.city?.mode==='street'&&atDesk(s,['cargo','westfreight']),'请到货场或西旧货运街回收');
   need(s.reclaimed?.[s.city.contact]!==today,'今天已回收');
   s.reclaimed={...s.reclaimed,[s.city.contact]:today};s.hours++;add(s,'scrap');break;
  }
@@ -243,7 +249,7 @@ export function evolve(input,event){
   s.artifact=id;s.mp=oldMax>0?Math.round(s.mp/oldMax*stats(s).mp):s.mp;break;
  }
  case 'tradeSupply':
-  need(s.flags.field&&atDesk(s,['repair','lab']),'请到社区工坊或研究站交易');
+  need(canTrade&&atDesk(s,['repair','lab']),'请到社区工坊或研究站交易');
   if(event.sell){
    need(Object.hasOwn(salePrices,id)&&freeItem(s,id)>0,'没有可出售的物品');
    consume(s,id);s.credits+=salePrices[id];
@@ -261,17 +267,17 @@ export function evolve(input,event){
   s.officePoints[id]-=2;add(s,'health');add(s,'mana');break;
  case 'equip':need(s.learned.includes(id),'尚未学会');need(!s.active,'请在安全处换招');if(['sword','bolt'].includes(id))s.equipped.basic=id;else if(['edge','storm'].includes(id)){s.equipped.special=id;s.flags.equipSpecial=true;}else if(['attack','guard'].includes(id)){const ratio=s.hp/stats(s).hp;s.equipped.heart=id;s.hp=Math.round(ratio*stats(s).hp);s.flags.equipHeart=true;}break;
  case 'claimLightning':need(s.flags.field,'见习后开放');learn(s,'bolt');learn(s,'storm');break;
- case 'meditate':{need(!s.active&&s.flags.duel,'请先完成学校入门并回到安全处');const a=stats(s);need(a.cap>0&&s.xp<a.cap,'已达本阶段瓶颈');const rate=s.stage>=7?50:s.stage>=4?25:event.advanced?12.5:6.25;need(!event.advanced||!!s.jobs.research||s.samples.length>0,'高效静室尚未开放');const gain=Math.min(a.cap-s.xp,event.hours==='cap'?a.cap:Number(event.hours)*rate);need(gain>0&&Number.isFinite(gain),'修炼时长无效');s.xp+=gain;s.hours+=gain/rate;break;}
+ case 'meditate':{need(!s.active&&canStudy,freeRoam?'请在觉醒后到安全处修炼':'请先完成学校入门并回到安全处');const a=stats(s);need(a.cap>0&&s.xp<a.cap,'已达本阶段瓶颈');const rate=s.stage>=7?50:s.stage>=4?25:event.advanced?12.5:6.25;need(!event.advanced||!!s.jobs.research||s.samples.length>0,'高效静室尚未开放');const gain=Math.min(a.cap-s.xp,event.hours==='cap'?a.cap:Number(event.hours)*rate);need(gain>0&&Number.isFinite(gain),'修炼时长无效');s.xp+=gain;s.hours+=gain/rate;break;}
  case 'rest':need(!s.active,'先撤回安全点');s.hours+=2;refill(s);break;
  case 'break':{
   need(!s.active&&s.xp===stats(s).cap&&[1,2].includes(s.stage),'修为尚未圆满');
   if(s.stage===2){
-   need(earlyTrainingCount(s)===2&&s.flags.equipSpecial&&s.flags.equipHeart,'先完成两次历练并装备绝技与心法');
+   need(freeRoam||earlyTrainingCount(s)===2&&s.flags.equipSpecial&&s.flags.equipHeart,'先完成两次历练并装备绝技与心法');
    consume(s,'meridian');
   }
   s.stage++;s.xp=0;refill(s);break;
  }
- case 'buy':{need(s.flags.field&&!s.active,'见习后到安全处购买');const prices={health:30,mana:30,meridian:100};need(id in prices,'无法购买');need(s.credits>=prices[id],'信用点不足，可完成免费委托');s.credits-=prices[id];add(s,id);break;}
+ case 'buy':{need(canTrade&&!s.active,'请在安全处购买');const prices={health:30,mana:30,meridian:100};need(id in prices,'无法购买');need(s.credits>=prices[id],'信用点不足');s.credits-=prices[id];add(s,id);break;}
  case 'supply':need(!s.active,'先撤回安全点');for(const k of ['health','mana'])if(!(s.items[k]>0)){add(s,k);s.bound[k]++;}break;
  case 'sell':need(!s.active,'先撤回安全点');need(['health','mana','scrap'].includes(id),'任务材料不能出售');need((s.items[id]||0)>(s.bound[id]||0),'教学物资不可出售');consume(s,id);s.credits+=id==='scrap'?15:10;break;
  case 'accept':need(s.flags.field&&!s.active,'见习后开放委托');need(['research','dojo','freelance'].includes(id),'未知委托');need(!s.jobs[id]||s.daily[id]!==Math.floor(s.hours/24),'明日刷新');s.flags.accepted=id;break;
@@ -286,7 +292,7 @@ export function evolve(input,event){
  case 'pill':need(s.flags.report&&!s.flags.pill,'先交报告，筑基丹仅制备一次');if(s.contract==='independent'){need(s.credits>=240,'制备需要 240 信用点');s.credits-=240;}add(s,'pill');s.flags.pill=true;break;
  case 'ready':need(ready(s),'修为或材料尚未齐全');s.flags.ready=true;break;
  case 'foundation':{
-  need(s.flags.ready&&ready(s)&&!s.flags.foundation&&!s.active,'筑基条件不符');
+  need((freeRoam||s.flags.ready)&&ready(s)&&!s.flags.foundation&&!s.active,'筑基条件不符');
   finishBreakthrough(s,event,4,MATERIALS,6);
   s.consumed=MATERIALS.slice();s.breakthroughId=event.tx;s.flags.foundation=true;break;
  }
@@ -295,9 +301,9 @@ export function evolve(input,event){
  case 'travel':{
   need(!s.active,'战斗中不能接驳');
   need(['school','home','lab','dojo','cargo','island','station','viaduct','clinic','tower'].includes(id),'未知地点');
-  if(id==='island')need(s.contract,'请先准备出发');
+  if(!freeRoam&&id==='island')need(s.contract,'请先准备出发');
   const min=areaOpenStage(id);
-  if(min)need(s.flags.goldenBrief&&s.stage>=min,'先完成修炼路线的前置阶段');
+  if(!freeRoam&&min)need(s.flags.goldenBrief&&s.stage>=min,'先完成修炼路线的前置阶段');
   need(!s.city?.roofWalk&&s.city?.mode!=='rooftop','请先完成天台修炼并乘梯下楼');
   s.area=id;if(s.city)s.city.mode='activity';
   s.hours+=id==='island'||input.area==='island'?.5:.25;break;
@@ -356,7 +362,7 @@ export function evolve(input,event){
   s.branch=id;s.flags.goldenBrief=true;break;
  case 'advanceRealm':{
   const recipe=routeRecipe(s);
-  need(recipe&&!s.active&&s.flags.goldenBrief&&s.xp===stats(s).cap,'先修满当前境界并完成调查');
+  need(recipe&&!s.active&&(freeRoam||s.flags.goldenBrief)&&s.xp===stats(s).cap,freeRoam?'请修满当前境界':'先修满当前境界并完成调查');
   need(recipe.materials.every(k=>(s.items[k]||0)>=1),'突破材料不齐，请查看修炼路线中的来源');
   finishBreakthrough(s,event,recipe.to,recipe.materials,recipe.hours);
   if(s.stage===10&&s.branch)s.coreForm=s.branch==='river'?'潮剑金丹':'定相金丹';
@@ -370,7 +376,7 @@ export function evolve(input,event){
  if(s.stage!==input.stage)addBulletin(s,{title:s.stage===1?'灵根觉醒':'突破至'+STAGES[s.stage],detail:STAGES[s.stage],inbox:true});
  if(type==='job')addBulletin(s,{title:'委托结算',detail:jobs[id].title,inbox:true});
  if(type==='cityPractice')addBulletin(s,{title:'城市委托结算',detail:SITES[s.city.site].label,inbox:true});
- if(['waitForShift','rest','meditate','studyTechnique','cityPractice','foundation','advanceRealm','workshopCraft'].includes(type)&&
+ if(!freeRoam&&['waitForShift','rest','meditate','studyTechnique','cityPractice','foundation','advanceRealm','workshopCraft'].includes(type)&&
     s.stage>0&&Math.floor(s.hours/8)!==Math.floor(input.hours/8)){
   const next=cityPracticeSchedule(s)?.current;
   if(next)addBulletin(s,{title:'城市换班',detail:SITES[next.site].label+' · '+next.title});
@@ -388,11 +394,30 @@ function migrateOpening(data){
  }
  return data;
 }
-export function createStore(storage,key=SAVE_KEY){
- let data=fresh(),error='';
+function suspendLegacyTasks(data){
+ if(!data.tasksSuspended)delete data.trackedPlace;
+ data.tasksSuspended=true;
+ delete data.flags.accepted;
+ for(const flag of Object.keys(data.flags))if(flag.startsWith('jobwin:'))delete data.flags[flag];
+ delete data.office;
+ data.contract=null;
+ if(data.active&&!Object.hasOwn(riftById,data.active.id))data.active=null;
+ if(data.city){
+  delete data.city.schoolWalk;
+  delete data.city.roofWalk;
+ }
+ if(data.bulletin)data.bulletin=data.bulletin.filter(row=>!retiredBulletins.has(row.title));
+ return data;
+}
+export function createStore(storage,key=SAVE_KEY,{suspendTasks=false}={}){
+ function readSave(save){
+  const migrated=migrateOpening(save);
+  return suspendTasks?suspendLegacyTasks(migrated):migrated;
+ }
+ let data=readSave(fresh()),error='';
  function valid(x){return x?.version===1&&Number.isInteger(x.stage)&&BASE[x.stage]&&x.items&&x.flags&&x.equipped&&Array.isArray(x.settled);}
- try {const text=storage.getItem(key);if(text){const parsed=JSON.parse(text);if(!valid(parsed))throw Error('存档格式不符');data=migrateOpening(parsed);}}
- catch(e){error='主存档读取失败，尝试上一成功备份';try{const b=JSON.parse(storage.getItem(key+'.backup'));if(!valid(b))throw Error();data=migrateOpening(b);}catch{error='存档无法读取，已保留原文件。请导出后恢复备份';}}
+ try {const text=storage.getItem(key);if(text){const parsed=JSON.parse(text);if(!valid(parsed))throw Error('存档格式不符');data=readSave(parsed);}}
+ catch(e){error='主存档读取失败，尝试上一成功备份';try{const b=JSON.parse(storage.getItem(key+'.backup'));if(!valid(b))throw Error();data=readSave(b);}catch{error='存档无法读取，已保留原文件。请导出后恢复备份';}}
  const owner=globalThis.crypto?.randomUUID?.()||String(Math.random());let count=0;
  function apply(event){
   const raw=storage.getItem(key);if(raw){let live;try{live=JSON.parse(raw);}catch{throw Error('存档损坏，请先导出并恢复');}need(live.revision===data.revision,'另一页面已更新存档，请重新载入');}
@@ -407,14 +432,14 @@ export function createStore(storage,key=SAVE_KEY){
    ['credits','hours','xp','hp','mp','revision'].every(k=>Number.isFinite(incoming[k])&&incoming[k]>=0)&&
    ['school','home','dojo','lab','cargo','island','clinic','station','tower','viaduct'].includes(incoming.area),'请选择完整的上海篇 V1 修行存档');
   const old=storage.getItem(key);if(old){need(JSON.parse(old).revision===data.revision,'另一页面已更新存档，请重新载入');storage.setItem(key+'.backup',old);}
-  migrateOpening(incoming);
+  readSave(incoming);
   incoming.revision=Math.max(data.revision,incoming.revision)+1;
   storage.setItem(key,JSON.stringify(incoming));data=incoming;error='';
  }
  function restore(){
   const backup=storage.getItem(key+'.backup');let candidate;try{candidate=JSON.parse(backup);}catch{throw Error('没有可恢复的完整备份');}need(valid(candidate),'没有可恢复的完整备份');
   const original=storage.getItem(key);if(original)storage.setItem(key+'.recovery-original.'+Date.now(),original);
-  migrateOpening(candidate);storage.setItem(key,JSON.stringify(candidate));data=candidate;error='';return data;
+  readSave(candidate);storage.setItem(key,JSON.stringify(candidate));data=candidate;error='';return data;
  }
  return {get data(){return data;},get error(){return error;},apply,restore,importSave,export:()=>JSON.stringify(data,null,2)};
 }

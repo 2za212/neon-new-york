@@ -149,13 +149,13 @@ export function goldenPanel(kind,d,{box,button,commit,animate,close,area,plan}){
  }
  if(kind==='realm'){
   const r=routeRecipe(d);if(!r){paragraph('当前没有可执行的突破。');return;}
-  const current=stats(d);paragraph(r.why);if(d.branch&&[7,10].includes(r.to))paragraph(r.to===7?(d.branch==='river'?'凝晶后回潮贯锋命中回灵提升至六点。':'凝晶后相谱识别的收势额外延长至 1.1 秒。'):(d.branch==='river'?'潮剑金丹：回潮贯锋命中再缩短两秒冷却。':'定相金丹：收势穿甲可用于所有敌人。'));paragraph(`消耗：${r.materials.map(k=>NAMES[k]+' × 1').join('、')}；修为 ${Math.floor(d.xp)}/${current.cap}；游戏时间 ${r.hours} 小时；信用点 0。标准方案确定成功。`);
+  const current=stats(d);if(!d.tasksSuspended)paragraph(r.why);if(d.branch&&[7,10].includes(r.to))paragraph(r.to===7?(d.branch==='river'?'凝晶后回潮贯锋命中回灵提升至六点。':'凝晶后相谱识别的收势额外延长至 1.1 秒。'):(d.branch==='river'?'潮剑金丹：回潮贯锋命中再缩短两秒冷却。':'定相金丹：收势穿甲可用于所有敌人。'));paragraph(`消耗：${r.materials.map(k=>NAMES[k]+' × 1').join('、')}；修为 ${Math.floor(d.xp)}/${current.cap}；游戏时间 ${r.hours} 小时；信用点 0。标准方案确定成功。`);
   const after=stats({...d,stage:r.to});
   paragraph(`普通突破后，气血上限 ${current.hp} → ${after.hp}，灵力上限 ${current.mp} → ${after.mp}，攻击 ${current.atk} → ${after.atk}，防御 ${current.def} → ${after.def}。`);
   const ready=d.xp===current.cap&&r.materials.every(k=>d.items[k]>=1);
   function advance(refined=false){if(commit('advanceRealm',null,{refined})){close();animate(STAGES[r.to]+' · 境界稳固',[7,10].includes(r.to)?18:6);}}
   button('确认突破至'+STAGES[r.to],()=>advance()).disabled=!ready;
-  if([7,10].includes(r.to))refinedChoice(d,{box,button,ready,confirm:()=>advance(true),plan});
+  if(!d.tasksSuspended&&[7,10].includes(r.to))refinedChoice(d,{box,button,ready,confirm:()=>advance(true),plan});
  }
  if(kind==='goldenTraits')for(const [id,label,description] of [['blade','剑魄道印','剑诀与贯锋的伤害提高 12%。'],['thunder','雷心道印','引雷诀与落雷的伤害提高 12%。'],['guard','守城道印','防御增加 8，适合稳健应对连续攻击。']]){paragraph(description);button((d.goldenTrait===id?'✓ ':'')+label,()=>{if(commit('goldenTrait',id))close();});}
 }

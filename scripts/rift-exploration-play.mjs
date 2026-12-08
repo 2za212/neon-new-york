@@ -9,21 +9,35 @@ export default async function(play){
  // Start on the street after awakening and descending from the rooftop.
  let save=fresh();
  for(const e of [...sitOnTerrace,{type:'awake'},{type:'roofMove',x:158,z:-671},{type:'descendRoof',y:0},{type:'cityMove',id:'school',x:158,y:0,z:-674}])save=evolve(save,e);
+ // A legacy save can already have a tracked main objective and accepted assignment.
+ Object.assign(save.flags,{accepted:'research','jobwin:research':true});
+ save.trackedPlace='school';
+ save.bulletin=[{title:'委托结算',detail:'研究站样本',revision:save.revision,hours:save.hours,inbox:true}];
  const slot='survey-'+randomUUID();
  await page.evaluate(({key,slot,save})=>{
   const url=new URL(location.href);url.searchParams.set('play','cultivation');url.searchParams.set('cultivation-slot',slot);
   history.replaceState(null,'',url);localStorage.setItem(key+'.'+slot,JSON.stringify(save));
  },{key:SAVE_KEY,slot,save});
  await play.reload();await wait(s=>s.ready&&s.city?.target==='school'&&!s.cultivation.active);
- await play.step('神识扫过四周并走到入口',async()=>{
-  await play.screenshot('street-before-spirit-wave');
+ await play.step('旧任务与追踪已撤下',async()=>{
+  const player=(await state()).cultivation;
+  assert.equal(player.quest,null);
+  assert.equal(player.accepted,undefined);
+  assert.equal(await page.locator('#city-journey .street-quest').isVisible(),false);
+  assert.equal(await page.locator('#city-journey .street-route').isVisible(),false);
   await button('任务').click();
   const journal=page.getByRole('dialog',{name:'任务'});
-  await journal.getByText('去学校练剑',{exact:true}).waitFor();
-  assert.equal(await journal.getByText('本地委托',{exact:true}).count(),0);
-  assert.equal(await journal.locator('.guide-tabs').count(),0);
-  await play.screenshot('new-awakening-journal');
-  await journal.getByRole('button',{name:'施展神识',exact:true}).click();
+  await journal.getByText('暂无任务',{exact:true}).waitFor();
+  assert.equal(await journal.getByRole('button').count(),1);
+  await play.screenshot('empty-task-journal');
+  await journal.getByRole('button',{name:'关闭',exact:true}).click();
+  await button('修行').click();
+  const guide=page.getByRole('dialog',{name:'修行手册'});
+  assert.equal(await guide.getByRole('button',{name:'委托处',exact:true}).count(),0);
+  await guide.getByRole('button',{name:'关闭',exact:true}).click();
+ });
+ await play.step('神识扫过四周并走到入口',async()=>{
+  await button('神识').click();
   await wait(s=>s.city?.senseRadius>5&&s.city.senseRadius<16);
   await play.screenshot('spirit-wave');
   await wait(s=>s.city?.senseRadius>35&&s.city.senseRadius<80);
@@ -32,7 +46,7 @@ export default async function(play){
   const discovery=(await state()).cultivation.discoveredRifts;
   assert.deepEqual([...discovery].sort(),['rift-arch','rift-stair','rift-well']);
   assert.equal(await page.getByRole('dialog',{name:'神识'}).count(),0);
-  await page.getByRole('button',{name:/石阶洞/}).first().waitFor();
+  assert.equal(await page.locator('#city-journey .street-route').isVisible(),false);
   await play.screenshot('world-rift-markers');
   assert.equal(await button('进入石阶洞').isVisible(),false);
   const canvas=page.locator('canvas#app'),rect=await canvas.boundingBox();
@@ -101,6 +115,6 @@ export default async function(play){
   await walkOut();await wait(s=>s.city?.portal==='rift-stair'&&!s.cultivation.active);
  });
  await play.reload();await wait(s=>s.ready&&s.city?.portal==='rift-stair'&&!s.cultivation.active);
- const c=(await state()).cultivation;assert.deepEqual([c.stage,c.xp],[2,10]);
+ const c=(await state()).cultivation;assert.deepEqual([c.quest,c.accepted,c.stage,c.xp],[null,undefined,2,10]);
  return {radialScan:true,physicalEntrance:true,clears:2,restoredAtEntrance:true,stage:c.stage,xp:c.xp};
 }

@@ -4,7 +4,7 @@ import {openExpeditions} from './golden-route.js';
 
 // The contact and the 3D approach describe the same unfinished work at this address.
 export function siteEncounter(data,site){
- if(!site)return null;
+ if(!site||data.tasksSuspended)return null;
  const q=quest(data),accepted=data.flags.accepted;
  if(q===2&&site==='school'&&data.flags.attackLesson&&data.flags.dodgeLesson)return 'duel';
  if(q===3&&site==='cargo')return 'field';

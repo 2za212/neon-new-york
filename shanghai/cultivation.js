@@ -14,7 +14,7 @@ import {enemyFigure} from './cultivation-figures.js';
 import {actionClip,hasPracticePost,postZ,practiceContact,swordRenderer} from './cultivation-sword.js';
 import {combatFeedback} from './cultivation-combat-feedback.js';
 import './cultivation.css';
-import {createStore,earlyTrainingCount,fresh,SAVE_KEY,quest,stats,STAGES,NAMES,MATERIALS} from './cultivation-state.js';
+import {createStore,earlyTrainingCount,fresh,SAVE_KEY,quest,stats,STAGES,NAMES,MATERIALS,ready} from './cultivation-state.js';
 import {createBattle,approachOpponent} from './cultivation-battle.js';
 import {PLACES} from './cultivation-set.js';
 import {figure} from './prologue-set.js';
@@ -61,7 +61,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   cargoFloor=false;cargoChoice='';cargoRelease=null;hold=0;
  }
  function openCargoFloor(){
-  if(modelArea!=='cargo'||s().city?.site!=='cargo'||quest(s())!==3)return;
+  if(s().tasksSuspended||modelArea!=='cargo'||s().city?.site!=='cargo'||quest(s())!==3)return;
   cargoFloor=true;drawCargo??=cargoWatch(figureRenderer);
   r.region('home');r.openInstance('cargo',[0,0,0]);
  }
@@ -114,7 +114,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   const data=new Map([[SAVE_KEY,JSON.stringify(checkpoint)]]);
   storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
  }
- const store=createStore(storage,SAVE_KEY+(!gridPreview&&slot?'.'+slot:''));
+ const store=createStore(storage,SAVE_KEY+(!gridPreview&&slot?'.'+slot:''),{suspendTasks:!gridPreview});
  let active=false,paused=false,ceremony=null,modal='',battle=null,settled=false,last='',lastSignature='',clock=0,hold=0,fx=0,actionTime=0;
  let p={x:0,z:4,yaw:Math.PI},keys=new Set(),figures=null,tells=[],projectiles=[],teacher,crew=[],gate,barrierLight,drawSword,target,ring,glow,aimLane,modelArea='',islandSite=0;
  let lessonSwing=null,postHit=null,queuedStep=false;
@@ -140,7 +140,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
  function commit(type,id,extra={}){
   try{
    const before=s();store.apply({type,id,...extra});
-   if(before.flags.field&&['meditate','foundation','advanceRealm','break'].includes(type)){
+   if(!before.tasksSuspended&&before.flags.field&&['meditate','foundation','advanceRealm','break'].includes(type)){
     const oldShift=cityPracticeSchedule(before),next=cityPracticeSchedule(s());
     if(next&&!next.completed&&oldShift&&oldShift.endsAt!==next.endsAt){
      shiftMessage={text:'换班消息 · '+SITES[next.current.site].label+'正招人「'+next.current.title+'」',endsAt:next.endsAt,until:0};
@@ -194,7 +194,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   visibleParts.clear();frameParts.clear();
  }
  function destination(next){return routeSite(next,quest(s()),s());}
- function locked(id){if(id==='island'&&!s().contract)return '签订调查合同后开放';const min=areaOpenStage(id);if(min&&(!s().flags.goldenBrief||s().stage<min))return '调查资格开放后进入';return '';}
+ function locked(id){if(s().tasksSuspended)return '';if(id==='island'&&!s().contract)return '签订调查合同后开放';const min=areaOpenStage(id);if(min&&(!s().flags.goldenBrief||s().stage<min))return '调查资格开放后进入';return '';}
  function streetTo(id,options){
   if(battle||ceremony)return;
   leaveFraming();
@@ -367,6 +367,13 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
    else add(entry.rift?'退出秘境':'撤回安全线',withdraw);
    return {title,body};
   }
+  if(d.tasksSuspended){
+   if(d.stage>0&&d.stage<10&&['home','lab','school','island'].includes(loc)){
+    cultivationButtons();
+    if(d.stage===3&&ready(d))add('查看突破 · '+STAGES[4],()=>panel('foundation'),true);
+   }
+   return {title:buttons.length?'修炼':'',body:''};
+  }
   if(q>=14)return goldenPrompt(d,q,{loc,near,area,streetTo,site:s().city?.site,add,begin,commit,animate,panel,cultivate:cultivationButtons,jobs:jobButtons,leave});
   switch(q){
    case 1:title='去七街大厦天台';break;
@@ -431,11 +438,15 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   }
   return {title,body};
  }
- function cultivationButtons(){const d=s();if(!['home','school','lab','island'].includes(modelArea)){add('回住处修炼',()=>area('home'),true);return;}if(modelArea==='island'&&!d.samples.length){add('返回学校静室',()=>area('school'),true);return;}
+ function cultivationButtons(){const d=s();if(!['home','school','lab','island'].includes(modelArea)){add('回住处修炼',()=>area('home'),true);return;}if(!d.tasksSuspended&&modelArea==='island'&&!d.samples.length){add('返回学校静室',()=>area('school'),true);return;}
   if(d.stage>=10){note('本次开放至金丹前期');return;}
   if(d.xp<stats(d).cap)add('打坐至当前瓶颈',meditateToCap,true);
   else if(d.stage>=4)add('查看突破 · '+STAGES[BREAKTHROUGHS[d.stage].to],()=>panel('realm'),true);
-  else if(d.stage<3)add('确认突破至'+STAGES[d.stage+1],()=>{if(commit('break'))animate('气息贯通 · '+STAGES[s().stage],4);},true);
+  else if(d.stage<3){
+   if(d.tasksSuspended&&d.stage===2&&!d.items.meridian){
+    if(modelArea==='lab')add('购买通脉丹 · 100',()=>commit('buy','meridian'),true);
+   }else add('确认突破至'+STAGES[d.stage+1],()=>{if(commit('break'))animate('气息贯通 · '+STAGES[s().stage],4);},true);
+  }
  }
  function meditateToCap(){
   const d=s(),advanced=modelArea==='lab'&&!!d.jobs.research||modelArea==='island'&&d.samples.length>0;
@@ -455,8 +466,8 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   return false;
  }
  function renderGuide(box,d){
-  const canMeditate=d.flags.duel&&['home','lab','school','island'].includes(modelArea)&&
-   (modelArea!=='island'||d.samples.length>0);
+  const canMeditate=(d.tasksSuspended?d.stage>0:d.flags.duel)&&['home','lab','school','island'].includes(modelArea)&&
+   (d.tasksSuspended||modelArea!=='island'||d.samples.length>0);
   renderFieldGuide(box,guideTab,{d,title:ROUTE_TITLES[quest(d)]||TITLES[quest(d)],feedback:guideFeedback,
    open:openGuide,track:guideTrack,plan:()=>panel(d.flags.field?'plan':'route'),
    meditate:canMeditate?()=>{closePanel();meditateToCap();}:null,traits:TRAITS,golden:goldenTraits,
@@ -468,6 +479,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   });
  }
  function panel(kind){
+  if(s().tasksSuspended&&['plan','route','jobs'].includes(kind)){kind='guide';guideTab='realm';}
   if(kind==='plan'&&(!active||!s().flags.field||battle||ceremony))return;
   if(battle&&kind!=='pause'&&kind!=='profile'){note('战斗中不能换装或接驳');return;}
   if(!modal)dialogOpener=document.activeElement;
@@ -548,7 +560,8 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
    }else toolButton('去研究站购买补给',()=>{area('lab');modal='bag';});
    if(!battle){
     toolButton('免费休息 · 2 小时',()=>commit('rest'));
-    if(modelArea==='school')toolButton('周岚 · 基础教学补给',()=>commit('supply'));
+    if(d.tasksSuspended){if(d.stage>0)toolButton('领取基础补给',()=>commit('supply'));}
+    else if(modelArea==='school')toolButton('周岚 · 基础教学补给',()=>commit('supply'));
     else toolButton('返回学校领取基础补给',()=>area('school'));
    }
    if(d.flags.foundation){
@@ -561,13 +574,17 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
    const p=document.createElement('p'),before=stats(d),after=stats({...d,stage:4});
    p.textContent='每项消耗一份：'+MATERIALS.map(k=>NAMES[k]).join('、')+`。普通筑基用 6 小时，信用点 0。气血上限 ${before.hp} → ${after.hp}，灵力上限 ${before.mp} → ${after.mp}，攻击 ${before.atk} → ${after.atk}，防御 ${before.def} → ${after.def}。`;box.append(p);
    const confirm=(refined=false)=>{if(commit('foundation',null,{refined})){modal='';animate('筑基前期 · 气海初成',20);}};
-   modalButton('确认筑基',()=>confirm()).className='primary';
-   refinedChoice(d,{box,button:modalButton,ready:d.flags.ready,confirm:()=>confirm(true),plan:()=>panel('plan')});
+   const button=modalButton('确认筑基',()=>confirm());button.className='primary';
+   if(d.tasksSuspended)button.disabled=!ready(d);
+   else refinedChoice(d,{box,button:modalButton,ready:d.flags.ready,confirm:()=>confirm(true),plan:()=>panel('plan')});
   }
   if(modal==='jobs'){buttons.length=0;jobButtons();for(const b of buttons){modalButton(b.text,()=>{modal='';b.fn();}).disabled=b.disabled;}}
   if(modal==='pause'){
     if(!battle){
-     for(const [id,name] of [['skills','功法'],['bag','背包'],['route','修炼路线'],['guide','修行手册']])modalButton(name,()=>panel(id)).className='menu-tile';
+     for(const [id,name] of [['skills','功法'],['bag','背包'],['route','修炼路线'],['guide','修行手册']]){
+      if(d.tasksSuspended&&id==='route')continue;
+      modalButton(name,()=>id==='guide'&&d.tasksSuspended?openGuide('realm'):panel(id)).className='menu-tile';
+     }
      modalButton('走上街道',()=>streetTo(s().city?.site||destination(modelArea),{restore:true})).className='menu-tile';
     }
     modalButton('画质 · '+(reducedEffects?'流畅':'标准'),toggleGraphics);
@@ -702,7 +719,8 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   root.dataset.liveBattle=String(live);
   for(const button of combatLockedButtons)if(button.disabled!==!!battle)button.disabled=!!battle;
   const content=prompt();
-  hud.plan.hidden=!d.flags.field||!!battle||!!ceremony;
+  $('.journey-card').hidden=d.tasksSuspended&&!content.title;
+  hud.plan.hidden=d.tasksSuspended||!d.flags.field||!!battle||!!ceremony;
   if(shiftMessage&&(d.hours>=shiftMessage.endsAt||shiftMessage.until&&clock>=shiftMessage.until))shiftMessage=null;
   hud.shift.hidden=!shiftMessage||!!modal||!!battle||!!ceremony;
   if(!hud.shift.hidden){
@@ -718,7 +736,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   const sig=JSON.stringify([q,content,buttons.map(b=>[b.text,b.primary,b.disabled]),modal,!!battle?.outcome]);
   if(sig!==lastSignature){
    const hasDetail=!!content.body||buttons.length>0;
-   hud.toggle.hidden=!hasDetail;hud.plainTitle.hidden=hasDetail;
+   hud.toggle.hidden=!hasDetail;hud.plainTitle.hidden=hasDetail||!content.title;
    setText(hasDetail?hud.title:hud.plainTitle,content.title);
    setText(hud.body,content.body);
    hud.choices.replaceChildren();
@@ -764,7 +782,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   city.updateMarkers(!battle&&!cargoFloor?{x:wx,z:wz}:null);
   const indoor=['school','dojo','lab','home'].includes(modelArea);
   if(!battle){
-   if(modelArea==='school'&&quest(s())===2){
+   if(!s().tasksSuspended&&modelArea==='school'&&quest(s())===2){
     if(!schoolFramed){schoolFramed=true;frameSubjects([{x:0,z:postZ}]);}
    }else if(schoolFramed)leaveFraming();
   }
@@ -833,7 +851,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
     pose(target[0],at(.69),q,[.22,1.38,.22]);pose(target[1],at(1.00),q,[.49,.47,.37]);pose(target[2],at(.07),identity,[.55,.14,.53]);
     if(postHit&&age<.25)contactFx.impact(postHit,0,base,orbit,clock,sound);
    }
-   if(!cargoFloor){const radius=hasPracticePost(modelArea)?1.05:.63;
+   if(!cargoFloor&&(!s().tasksSuspended||hasPracticePost(modelArea))){const radius=hasPracticePost(modelArea)?1.05:.63;
     pose(ring,[base[0]+(modelArea==='home'?-3.1:0),wy+.035,base[2]+(modelArea==='home'?-2.23:-3)],[.7071,0,0,.7071],[radius,radius,.48]);}
   }
   if(entry?.rift&&battle?.outcome==='won'&&settled&&riftExitMark){
@@ -875,5 +893,5 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
    if(clock>=nextHudUpdate||!lastSignature)renderUI();else if(hold)updateHold();
    return true;
  }
- return {open,enterRift,startSiteJob,previewEncounter(){if(gridPreview){open();begin(previewId);}},enterSite,locked,questTitle:()=>ROUTE_TITLES[quest(s())]||TITLES[quest(s())],command:commit,commandError:()=>last,prepareAudio:sound.prepare,effectSound(kind){const resumed=sound.unlock();if(resumed)void resumed.then(()=>sound.play(kind));else sound.play(kind);},data:s,resume(){if(riftById[s().active?.id]&&!commit('recover'))return;if(s().city?.mode==='rooftop'){city.enterRoof(true);return;}if(s().city?.mode==='street'){city.show(s().city.target,{restore:true});}else open();},active:()=>active,key,tick,blur(){stop();if(active)panel('pause');},inspect:()=>({active,paused,modal,aiming,orbit,ceremony:ceremony?.label,quest:quest(s()),area:modelArea,instance:instanceLabel||null,streetBattle:outdoor(modelArea)&&!cargoFloor?battleBase:null,cargoGate:cargoFloor?{x:sideGate.x,z:sideGate.z,phase:cargoRelease!==null?'open':cargoChoice||'waiting',distance:Math.hypot(p.x-sideGate.x,p.z-sideGate.z)}:null,position:[p.x,p.z],goal:modelArea==='home'?Math.hypot(p.x+3.1,p.z+2.23):Math.hypot(p.x,p.z+3),discoveredRifts:Object.keys(s().discoveredRifts||{}),stage:s().stage,branch:s().branch,coreForm:s().coreForm,goldenTrait:s().goldenTrait,realmCap:stats(s()).cap,xp:s().xp,credits:s().credits,hp:battle?.p.hp??s().hp,mp:battle?.p.mp??s().mp,flags:{...s().flags},items:{...s().items},equipped:{...s().equipped},jobs:{...s().jobs},accepted:s().flags.accepted,trait:s().trait,wins:[...s().wins],samples:[...s().samples],battle:battle?{id:s().active?.id,outcome:battle.outcome,dodgeCasts:battle.dodgeCasts,hits:[...battle.hits],time:battle.seconds,branchHits:{...battle.branchHits},used:{...battle.used},cooldowns:{...battle.cd},player:{...battle.p},enemies:battle.enemies.map(e=>({kind:e.kind,rank:e.rank,theme:e.theme,attack:e.attack,x:e.x,z:e.z,hp:e.hp,phase:e.phase,time:e.time,duration:e.duration,yaw:e.yaw})),score:[...battle.score]}:null}),dispose(){closeCargoFloor();hide();sound.dispose();for(const [name,fn] of pointerListeners)window.removeEventListener(name,fn);root.remove();}};
+ return {open,enterRift,startSiteJob,previewEncounter(){if(gridPreview){open();begin(previewId);}},enterSite,locked,questTitle:()=>ROUTE_TITLES[quest(s())]||TITLES[quest(s())],command:commit,commandError:()=>last,prepareAudio:sound.prepare,effectSound(kind){const resumed=sound.unlock();if(resumed)void resumed.then(()=>sound.play(kind));else sound.play(kind);},data:s,resume(){if(riftById[s().active?.id]&&!commit('recover'))return;if(s().city?.mode==='rooftop'){city.enterRoof(true);return;}if(s().city?.mode==='street'){city.show(s().city.target,{restore:true});}else open();},active:()=>active,key,tick,blur(){stop();if(active)panel('pause');},inspect:()=>({active,paused,modal,aiming,orbit,ceremony:ceremony?.label,quest:s().tasksSuspended?null:quest(s()),area:modelArea,instance:instanceLabel||null,streetBattle:outdoor(modelArea)&&!cargoFloor?battleBase:null,cargoGate:cargoFloor?{x:sideGate.x,z:sideGate.z,phase:cargoRelease!==null?'open':cargoChoice||'waiting',distance:Math.hypot(p.x-sideGate.x,p.z-sideGate.z)}:null,position:[p.x,p.z],goal:modelArea==='home'?Math.hypot(p.x+3.1,p.z+2.23):Math.hypot(p.x,p.z+3),discoveredRifts:Object.keys(s().discoveredRifts||{}),stage:s().stage,branch:s().branch,coreForm:s().coreForm,goldenTrait:s().goldenTrait,realmCap:stats(s()).cap,xp:s().xp,credits:s().credits,hp:battle?.p.hp??s().hp,mp:battle?.p.mp??s().mp,flags:{...s().flags},items:{...s().items},equipped:{...s().equipped},jobs:{...s().jobs},accepted:s().flags.accepted,trait:s().trait,wins:[...s().wins],samples:[...s().samples],battle:battle?{id:s().active?.id,outcome:battle.outcome,dodgeCasts:battle.dodgeCasts,hits:[...battle.hits],time:battle.seconds,branchHits:{...battle.branchHits},used:{...battle.used},cooldowns:{...battle.cd},player:{...battle.p},enemies:battle.enemies.map(e=>({kind:e.kind,rank:e.rank,theme:e.theme,attack:e.attack,x:e.x,z:e.z,hp:e.hp,phase:e.phase,time:e.time,duration:e.duration,yaw:e.yaw})),score:[...battle.score]}:null}),dispose(){closeCargoFloor();hide();sound.dispose();for(const [name,fn] of pointerListeners)window.removeEventListener(name,fn);root.remove();}};
 }

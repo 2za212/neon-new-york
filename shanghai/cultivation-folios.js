@@ -99,7 +99,7 @@ export function renderTechniques(box,getData,equip,initial,training=null){
     choose(grid,id);detailHeader(detail,skill.icon,NAMES[id],slots[skill.slot]);
     detail.append(element('p','folio-effect',skill.effect));
     if(skill.cost){line(detail,'消耗',skill.cost);line(detail,'冷却',skill.cooldown);if(known)line(detail,'熟练度',d.mastery?.[id]||0);}
-    line(detail,'习得途径',skill.source);
+    if(!d.tasksSuspended||id==='sword')line(detail,'习得途径',skill.source);
     const active=known&&d.equipped[skill.slot]===id;
     // The introductory assignment explicitly records the player's first special-slot confirmation.
     const confirm=active&&skill.slot==='special'&&!d.flags.equipSpecial;
@@ -127,7 +127,8 @@ export function renderTechniques(box,getData,equip,initial,training=null){
 function studyControls(detail,d,id,{canStudy,commit,error},refresh){
  const panel=element('section','technique-study'),status=element('output','');
  const buttons=element('div','folio-choice-row'),skill=d.mastery[id]??0;
- const allowed=d.flags.duel&&canStudy();
+ const learnedBasics=d.tasksSuspended?d.stage>0:d.flags.duel;
+ const allowed=learnedBasics&&canStudy();
  panel.append(element('h4','','研习与参悟'));
  function apply(type,extra,button){
   if(commit(type,id,extra)){refresh();detail.querySelector('[data-study="'+button+'"]')?.focus({preventScroll:true});}
@@ -142,7 +143,7 @@ function studyControls(detail,d,id,{canStudy,commit,error},refresh){
   action(active?'已参悟 · '+label:label,choice,()=>apply('improveTechnique',{insight:choice},choice),
    !allowed||active||d.credits<35||skill<45);
  }
- panel.append(element('small','',!d.flags.duel?'完成学校入门后开放。':'研习两小时加 8 熟练度。参悟需熟练度 45 和 35 信用点。'),buttons,status);
+ panel.append(element('small','',!learnedBasics?(d.tasksSuspended?'觉醒后开放。':'完成学校入门后开放。'):'研习两小时加 8 熟练度。参悟需熟练度 45 和 35 信用点。'),buttons,status);
  detail.append(panel);
 }
 
@@ -165,7 +166,7 @@ export function renderInventory(box,d,initial,changeSlot=null){
     choose(grid,id);detailHeader(detail,itemIcons[id]??13,NAMES[id]||id,info.category);
     detail.append(element('p','folio-effect',info.use));line(detail,'持有数量',d.items[id]+' 份');
     if(d.bound?.[id]>0)line(detail,'绑定数量',Math.min(d.bound[id],d.items[id])+' 份');
-    if(info.source)line(detail,'来源',info.source);
+    if(info.source&&!d.tasksSuspended)line(detail,'来源',info.source);
   }
   for(const category of ['全部','丹药','材料','传承信物','法宝']){
    const tab=element('button','',category);tab.type='button';tab.setAttribute('aria-pressed',String(category==='全部'));

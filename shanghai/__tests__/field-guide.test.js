@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {evolve,fresh,stats} from '../cultivation-state.js';
+import {createStore,evolve,fresh,SAVE_KEY,stats} from '../cultivation-state.js';
 import {quickItem,unreadCount} from '../field-guide-rules.js';
 
 function awakened(extra={}){
@@ -60,4 +60,31 @@ it('settles an office assignment, updates contribution and marks real notices re
  d=evolve(d,{type:'waitForShift'});
  expect(d.hours).toBe(16);
  expect(d.bulletin.at(-1).title).toBe('城市换班');
+});
+
+it('retires active tasks on load and import while keeping the player and free exploration',()=>{
+ const legacy=awakened({trackedPlace:'school',contract:'sponsor',office:'dojo',xp:15,
+  active:{id:'job-dojo',instance:'legacy'},discoveredRifts:{'rift-stair':true},
+  bulletin:[{title:'委托结算',inbox:true},{title:'灵根觉醒',inbox:true}]});
+ Object.assign(legacy.flags,{accepted:'dojo','jobwin:dojo':true});
+ const original=JSON.stringify(legacy),entries=new Map([[SAVE_KEY,original]]);
+ const storage={getItem:key=>entries.get(key),setItem:(key,value)=>entries.set(key,value)};
+ const load=()=>createStore(storage,SAVE_KEY,{suspendTasks:true}),store=load();
+ const assertRetired=d=>{
+  expect(d.flags.accepted).toBeUndefined();
+  expect(d.flags['jobwin:dojo']).toBeUndefined();
+  expect(d.active).toBeNull();
+  expect(d.contract).toBeNull();
+  expect(d.trackedPlace).toBeUndefined();
+  expect(d.bulletin.map(row=>row.title)).toEqual(['灵根觉醒']);
+  expect([d.stage,d.xp,d.credits,d.items]).toEqual([legacy.stage,legacy.xp,legacy.credits,legacy.items]);
+ };
+ assertRetired(store.data);
+ expect(()=>store.apply({type:'accept',id:'dojo'})).toThrow('当前没有开放的任务');
+ expect(()=>store.apply({type:'enter',id:'field'})).toThrow('当前没有开放的任务');
+ store.apply({type:'trackPlace',id:'rift-stair'});
+ expect(load().data.trackedPlace).toBe('rift-stair');
+ store.importSave(original);
+ assertRetired(store.data);
+ expect(store.apply({type:'meditate',hours:'cap'}).xp).toBe(100);
 });
