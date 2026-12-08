@@ -70,11 +70,15 @@ export function evolve(input,event){
  const s=structuredClone(input),{type,id}=event;
  if(event.tx&&s.settled.includes(event.tx))return s;
  switch(type){
+ case 'flightScanRifts':
  case 'scanRifts':{
   const {x,z,radius=scanRadius}=event;
   need(!s.active&&Number.isFinite(x)&&Number.isFinite(z),'当前不能施展神识');
   need(Number.isFinite(radius)&&radius>=0&&radius<=scanRadius,'神识范围无效');
-  if(['street','rooftop'].includes(s.city?.mode)){
+  const inCity=['street','rooftop'].includes(s.city?.mode);
+  if(type==='flightScanRifts'){
+   need(inCity&&s.stage>0&&Math.abs(x)<=2200&&z>=-1350&&z<=1550,'空中神识起点无效');
+  }else if(inCity){
    need(Math.hypot(x-s.city.x,z-s.city.z)<.11,'神识起点已改变');
   }else{
    const anchor=SITES[id];

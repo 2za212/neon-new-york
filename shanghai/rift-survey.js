@@ -9,15 +9,15 @@ export function spiritWave(r,height){
  let parts,contact=null;
  function hideWave(){if(parts)for(const part of [parts.floor,parts.front,parts.burst,...parts.sparks])hidePart(r,part);}
  return {
-  update(origin,radius,age){
+  update(origin,radius,age,surfaceOrigin=origin){
    parts??={
     floor:r.spellPlane(13),front:r.spellCylinder(14),burst:r.spellPlane(6),
     sparks:Array.from({length:12},()=>r.spellPlane(17))
    };
    const reach=Math.max(.2,radius),[x,y,z]=origin;
    const strength=.82+.18*Math.min(1,age/.25);
-   contact={origin,radius,strength,tail:0};
-   r.lightSpiritSurfaces(origin,radius,strength);
+   contact={origin:surfaceOrigin,radius,strength,tail:0};
+   r.lightSpiritSurfaces(surfaceOrigin,radius,strength);
    const diameter=reach*2/.86,rise=.8+Math.min(reach*.15,5);
    r.pose(parts.floor,[x,y+.31,z],flat,[diameter,diameter,1]);
    r.pose(parts.front,[x,y+rise*.23,z],quaternion(0,age*.30,0),[reach,rise,reach]);

@@ -99,7 +99,7 @@
 }
 #city-journey:has(article:not([hidden])) { background: #090a18a6; pointer-events: auto; }
 #city-journey:has(article:not([hidden])) :is(.street-hud,.street-actions,.street-pad,[data-talk]) { visibility: hidden; }
-#city-journey[data-rooftop]:not([data-flying]) :is(.nav,.hud-chart,.street-hud),
+#city-journey[data-rooftop]:not([data-roof-phase=roof]) :is(.nav,.hud-chart,.street-hud),
 #city-journey[data-rooftop][data-ritual=true] :is(.street-pad,.journey-status) {display:none;}
 #city-journey .root-awakening {
  position:absolute;left:50%;bottom:18%;transform:translateX(-50%);white-space:nowrap;
@@ -108,8 +108,6 @@
 }
 #city-journey[data-sensing] :is(.street-pad,[data-talk],.street-hud button,.hud-chart,.journey-status button,.nav button) {pointer-events:none;}
 #city-journey[data-sensing] [data-action=explore] {color:#bbf3d6;border-color:#97d8bc;}
-#city-journey[data-rooftop][data-scout=true]:not([data-flying]) .nav {display:flex;}
-#city-journey[data-rooftop]:not([data-flying]) .nav button:not([data-action=explore]) {display:none;}
 #city-journey .roof-walk-map { display: block; width: 100%; max-height: 43cqh; object-fit: contain; margin: 8px 0 12px; }
 #city-journey h2 { font-size: 22px; line-height: 1.25; margin: 0 0 14px; }
 #city-journey article p { color: var(--hud-muted); margin: 6px 0 11px; }

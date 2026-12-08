@@ -44,6 +44,7 @@ export default async function(play){
   await button('降落').click();
   await wait(s=>s.city?.roof==='roof'&&!s.city.flight&&Math.abs(s.position[1]-31.14)<.12);
   assert.equal(await button('神识').isEnabled(),true);
+  for(const name of ['全城线路','技法','物品','街道菜单'])assert.equal(await button(name).isVisible(),true);
  });
  await play.step('展翼飞过屋顶并施展风雷遁',async()=>{
   const [x,,z]=(await state()).position;
@@ -108,12 +109,15 @@ export default async function(play){
   }finally{await page.keyboard.up('KeyW');}
   await play.reload();await wait(s=>s.ready&&s.city?.roof==='roof'&&!s.city.flight);
  });
- await play.step('天台神识扫过并在场景标识入口',async()=>{
+ await play.step('空中神识扫过并在场景标识入口',async()=>{
+  await button('身法').click();
+  await wait(s=>s.city?.flight==='flight');
   await button('神识').click();
-  await wait(s=>s.city?.senseRadius>5&&s.city.senseRadius<24);
-  await play.screenshot('rooftop-spirit-wave');
-  await wait(s=>s.city?.senseRadius===null&&s.cultivation.discoveredRifts.length===3);
+  await wait(s=>s.city?.flight==='flight'&&s.city.senseRadius>5&&s.city.senseRadius<24);
+  await play.screenshot('airborne-spirit-wave');
+  await wait(s=>s.city?.flight==='flight'&&s.city.senseRadius===null&&s.cultivation.discoveredRifts.length===3);
   assert.equal(await page.getByRole('dialog',{name:'神识'}).count(),0);
+  assert.equal(await button('神识').isEnabled(),true);
  });
  return {flight:true,dash:true,roofLanding:true,...await rifts(play)};
 }

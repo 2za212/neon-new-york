@@ -55,6 +55,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   notice(text){flightNotice.textContent=text;flightNotice.hidden=false;noticeUntil=performance.now()+2400;},
   land(p,floor){return j().command('flightLand',null,{x:p.x,z:p.z,roof:floor===roofSite.deckY&&onRoof(p.x,p.z)});}
  });
+ const canTravel=()=>!flight.flying&&!roof.phase;
  function syncFlightControls(){
   const available=enabled&&data().stage>0&&(!roof.phase||roof.phase==='roof');
   if(!flightNotice.hidden&&performance.now()>=noticeUntil)flightNotice.hidden=true;
@@ -67,9 +68,8 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   flightButton.title=flight.flying?'降落':flightHelp;
   flightButton.disabled=!r.flightPrepared||!!sense||flight.flying&&flight.phase!=='flight';
   boostButton.hidden=!flight.canBoost;
-  boostButton.disabled=flight.phase!=='flight';
-  senseButton.disabled=flight.flying;
-  senseButton.title=flight.flying?'降落后施展神识':'';
+  boostButton.disabled=!!sense||flight.phase!=='flight';
+  senseButton.disabled=!!sense||(flight.flying&&flight.phase!=='flight');
   root.toggleAttribute('data-flying',flight.flying);
  }
  flightButton.onclick=()=>{
@@ -84,7 +84,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(restore)move([point.x,roofSite.deckY,point.z],-Math.PI/2);
   dismiss(false);enabled=true;root.hidden=false;ui.dataset.journey='true';
   stick.reset();stopWalking();gauge.hide();npc?.(0,-900,0);visibleNpc=null;
-  root.dataset.rooftop='true';roof.begin(restore);tick(0);
+  root.dataset.rooftop='true';delete root.dataset.roofWalk;roof.begin(restore);tick(0);
  }
  function save(force=false){
   if(!enabled||flight.flying)return true;
@@ -101,7 +101,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  }
  function hide(){flight.clear();markers.clear();stick.reset();enabled=false;root.hidden=true;delete ui.dataset.journey;dismiss(false);npc?.(0,-900,0);visibleNpc=null;gauge.hide();}
  function show(id,{restore=false,walk=false,facePier=false}={}){
-  if(flight.flying)return;
+  if(!canTravel())return;
   stick.reset();delete root.dataset.rooftop;banner.hidden=true;
   const stop=stops[id]||stops.school,city=data().city;
   let seat=stop.arrival,angle=stop.yaw;
@@ -132,17 +132,19 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   button('收起地图',dismiss);
  }
  function explore(fromActivity=null){
-  if(sense||flight.flying||currentPanel||(roof.phase&&roof.phase!=='roof'))return false;
-  if(!fromActivity&&!save(true))return false;
-  const p=roof.phase?{...data().city,y:roofSite.deckY}:position();
+  const airborne=flight.flying;
+  if(sense||currentPanel||(airborne?flight.phase!=='flight':roof.phase&&roof.phase!=='roof'))return false;
+  if(!fromActivity&&!airborne&&!save(true))return false;
+  const p=roof.phase&&!airborne?{...data().city,y:roofSite.deckY}:position();
   const {x,z}=fromActivity||p;
   const origin=fromActivity?.origin??[x,p.y,z];
+  const surfaceOrigin=airborne?[x,Math.min(p.y,height(x,z)??p.y),z]:origin;
   const hits=scanRifts(x,z);
   stick.reset();stopWalking();
-  sense={fromActivity,x,z,origin,hits,next:0,age:0,radius:0};
+  sense={fromActivity,airborne,x,z,origin,surfaceOrigin,hits,next:0,age:0,radius:0};
   root.dataset.sensing='';
   sound('sense');
-  wave.update(origin,0,0);
+  wave.update(origin,0,0,surfaceOrigin);
   return true;
  }
  function endSense(linger=false){
@@ -156,11 +158,12 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   cast.age+=dt;
   // Start slowly so the leading edge is visible next to the player.
   cast.radius=scanRadius*Math.min(1,cast.age/2.15)**1.8;
-  wave.update(cast.origin,cast.radius,cast.age);
+  wave.update(cast.origin,cast.radius,cast.age,cast.surfaceOrigin);
   let next=cast.next;
   while(next<cast.hits.length&&cast.hits[next].distance<=cast.radius)next++;
   if(next>cast.next){
-   if(!j().command('scanRifts',cast.fromActivity?.site,{x:cast.x,z:cast.z,radius:cast.radius})){
+   const event=cast.airborne?'flightScanRifts':'scanRifts';
+   if(!j().command(event,cast.fromActivity?.site,{x:cast.x,z:cast.z,radius:cast.radius})){
     dismiss();return;
    }
    for(const {rift} of cast.hits.slice(cast.next,next))markers.reveal(rift.id);
@@ -184,7 +187,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  function plan(){
   currentPanel='plan';
   heading('修行打算','');
-  renderCultivationPlan(data(),{box,button,go:show,canTravel:!flight.flying,
+  renderCultivationPlan(data(),{box,button,go:show,canTravel:canTravel(),
    continueLabel:flight.flying?'返回飞行':'继续行走',continueAction:dismiss});
   button('关闭',dismiss);
  }
@@ -204,8 +207,8 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(completed)postLine('本班已完成。休息、打坐或办理其他作业时，游戏时间会向前走。');
   else{
    postLine('投入 '+current.cost+'，报酬为'+current.reward+'。'+(current.blocked?'办理条件：'+current.blocked+'。':'换班前到场登记即可。'));
-   button('步行去'+site.label,()=>navigate(current.site,{walk:true}),flight.flying);
-   button('接驳去'+site.label,()=>navigate(current.site),flight.flying);
+   button('步行去'+site.label,()=>navigate(current.site,{walk:true}),!canTravel());
+   button('接驳去'+site.label,()=>navigate(current.site),!canTravel());
   }
   postLine('本境已做过 '+practiceCount(d)+' / 3 种城市委托。做过两种，大境突破时可选精修。');
  }
@@ -226,7 +229,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    if(matches.some(site=>site.id===previous))select.value=previous;
    if(!matches.length)select.add(new Option('无匹配站点',''));
    select.disabled=!matches.length;
-   walk.disabled=ride.disabled=flight.flying||select.disabled;
+   walk.disabled=ride.disabled=!canTravel()||select.disabled;
   }
   search.addEventListener('input',filter);filter();
   const h=document.createElement('p');h.textContent=materials(data());box.append(h);
@@ -349,7 +352,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(!enabled)return;
   syncFlightControls();
   if(flight.flying){
-   const axes=currentPanel?neutralAxes:roofControls.axes(stick.axis);
+   const axes=currentPanel||sense?neutralAxes:roofControls.axes(stick.axis);
    if(flight.tick(dt,axes)){
     const p=position(),d=data();
     markers.update(d.discoveredRifts,p.x,p.z);
@@ -364,10 +367,11 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    roof.tick(currentPanel?0:dt);
    if(!roof.phase)return true;
    const d=data(),p=position(),action=roof.prompt(),quiet=!['roof','ascending','descending'].includes(roof.phase);
-   root.dataset.scout=String(roof.phase==='roof');markers.update(d.discoveredRifts,p.x,p.z);
+   root.dataset.roofPhase=roof.phase;markers.update(d.discoveredRifts,p.x,p.z);
    root.dataset.ritual=quiet?'true':'false';banner.hidden=roof.phase!=='awakened';
    updateCorners(d,d,'七街大厦 · 天台',p.x,p.z,headingAngle(),null,null);
-   route.hidden=true;questName.textContent=d.stage?'':'到天台坐垫处';
+   const title=d.stage?j().questTitle():'到天台坐垫处';
+   route.hidden=true;if(questName.textContent!==title)questName.textContent=title;
    talk.hidden=!action;if(action&&talkLabel.textContent!==action)talkLabel.textContent=action;
    return true;
   }
@@ -440,7 +444,16 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    return !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code);
   }
   if(!enabled)return false;
-  if(roof.phase){if(code==='KeyE'&&down&&!repeat)roof.interact();return !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code);}
+  if(roof.phase){
+   if(down&&!repeat){
+    if(code==='KeyE')roof.interact();
+    if(roof.phase==='roof'){
+     if(code==='KeyM')map();
+     if(code==='Escape')menu();
+    }
+   }
+   return !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code);
+  }
   const action={KeyM:map,KeyE:contact,Escape:menu}[code];
   if(!action)return false;
   if(down&&!repeat)action();

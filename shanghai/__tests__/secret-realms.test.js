@@ -14,6 +14,20 @@ it('discovers entrances in all directions within 100 metres',()=>{
  }
  for(const {x,z} of rifts){expect(streetHeight(x,z)).not.toBeNull();expect(streetWall(x,z)||schoolGateWall(x,z)).toBe(false);}
 });
+it('scans from the airborne position without changing the saved landing point',()=>{
+ let s=fresh();
+ for(const e of sitOnTerrace)s=evolve(s,e);
+ const {x,z}=riftById['rift-court'];
+ const scan={type:'flightScanRifts',x,z,radius:10};
+ expect(()=>evolve(s,scan)).toThrow();
+ s=evolve(s,{type:'awake'});
+ expect(()=>evolve(s,{...scan,type:'scanRifts'})).toThrow();
+ expect(()=>evolve(s,{...scan,x:2201})).toThrow();
+ expect(()=>evolve(s,{...scan,radius:101})).toThrow();
+ const surveyed=evolve(s,scan);
+ expect(surveyed.discoveredRifts).toEqual({'rift-court':true});
+ expect(surveyed.city).toEqual(s.city);
+});
 it('requires discovery and a physical entrance, rewards each clear once and carries excess cultivation into the next stage',()=>{
  let s=fresh();for(const e of [...sitOnTerrace,{type:'awake'},{type:'roofMove',x:158,z:-671},{type:'descendRoof'}])s=evolve(s,e);
  const enter={type:'enter',id:first.id,tx:'visit-1'};
