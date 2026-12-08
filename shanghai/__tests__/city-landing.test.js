@@ -37,3 +37,23 @@ it('sweeps the fall into an ordinary roof and keeps the contact height',()=>{
  expect(citySupport(x,z,2)).toBeLessThan(top);
 });
 
+it('keeps the hovering camera clear of the adjacent workshop roof edge',()=>{
+ const yaw=-.15;
+ const p=new Vector3(937.9,.25,1116.31);
+ const render={cameraPosition:[p.x-.57,p.y+2.2,p.z+3.76],
+  wingMount:()=>1,wingJoint:()=>1,wingMesh:()=>1,wingFilm:()=>1,windRibbon:()=>1,
+  spellPlane:()=>1,model:()=>1,showWings(){},turnWing(){},wingPoint:()=>[0,0,0],
+  pose(){},actor(){},camera:vi.fn(),blend(){},motion(){},flightMotion(){}};
+ const flight=cityFlight({r:render,position:()=>p,height:streetHeight,heading:()=>Math.PI+yaw,
+  land:()=>true,sound:()=>{},notice:()=>{},controls:{yaw:()=>yaw,turn(){},pitch:()=>.16,
+   cameraQ:()=>[0,0,0,1],sprinting:()=>false,braking:()=>false}});
+ expect(flight.start()).toBe(true);
+ for(let i=0;i<150;i++)flight.tick(1/60,{x:0,z:0});
+ expect(flight.phase).toBe('flight');
+ const [x,y,z]=render.camera.mock.lastCall[0];
+ expect(Math.hypot(x-p.x,z-p.z)).toBeLessThan(6.7);
+ expect(Math.hypot(x-p.x,z-p.z)).toBeGreaterThan(5);
+ expect(y).toBeGreaterThan(10);
+ expect(p.y).toBeCloseTo(8.65);
+});
+

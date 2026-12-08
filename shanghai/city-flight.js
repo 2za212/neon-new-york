@@ -148,8 +148,15 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
   }
  }
  function cameraClearance(p,dx,dy,dz){
+  const length=Math.hypot(dx,dz);
+  if(length<.01)return 1;
+  const padX=dx/length*.72,padZ=dz/length*.72;
   for(let i=1;i<=9;i++){
-   const f=i/9,ceiling=overhead(p.x+dx*f,p.z+dz*f);
+   const f=i/9,x=p.x+dx*f,z=p.z+dz*f;
+   // The camera has width at a roof edge even if its centre is in the next
+   // clear grid cell. Taper the clearance radius where the boom meets the actor.
+   const pad=Math.min(1,i/3),u=padX*pad,v=padZ*pad;
+   const ceiling=Math.max(overhead(x,z),overhead(x+u,z+v),overhead(x+v,z-u),overhead(x-v,z+u));
    if(ceiling>2.7&&ceiling+.65>p.y+1.02+dy*f)return Math.max(.17,(i-1)/9);
   }
   return 1;
