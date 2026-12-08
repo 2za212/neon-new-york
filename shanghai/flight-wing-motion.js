@@ -96,7 +96,7 @@ export function flightWingMotion(r){
    [side*gust.span*size*(.76+.47*progress),gust.length*size*(.78+.31*puff.drive),1]);
  }
  function draw(spread,phase,t,dt,speed,bank,lean,opening,yaw,pitch,vertical){
-  const drawn=phase!=='dash';
+  const drawn=phase!=='dash'&&phase!=='impact'&&(phase!=='land'||spread>.012);
   if(visible!==drawn){r.showWings(mount,drawn);visible=drawn;}
   const shedding=spread>.23&&(phase==='launch'||phase==='flight');
   showFilms(shedding&&speed>8);

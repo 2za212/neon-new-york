@@ -19,6 +19,7 @@ export async function walkToRooftop(play){
  async function walk(goal){
   for(let i=0;i<22;i++){
    const s=await state(),p=s.position,dist=distance(p,goal);
+   if(['ascending','descending'].includes(s.city?.roof))return;
    if(!s.city||s.mode!=='street'||s.cultivation.active)throw Error('步行途中离开街道');
    if(dist<.32)return;
    await turn(Math.atan2(p[0]-goal[0],p[2]-goal[1]));
@@ -33,17 +34,22 @@ export async function walkToRooftop(play){
  await street();
  const hud=page.locator('#city-journey');
  const prompt=name=>hud.getByRole('button',{name,exact:true});
- if(distance((await state()).position,rooftopWalk[0])>.4)throw Error('出门位置与住宅不符');
+ if(distance((await state()).position,rooftopWalk[0])>1.1)throw Error('出门位置与住宅不符');
  await prompt('全城线路').click();
  await page.getByRole('dialog',{name:'天台路线'}).waitFor();
  await prompt('收起地图').click();
  await play.screenshot('apartment-street');
- await play.keyboard.press('KeyE');await play.waitFor(s=>s.mode==='home'&&!s.city,{read});
- await play.keyboard.press('KeyE');await street();
- for(const point of rooftopWalk.slice(1))await walk(point);
- await prompt('乘梯上天台').waitFor();
- await play.screenshot('tower-entrance');
- await prompt('乘梯上天台').click();await play.advance(2.1);
+ await turn(Math.PI);
+ await page.keyboard.down('KeyW');
+ try{await play.waitFor(s=>s.mode==='home'&&!s.city,{read});}finally{await page.keyboard.up('KeyW');}
+ await turn(Math.PI);
+ await page.keyboard.down('KeyW');
+ try{await street();}finally{await page.keyboard.up('KeyW');}
+ await walk(rooftopWalk[1]);await play.screenshot('tower-entrance');
+ await walk(rooftopWalk.at(-1));
+ await play.waitFor(s=>s.city?.roof==='ascending',{read});
+ if(await prompt('乘梯上天台').isVisible())throw Error('外梯仍依赖按钮');
+ await play.advance(1.8);
  const midway=await state();
  if(midway.position[1]<3||midway.position[1]>28)throw Error('外梯没有沿大厦立面上升');
  await play.screenshot('tower-lift');
@@ -63,7 +69,8 @@ export async function walkToRooftop(play){
  await hud.getByText('灵根觉醒 · 炼气前期',{exact:true}).waitFor();
  await play.screenshot('spirit-root-awakening');
  await play.reload();await play.waitFor(s=>s.ready&&s.city?.roof==='roof'&&s.cultivation.stage===1&&s.cultivation.flags.spiritRoot,{read,timeoutMs:180000});
- await walk(rooftopWalk.at(-1));await prompt('乘梯下楼').click();
+ await walk(rooftopWalk.at(-1));
+ await play.waitFor(s=>s.city?.roof==='descending',{read});
  await play.waitFor(s=>s.city&&!s.city.roof&&s.position[1]<2,{read});
 }
 

@@ -46,13 +46,13 @@ export function createMotor(world, spawn, walkingSpeed = 3.4) {
       const nextZ = clamp(position.z + dz / count, bounds.minZ + radius, bounds.maxZ - radius);
       const floorX = stepFloor(nextX, position.z);
       const testFootX = grounded ? Math.max(position.y, floorX) : position.y;
-      if ((!world.isPlayable||world.isPlayable(nextX,position.z,radius))&&!overlaps(nextX, position.z, testFootX)) {
+      if ((!world.isPlayable||world.isPlayable(nextX,position.z,radius,testFootX))&&!overlaps(nextX, position.z, testFootX)) {
         position.x = nextX;
         if (grounded && floorX > position.y) position.y = floorX;
       }
       const floorZ = stepFloor(position.x, nextZ);
       const testFootZ = grounded ? Math.max(position.y, floorZ) : position.y;
-      if ((!world.isPlayable||world.isPlayable(position.x,nextZ,radius))&&!overlaps(position.x, nextZ, testFootZ)) {
+      if ((!world.isPlayable||world.isPlayable(position.x,nextZ,radius,testFootZ))&&!overlaps(position.x, nextZ, testFootZ)) {
         position.z = nextZ;
         if (grounded && floorZ > position.y) position.y = floorZ;
       }

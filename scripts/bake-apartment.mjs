@@ -21,6 +21,10 @@ const timber=new Set(['#84664e','#987e63','#a18970','#9f866b','#857660','#988268
 const fabrics=new Set(['#f1e6cf','#e3daca','#887c72','#aa9780','#50726e','#698983','#537d77','#bf9074','#a6aea1','#909781']);
 for(const p of shell){
  const [x,y,z]=p.position,[w,h,d]=p.scale,c=p.color;
+ if(z===5.65&&p.solid){
+  box(6.61,y,z,1.19,h,d,c);box(8.41,y,z,.35,h,d,c);box(7.76,2.72,z,1.28,.78,d,c);continue;
+ }
+ if(z>5.4&&z<5.56&&x>7.4&&x<8&&y<2.3)continue;
  if(['#477b79','#b17460','#657795','#e3daca'].includes(c))continue;
  let style=p.glow?light:timber.has(c)?wood:fabrics.has(c)?cloth:['#d5cabe','#bab3a9','#aaa99b'].includes(c)?plaster:steel;
  const palette={'#d5cabe':'#b1b8b1','#84664e':'#685045','#987e63':'#947a69','#a18970':'#99816c','#9f866b':'#8a7160','#273f52':'#263b55','#857660':'#465a5c','#988268':'#555958','#827866':'#56555b'};

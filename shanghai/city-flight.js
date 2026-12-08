@@ -1,24 +1,14 @@
-import field from './flight-clearance.json';
-import {decodeHeightmap} from './city-ground.js';
-import {onRoof,roofSite} from './rooftop-site.js';
-import {schoolGateWall} from './school-gate.js';
-import {streetWall} from './street-walls.js';
+import {cityColumn as overhead,citySupport,waterLevel} from './city-surfaces.js';
 import {Vector3,clamp,MathUtils} from './spatial.js';
 import {flightEffects} from './flight-effects.js';
 
-const launchDuration=1.15;
-let heights;
-function overhead(x,z){
- const i=Math.floor((x-field.x)/field.step),j=Math.floor((z-field.z)/field.step);
- if(i<0||j<0||i>=field.w||j>=field.h)return Infinity;
- heights??=decodeHeightmap(field);
- return heights[j*field.w+i];
-}
+const launchDuration=1.15,foldDuration=.43,touchdownDuration=.42;
+const gravity=18;
 
 export function cityFlight({r,position,height,heading,controls,land,sound,notice}){
  const effects=flightEffects(r,controls.cameraQ),velocity=new Vector3();
  effects.prepare();
- let phase='',age=0,clock=0,bearing=0,bank=0,lastBoost=null,takeoffY=0,landingY=0;
+ let phase='',age=0,clock=0,bearing=0,bank=0,lastBoost=null,takeoffY=0,impact=0,foldFrom=1;
  let headingLocked=0,pitchLocked=0,pitch=0,pace=0,lean=0,posture=0;
  const camera={yaw:0,elevation:.30,distance:4,boom:1,fov:Math.PI/3,roll:0};
  const cameraMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:1;
@@ -44,14 +34,44 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
   return true;
  }
  function descend(){
-  if(phase!=='flight')return;
-  const p=position(),roof=onRoof(p.x,p.z)&&p.y>=roofSite.deckY-.1;
-  const floor=roof?roofSite.deckY:height(p.x,p.z);
-  if(floor===null||(!roof&&(floor<-.55||overhead(p.x,p.z)>floor+2.7||streetWall(p.x,p.z)||schoolGateWall(p.x,p.z)))){
-   notice('移到开阔处再降落');return;
+  if(!['launch','flight','charge','dash'].includes(phase))return false;
+  if(phase==='launch'){
+   const t=clamp((age-.16)/(launchDuration-.16),0,1);
+   velocity.y+=8.4*6*t*(1-t)/(launchDuration-.16);
   }
-  landingY=floor;
-  velocity.set(0,0,0);pace=0;enter('land');
+  foldFrom=phase==='launch'?MathUtils.smoothstep(age,.03,.54):phase==='charge'?Math.max(.15,1-age*3):phase==='dash'?.12:1;
+  enter('land');
+  return true;
+ }
+
+ function fall(p,dt,axes,yaw){
+  const count=Math.max(1,Math.ceil(dt*Math.max(60,Math.hypot(velocity.x,velocity.z)*5)));
+  const step=dt/count;
+  for(let i=0;i<count;i++){
+   const oldY=p.y;
+   const steer=3.6;
+   const drag=Math.exp(-step*1.85);
+   velocity.x=velocity.x*drag+(Math.cos(yaw)*axes.x+Math.sin(yaw)*axes.z)*steer*step;
+   velocity.z=velocity.z*drag+(-Math.sin(yaw)*axes.x+Math.cos(yaw)*axes.z)*steer*step;
+   velocity.y=Math.max(-26,velocity.y-gravity*step);
+   const x=clamp(p.x+velocity.x*step,-2199,2199),z=clamp(p.z+velocity.z*step,-1349,1549);
+   // Block the entering side of a building while letting the other axis slide.
+   const pass=(a,b)=>overhead(a,b)<=Math.max(2.75,oldY+.04)||overhead(a,b)===overhead(p.x,p.z);
+   if(pass(x,p.z))p.x=x;else velocity.x=0;
+   if(pass(p.x,z))p.z=z;else velocity.z=0;
+   p.y=Math.min(274,oldY+velocity.y*step);
+   const floor=citySupport(p.x,p.z,oldY);
+   if(velocity.y<=0&&p.y<=floor){
+    p.y=floor;impact=clamp(-velocity.y/21,.12,1);
+    velocity.set(0,0,0);pace=0;
+    effects.impact(p,impact,floor===waterLevel);
+    sound(floor===waterLevel?'waterLand':'land');
+    enter('impact');
+    break;
+   }
+  }
+  pace=Math.hypot(velocity.x,velocity.z);
+  if(pace>.7)bearing+=angleDelta(bearing,Math.atan2(velocity.x,velocity.z))*(1-Math.exp(-dt*5));
  }
  function boost(){
   if(phase!=='flight')return;
@@ -136,14 +156,16 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
   const dash=phase==='dash',launch=phase==='launch',charge=phase==='charge';
   const gain=MathUtils.smoothstep(pace,3,46);
   const burst=dash?Math.exp(-age*5.7):0;
+  const contact=phase==='impact'?impact*Math.sin(Math.PI*clamp(age/.30,0,1))*Math.exp(-age*4):0;
+  const landing=phase==='land'?MathUtils.smoothstep(age,0,foldDuration):phase==='impact'?1:0;
   const kick=cameraMotion*(burst+.23*(launch?Math.exp(-((age-.53)**2)*49):0));
   const gather=charge?MathUtils.smoothstep(age,0,.23):0;
   camera.yaw+=angleDelta(camera.yaw,yaw)*(1-Math.exp(-dt*(dash?6.8:7.6)));
   const eyePitch=clamp(controls.pitch()-.16,-.30,.56);
   const cruise=.24+eyePitch+.10*clamp(-velocity.y/15,-1,1);
-  const elevation=cruise+opening*(.36-cruise);
+  const elevation=cruise+opening*(.36-cruise)+landing*(.20-cruise);
   camera.elevation=smooth(camera.elevation,elevation,dt,7.9);
-  const distance=dash?13.4:7.05+4.1*gain-gather*1.7*cameraMotion-opening*2.45;
+  const distance=dash?13.4:7.05+4.1*gain-gather*1.7*cameraMotion-opening*2.45-landing*3.25;
   camera.distance=smooth(camera.distance,distance,dt,dash?11:charge?12:5.8);
   const targetFov=Math.PI/3+cameraMotion*(gain*.21+(dash?.27:0)-gather*.12);
   camera.fov=smooth(camera.fov,targetFov,dt,dash?13:9);
@@ -154,7 +176,7 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
   camera.boom=Math.min(clearance,smooth(camera.boom,clearance,dt,5));
   const boom=camera.boom;
   const look=Math.min(.079,3.15/Math.max(1,pace))*clamp((boom-.45)*2,0,1);
-  const ex=dx*boom,ez=dz*boom,ey=(dy-kick*.32)*boom;
+  const ex=dx*boom,ez=dz*boom,ey=(dy-kick*.32-contact*.36*cameraMotion)*boom;
   const vx=ex-velocity.x*look,vz=ez-velocity.z*look,vy=ey-velocity.y*look*.42;
   r.camera([p.x+ex,p.y+1.02+ey,p.z+ez],
    controls.cameraQ(Math.atan2(vx,vz),Math.atan2(vy,Math.hypot(vx,vz)),camera.roll),
@@ -175,29 +197,29 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
    else bearing+=angleDelta(bearing,yaw+Math.PI)*(1-Math.exp(-dt*5.6));
    if(age>=launchDuration)enter('flight');
   }else if(phase==='land'){
-   p.y=Math.max(landingY,p.y-(8+Math.min(24,(p.y-landingY)*.8))*dt);
-   if(p.y<=landingY+.001){
-    if(land(p,landingY))clear();
-    else enter('flight');
-    return !!phase;
-   }
+   fall(p,dt,axes,yaw);
+  }else if(phase==='impact'){
+   effects.touchdown(age);
+   if(age>=touchdownDuration&&land(p,p.y)) {clear();return false;}
   }else airMove(p,dt,axes,yaw,steering);
   const dash=phase==='dash',launch=phase==='launch';
   const glide=MathUtils.smoothstep(pace,2,29);
   const cruisePitch=clamp(.39+glide*.84-pitch*(.48+.39*glide),.14,1.53);
-  const pitchTarget=phase==='land'?-.13:cruisePitch+opening*(-.24-cruisePitch);
+  const compress=phase==='impact'?Math.sin(Math.PI*clamp(age/.32,0,1))*impact:0;
+  const pitchTarget=phase==='land'?-.04:phase==='impact'?compress*.58:cruisePitch+opening*(-.24-cruisePitch);
   lean=smooth(lean,pitchTarget,dt,6.8);
-  if(phase==='land')bank=smooth(bank,0,dt,5);
+  if(phase==='land'||phase==='impact')bank=smooth(bank,0,dt,7);
   const wings=launch?MathUtils.smoothstep(age,.03,.54):
-   phase==='land'?clamp((p.y-landingY)/4,0,1):phase==='charge'?Math.max(.15,1-age*3):dash?.12:1;
+   phase==='land'?foldFrom*(1-MathUtils.smoothstep(age,0,foldDuration)):phase==='impact'?0:phase==='charge'?Math.max(.15,1-age*3):dash?.12:1;
   const bob=phase==='flight'?Math.sin(clock*4.3)*.095*(1-clamp(pace/22,0,1))*MathUtils.smoothstep(age,0,.29):0;
   const body=p.clone(),hips=.64;
   const across=hips*Math.sin(bank),along=hips*Math.cos(bank)*Math.sin(lean);
   body.x+=across*Math.cos(bearing)-along*Math.sin(bearing);
-  body.y+=bob+hips*(1-Math.cos(bank)*Math.cos(lean));
+  body.y+=bob+hips*(1-Math.cos(bank)*Math.cos(lean))-compress*.16;
   body.z-=across*Math.sin(bearing)+along*Math.cos(bearing);
-  posture=smooth(posture,phase==='land'?0:glide,dt,5.5);
+  posture=smooth(posture,phase==='land'||phase==='impact'?0:glide,dt,5.5);
   if(launch&&age<.30)r.motion('Jump');
+  else if(phase==='impact')r.motion('Idle');
   else r.flightMotion(posture);
   r.actor(body.toArray(),bearing,!dash,lean,bank);
   effects.draw(p,bearing,wings,phase,age,clock,dt,pace,lastBoost,bank,lean,opening,phase==='charge'||dash?pitchLocked:pitch,velocity.y);
@@ -209,5 +231,5 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
   if(!phase)return;
   phase='';effects.clear();velocity.set(0,0,0);
  }
- return {start,descend,boost,tick,clear,get phase(){return phase;},get heading(){return bearing;},get flying(){return !!phase;},get canBoost(){return inAir();}};
+ return {start,descend,boost,tick,clear,get phase(){return phase;},get heading(){return bearing;},get flying(){return !!phase;},get canBoost(){return inAir();},get canDescend(){return !['','land','impact'].includes(phase);}};
 }

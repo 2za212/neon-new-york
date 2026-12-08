@@ -8,3 +8,4 @@ export function onRoof(x,z){
    &&(x>=161.8||Math.abs(z-roofSite.lift[1])<=1.14);
 }
 export function atCushion(x,z){return Math.hypot(x-roofSite.cushion[0],z-roofSite.cushion[1])<=1.25;}
+export function onRoofLift(x,z){return Math.abs(x-roofSite.lift[0])<.74&&Math.abs(z-roofSite.lift[1])<1.07;}

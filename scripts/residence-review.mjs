@@ -81,9 +81,9 @@ export default async function(play,{continueTour=false,opening=false,checkIntro=
  await play.step('从住宅走到单元出口',async()=>{
    for(const [x,z] of [[2.78,.43],[5.8,.45],[6.65,.43],[6.65,-1.75],[7.77,-1.75],[7.77,4.9]])await walk(x,z);
    await captureLocation('stair-landing');
-   if(opening)await p.getByRole('button',{name:'出门',exact:true}).waitFor();
-   await play.keyboard.press('KeyE');
-   await wait(s=>s.mode==='street'&&!s.cultivation.active);
+   if(await p.getByRole('button',{name:'出门',exact:true}).isVisible())throw Error('单元门仍有出门按钮');
+   await p.keyboard.down('KeyS');
+   try{await wait(s=>s.mode==='street'&&!s.cultivation.active);}finally{await p.keyboard.up('KeyS');}
  });
  if(opening)await play.step('沿街走到大厦，乘梯上楼并在天台觉醒',()=>walkToRooftop(play));
  if(continueTour)return {animated,exitReached:true};

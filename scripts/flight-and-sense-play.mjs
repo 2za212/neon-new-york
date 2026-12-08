@@ -41,7 +41,13 @@ export default async function(play){
   const turned=await state();
   assert.ok(turned.yaw<hover.yaw-.13,'D 应改变飞行朝向');
   assert.ok(Math.hypot(turned.position[0]-hover.position[0],turned.position[2]-hover.position[2])<.12,'悬停转向不应横移');
-  await button('降落').click();
+  await button('收起').click();
+  await wait(s=>s.city?.flight==='land'&&s.position[1]>36);
+  await play.advance(.32);
+  const falling=await state();
+  assert.equal(falling.city.flight,'land');
+  assert.ok(falling.position[1]<hover.position[1]&&falling.position[1]>31.4,'收翼应经过空中下坠阶段');
+  await wait(s=>s.city?.flight==='impact'&&Math.abs(s.position[1]-31.14)<.12);
   await wait(s=>s.city?.roof==='roof'&&!s.city.flight&&Math.abs(s.position[1]-31.14)<.12);
   assert.equal(await button('神识').isEnabled(),true);
   for(const name of ['全城线路','技法','物品','街道菜单'])assert.equal(await button(name).isVisible(),true);

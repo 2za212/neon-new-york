@@ -92,7 +92,9 @@ export function evolve(input,event){
  case 'cityMove': {
   need(!s.active&&s.city?.mode!=='rooftop'&&SITES[id],'当前不能进入街道');
   const {x,z}=event;need(Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<=2200&&z>=-1350&&z<=1550,'街面位置无效');
-  s.city={...s.city,mode:'street',contact:null,target:id,x,z};break;
+  const {y}=event;
+  need(y===undefined||Number.isFinite(y)&&y>=-2&&y<=274,'街面高度无效');
+  s.city={...s.city,mode:'street',contact:null,target:id,x,z,y};break;
  }
  case 'cityVisit': {
   need(!s.active&&SITES[id]&&s.city?.mode==='street'&&Math.hypot(s.city.x-event.x,s.city.z-event.z)<3,'请走到现场');
@@ -134,19 +136,24 @@ export function evolve(input,event){
  }
  case 'film':s.film=true;break;
  case 'leaveHome':{
-  need(s.stage===0&&!s.active&&(!s.city||s.city.mode==='doorway'),'请从住宅单元门出发');
+  need(!s.active&&(s.city?.mode==='doorway'||!s.city&&s.stage===0),'请从住宅单元门出发');
+  const {x=SITES.home.x,z=SITES.home.z,y}=event;
+  need(Number.isFinite(x)&&Number.isFinite(z)&&Math.hypot(x-SITES.home.x,z-SITES.home.z)<2&&
+   (y===undefined||Number.isFinite(y)&&Math.abs(y)<2),'单元门位置无效');
   s.flags.leftHome=true;
-  s.city={...s.city,mode:'street',roofWalk:true,site:'home',target:'terrace',contact:null,x:SITES.home.x,z:SITES.home.z};
+  s.city={...s.city,mode:'street',roofWalk:!s.stage||undefined,site:'home',target:s.stage?s.city.target:'terrace',contact:null,x,y,z};
   break;
  }
  case 'returnHome':{
-  need(s.city?.roofWalk&&s.city.mode==='street'&&s.city.contact==='home','请先走到单元门');
+  need(!s.active&&s.city?.mode==='street'&&s.city.contact==='home','请先走到单元门');
   s.city.mode='doorway';break;
  }
  case 'elapsed':{need(!s.active&&Number.isFinite(event.seconds)&&event.seconds>0&&event.seconds<=30,'非安全行动时间');s.hours+=event.seconds/720;s.metrics.seconds+=event.seconds;s.mp=Math.min(stats(s).mp,s.mp+3*Math.max(0,Math.min(event.seconds,event.recovery||0)));break;}
  case 'ascendRoof':{
   need(!s.active&&s.city?.mode==='street'&&s.city.contact==='terrace'&&Math.hypot(s.city.x-roofSite.lift[0],s.city.z-roofSite.lift[1])<3,'请先走到七街大厦外梯');
-  Object.assign(s.city,{mode:'rooftop',site:'terrace',x:roofSite.lift[0],z:roofSite.lift[1],meditating:false});break;
+  const {x=roofSite.lift[0],z=roofSite.lift[1]}=event;
+  need(onRoof(x,z)&&Math.hypot(x-s.city.x,z-s.city.z)<3,'请站上天台外梯');
+  Object.assign(s.city,{mode:'rooftop',site:'terrace',x,y:roofSite.deckY,z,meditating:false});break;
  }
  case 'roofMove':{
   need(s.city?.mode==='rooftop'&&!s.city.meditating&&onRoof(event.x,event.z),'请在天台内行走');
@@ -158,14 +165,17 @@ export function evolve(input,event){
  }
  case 'descendRoof':{
   need(s.city?.mode==='rooftop'&&!s.city.meditating&&Math.hypot(s.city.x-roofSite.lift[0],s.city.z-roofSite.lift[1])<2,'请回到天台外梯');
-  Object.assign(s.city,{mode:'street',x:roofSite.lift[0],z:roofSite.lift[1],target:s.stage?'school':'terrace',contact:null});break;
+  const {x=s.city.x,z=s.city.z,y}=event;
+  need(Math.hypot(x-s.city.x,z-s.city.z)<.1&&(y===undefined||Number.isFinite(y)&&Math.abs(y)<2),'请站在外梯内');
+  Object.assign(s.city,{mode:'street',x,y,z,target:s.stage?'school':'terrace',contact:null});break;
  }
  case 'flightLand':{
-  const {x,z,roof}=event;
+  const {x,z,y,roof}=event;
   need(!s.active&&s.stage>0&&['street','rooftop'].includes(s.city?.mode),'当前不能飞行');
   need(Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<=2200&&z>=-1350&&z<=1550,'降落位置无效');
   need(!roof||onRoof(x,z),'请落在天台内');
-  Object.assign(s.city,{mode:roof?'rooftop':'street',x,z,contact:null,meditating:false});
+  need(y===undefined||Number.isFinite(y)&&y>=-2&&y<=274,'落地高度无效');
+  Object.assign(s.city,{mode:roof?'rooftop':'street',x,z,y,contact:null,meditating:false});
   if(roof)s.city.site='terrace';
   break;
  }

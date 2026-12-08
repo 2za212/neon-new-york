@@ -1,6 +1,6 @@
 import {Vector3,quaternion,clamp} from './spatial.js';
 import {createMotor} from './motor.js';
-import {roofSite as roof,onRoof,atCushion} from './rooftop-site.js';
+import {roofSite as roof,onRoof,atCushion,onRoofLift} from './rooftop-site.js';
 import clips from './durations.json';
 const [lx,lz]=roof.lift,[mx,mz]=roof.cushion,Y=roof.deckY,ident=[0,0,0,1];
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
@@ -35,7 +35,7 @@ export function rooftopPieces(sign){
 
 export function rooftopScene({r,position,command,data,yaw,turn,axes,sprinting,cameraQ,aspect,ground,leave}){
  let seatStart=null;
- let phase='',age=0,bodyYaw=0,lastSaved=null,saveTimer=0,platform,lights,lastLiftY;
+ let phase='',age=0,bodyYaw=0,lastSaved=null,saveTimer=0,platform,lights,lastLiftY,liftArmed=false,lower=0;
  const walker=createMotor({ground:()=>Y,isPlayable:onRoof,
   bounds:{minX:roof.west,maxX:roof.east,minZ:roof.south,maxZ:roof.north},colliders:[]},new Vector3(lx,Y,lz),1.7);
  function lift(y){
@@ -43,10 +43,14 @@ export function rooftopScene({r,position,command,data,yaw,turn,axes,sprinting,ca
   if(lastLiftY!==y){r.pose(platform,[lx,y-.12,lz],ident,[2.08,.22,2.84]);lastLiftY=y;}
  }
  function enter(next){phase=next;age=0;}
- function begin(restoring=false){
+ function begin(restoring=false,arrival=null){
   const city=data().city;
-  walker.reset();walker.position.set(restoring&&onRoof(city.x,city.z)?city.x:lx,Y,restoring&&onRoof(city.x,city.z)?city.z:lz);
-  turn(-Math.PI/2);bodyYaw=Math.PI/2;lastSaved=null;saveTimer=0;
+  const p=position(),x=restoring?city.x:p.x,z=restoring?city.z:p.z;
+  lower=ground(x,z)??ground(lx,lz)??0;
+  walker.reset(arrival?.heading??Math.PI/2);
+  walker.position.set(onRoof(x,z)?x:lx,restoring?Y:lower,onRoof(x,z)?z:lz);
+  turn(arrival?.yaw??-Math.PI/2);bodyYaw=arrival?.heading??Math.PI/2;lastSaved=null;saveTimer=0;
+  liftArmed=!onRoofLift(walker.position.x,walker.position.z);
   enter(restoring?(city.meditating?'seated':'roof'):'ascending');
   if(city.meditating){seatStart=[walker.position.x,walker.position.z];bodyYaw=0;r.motion('meditate-enter',true);}
  }
@@ -63,18 +67,13 @@ export function rooftopScene({r,position,command,data,yaw,turn,axes,sprinting,ca
  }
  function prompt(){
   if(phase==='saveFailed')return '重试觉醒';
-  if(phase==='roof'&&atCushion(walker.position.x,walker.position.z)&&!data().flags.awake)return '盘坐';
-  if(phase==='roof'&&Math.hypot(walker.position.x-lx,walker.position.z-lz)<1.7)return '乘梯下楼';
   return '';
  }
  function finish(){
   if(command('awake'))enter('awakened');else enter('saveFailed');
  }
  function interact(){
-  const action=prompt();
-  if(action==='重试觉醒')finish();
-  else if(action==='盘坐')startMeditation();
-  else if(action==='乘梯下楼'&&save(true))enter('descending');
+  if(phase==='saveFailed')finish();
  }
  function sky(t,fade){
   if(!lights)lights=[r.spellPlane(12),r.spellPlane(1),r.spellPlane(0),...Array.from({length:14},()=>r.spellPlane(2))];
@@ -90,22 +89,28 @@ export function rooftopScene({r,position,command,data,yaw,turn,axes,sprinting,ca
  function clearSky(){if(lights)for(const id of lights)r.pose(id,[0,-900,0],ident,[.001,.001,.001]);}
  function tick(dt){
   if(!phase)return false;
-  age+=dt;const p=walker.position,lower=ground(lx,lz)??0;
+  age+=dt;const p=walker.position;
   let angle=yaw(),pitch=.16,distance=3.8,lookUp=1.1;
   if(phase==='ascending'||phase==='descending'){
    const up=phase==='ascending',f=smooth(age/4.6);
-   p.set(lx,lower+(Y-lower)*(up?f:1-f),lz);lift(p.y);r.motion('Idle');
+   p.y=lower+(Y-lower)*(up?f:1-f);lift(p.y);r.motion('Idle');
    if(age>=4.6){
-    if(up)enter('roof');
-    else if(command('descendRoof')){phase='';leave();return true;}
-    else{p.y=Y;lift(Y);enter('roof');}
+    const {x,y,z}=p;
+    if(up&&command('ascendRoof',null,{x,z}))enter('roof');
+    if(!up&&command('descendRoof',null,{x,y,z})){
+     position().copy(p);phase='';leave({yaw:angle,heading:bodyYaw,continuous:true});return true;
+    }
    }
   }else if(phase==='roof'){
    lift(Y);
    const input=axes(),st=walker.update(dt,{moveX:input.x,moveZ:-input.z,sprint:sprinting()},angle);
    if(st.speed>.08)bodyYaw=st.heading;
    r.motion(st.speed>.08?(st.sprinting?'Running':'Walking'):'Idle');
-   if(!data().flags.awake&&atCushion(p.x,p.z))startMeditation();
+   const aboard=onRoofLift(p.x,p.z);
+   if(!aboard)liftArmed=true;
+   if(aboard&&liftArmed&&save(true)){
+    liftArmed=false;lower=ground(p.x,p.z)??ground(lx,lz)??0;enter('descending');
+   }else if(!data().flags.awake&&atCushion(p.x,p.z))startMeditation();
    else if((saveTimer+=dt)>2){saveTimer=0;save();}
   }else{
    lift(Y);angle=Math.PI+.18;distance=5;lookUp=1.35;pitch=.09;

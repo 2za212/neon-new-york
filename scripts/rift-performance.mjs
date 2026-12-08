@@ -27,13 +27,17 @@ export default async function(play){
   const u=new URL(location.href);u.searchParams.set('play','cultivation');u.searchParams.set('cultivation-slot',slot);
   history.replaceState(null,'',u);localStorage.setItem(key+'.'+slot,JSON.stringify(save));
  },{save,slot:randomUUID(),key:SAVE_KEY});
- await play.reload();await play.page.getByRole('button',{name:'出门',exact:true}).waitFor();
- await watchInput('keydown');await play.keyboard.press('KeyE');
+ const read='shanghai.player',wait=fn=>play.waitFor(fn,{read,timeoutMs:120000});
+ async function cross(key,mode){
+  await play.keyboard.down(key);
+  try{await wait(s=>s.mode===mode);}finally{await play.keyboard.up(key);}
+ }
+ await play.reload();await wait(s=>s.ready&&s.mode==='home');
+ await watchInput('keydown');await cross('KeyS','street');
  transitions.door=await play.page.evaluate(()=>window.perfTransition);
- await play.waitFor(s=>s.ready&&s.mode==='street',{read:'shanghai.player',timeoutMs:120000});
- // The same doorway after the street is resident distinguishes cold startup from a normal return.
- await play.keyboard.press('KeyE');await play.page.getByRole('button',{name:'出门',exact:true}).waitFor();
- await watchInput('keydown');await play.keyboard.press('KeyE');
+ await wait(s=>s.ready&&s.mode==='street');
+ await cross('KeyW','home');
+ await watchInput('keydown');await cross('KeyS','street');
  transitions.returnDoor=await play.page.evaluate(()=>window.perfTransition);
  const sample=async label=>{
   timings[label]=await play.page.evaluate(()=>new Promise((resolve,reject)=>{

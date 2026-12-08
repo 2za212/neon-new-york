@@ -1,9 +1,9 @@
-// Bake a conservative column height from the shipped city, in three-metre cells.
+// Bake a conservative column height from the shipped city, in 1.5-metre cells at 1/16 metre precision.
 const fs = require('node:fs');
 const path = require('node:path');
 const encodeHeightmap = require('./encode-heightmap.cjs');
-const step = 3, x = -2202, z = -1353, w = 1468, h = 969;
-const heights = new Uint8Array(w * h);
+const step = 1.5, x = -2202, z = -1353, w = 2936, h = 1938;
+const heights = new Uint16Array(w * h);
 const city = path.join(__dirname, '../shanghai/city');
 
 for (const name of fs.readdirSync(city).filter(file => file.endsWith('.glb'))) {
@@ -37,11 +37,12 @@ for (const name of fs.readdirSync(city).filter(file => file.endsWith('.glb'))) {
      const v=((cz-az)*dx+(ax-cx)*dz)/determinant;
      const q=1-u-v;
      if(Math.min(u,v,q)<-.012)continue;
-     const elevation=Math.ceil(u*ay+v*by+q*cy);
-     if(elevation>heights[row*w+col])heights[row*w+col]=Math.min(255,elevation);
+     const elevation=Math.round((u*ay+v*by+q*cy)*16);
+     if(elevation>heights[row*w+col])heights[row*w+col]=elevation;
     }
    }
   }
  }
 }
-fs.writeFileSync(path.join(__dirname,'../shanghai/flight-clearance.json'),JSON.stringify({x,z,w,h,step,...encodeHeightmap(heights)})+'\n');
+const hi=Uint8Array.from(heights,v=>v>>8),lo=Uint8Array.from(heights,v=>v&255);
+fs.writeFileSync(path.join(__dirname,'../shanghai/flight-clearance.json'),JSON.stringify({x,z,w,h,step,hi:encodeHeightmap(hi),lo:encodeHeightmap(lo)})+'\n');

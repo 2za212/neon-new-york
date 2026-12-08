@@ -1,7 +1,8 @@
+import {citySupport} from './city-surfaces.js';
 import {scanRifts,scanRadius,closestEntrance} from './secret-realms.js';
 import {spiritWave,entranceMarkers} from './rift-survey.js';
 import {approachPath,rooftopDirections} from './school-walk.js';
-import {roofSite,onRoof} from './rooftop-site.js';
+import {roofSite,onRoof,onRoofLift} from './rooftop-site.js';
 import {cityFlight} from './city-flight.js';
 import {rooftopScene} from './rooftop.js';
 import {renderTechniques,renderInventory} from './cultivation-folios.js';
@@ -22,11 +23,11 @@ import './street-journey.css';
 const flightHelp='W／摇杆前进，松开悬停，A/D 转向，S 刹车，Shift 加速。抬头爬升，低头俯冲。';
 const neutralAxes={x:0,z:0};
 
-export function streetJourney({r,ui,height,move,position,headingAngle,stopWalking,getJourney,returnToDoor,roofControls}){
+export function streetJourney({r,ui,height,move,position,headingAngle,stopWalking,getJourney,returnToDoor,roofControls,transporting}){
  const stops=resolveStops(height,streetWall),sites=Object.values(stops),yards=new Map();let npc,visibleNpc=null;
  const gauge=createPierGauge(r),markers=entranceMarkers(r,height);
  const wave=spiritWave(r,height);
- let streetHudElapsed=0,sense=null;
+ let streetHudElapsed=0,sense=null,liftArmed=true;
  const root=document.createElement('section');root.id='city-journey';root.className='scroll-hud';root.hidden=true;
  root.innerHTML=`
   ${cornerHud(true)}
@@ -45,7 +46,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  let enabled=false,target='school',walkingRoute=false,nearest=null,lastSaved=null,saveTimer=0,currentPanel='',returnFromMap=null;
  const j=()=>getJourney(),data=()=>j().data();
  const roof=rooftopScene({r,position,ground:height,data,...roofControls,axes:()=>roofControls.axes(stick.axis),
-  command:(...args)=>j().command(...args),leave:()=>show(data().city.target,{restore:true})});
+  command:(...args)=>j().command(...args),leave:arrival=>{liftArmed=false;show(data().city.target,{restore:true,arrival});}});
  const flightPanel=root.querySelector('.flight-controls'),flightButton=flightPanel.querySelector('[data-flight]');
  const boostButton=flightPanel.querySelector('[data-boost]'),senseButton=root.querySelector('[data-action=explore]');
  const flightNotice=flightPanel.querySelector('.flight-notice');
@@ -53,44 +54,46 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  const sound=kind=>j().effectSound(kind);
  const flight=cityFlight({r,position,height,heading:()=>roof.phase==='roof'?roof.heading:headingAngle(),controls:roofControls,sound,
   notice(text){flightNotice.textContent=text;flightNotice.hidden=false;noticeUntil=performance.now()+2400;},
-  land(p,floor){return j().command('flightLand',null,{x:p.x,z:p.z,roof:floor===roofSite.deckY&&onRoof(p.x,p.z)});}
+  land(p,floor){return j().command('flightLand',null,{x:p.x,z:p.z,y:floor,roof:floor===roofSite.deckY&&onRoof(p.x,p.z)});}
  });
- const canTravel=()=>!flight.flying&&!roof.phase;
+ const canTravel=()=>!flight.flying&&!roof.phase&&!transporting();
  function syncFlightControls(){
   const available=enabled&&data().stage>0&&(!roof.phase||roof.phase==='roof');
   if(!flightNotice.hidden&&performance.now()>=noticeUntil)flightNotice.hidden=true;
-  const key=[available,r.flightPrepared,flight.phase,!!currentPanel,!!sense].join('/');
+  const key=[available,r.flightPrepared,flight.phase,!!currentPanel,!!sense,transporting()].join('/');
   if(key===lastFlightControls)return;
   lastFlightControls=key;
   flightPanel.hidden=!available||!!currentPanel;
-  const label=flight.flying?'降落':'身法';
+  const label=flight.flying?'收起':'身法';
   if(flightButton.textContent!==label)flightButton.textContent=label;
-  flightButton.title=flight.flying?'降落':flightHelp;
-  flightButton.disabled=!r.flightPrepared||!!sense||flight.flying&&flight.phase!=='flight';
+  flightButton.title=flight.flying?'收起':flightHelp;
+  flightButton.disabled=!r.flightPrepared||transporting()||flight.flying&&!flight.canDescend;
   boostButton.hidden=!flight.canBoost;
   boostButton.disabled=!!sense||flight.phase!=='flight';
   senseButton.disabled=!r.flightPrepared||!!sense||(flight.flying&&flight.phase!=='flight');
   root.toggleAttribute('data-flying',flight.flying);
  }
  flightButton.onclick=()=>{
-  if(flight.flying){flight.descend();return;}
-  if(sense||currentPanel||!save(true))return;
+  if(flight.flying){if(flight.descend()){syncFlightControls();}return;}
+  if(sense||currentPanel||transporting()||!save(true))return;
   if(flight.start()){streetHudElapsed=.1;syncFlightControls();}
  };
  boostButton.onclick=()=>flight.boost();
  const banner=document.createElement('output');banner.className='root-awakening';banner.textContent='灵根觉醒 · 炼气前期';banner.hidden=true;root.append(banner);
- function enterRoof(restore=false){
+ function enterRoof(restore=false,arrival=null){
   const point=data().city;
-  if(restore)move([point.x,roofSite.deckY,point.z],-Math.PI/2);
+  if(restore)move([point.x,roofSite.deckY,point.z],arrival?.yaw??-Math.PI/2,arrival);
   dismiss(false);enabled=true;root.hidden=false;ui.dataset.journey='true';
   stick.reset();stopWalking();gauge.hide();npc?.(0,-900,0);visibleNpc=null;
-  root.dataset.rooftop='true';delete root.dataset.roofWalk;roof.begin(restore);tick(0);
+  root.dataset.rooftop='true';delete root.dataset.roofWalk;roof.begin(restore,arrival);tick(0);
  }
  function save(force=false){
-  if(!enabled||flight.flying)return true;
+  if(!enabled||flight.flying||transporting())return true;
   if(roof.phase)return roof.save(force);
-  const {x,z}=position();if(!force&&lastSaved&&Math.hypot(lastSaved.x-x,lastSaved.z-z)<.75)return true;
-  if(!j().command('cityMove',target,{x,z}))return false;lastSaved={x,z};return true;
+  const {x,y,z}=position();if(!force&&lastSaved&&Math.hypot(lastSaved.x-x,lastSaved.y-y,lastSaved.z-z)<.75)return true;
+  const floor=citySupport(x,z,y);
+  if(y-floor>.4)return true;
+  if(!j().command('cityMove',target,{x,z,y:floor}))return false;lastSaved={x,y,z};return true;
  }
  function dismiss(restore=true){
   if(sense)endSense();else wave.clear();
@@ -100,7 +103,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(restore)back?.();
  }
  function hide(){flight.clear();markers.clear();stick.reset();enabled=false;root.hidden=true;delete ui.dataset.journey;dismiss(false);npc?.(0,-900,0);visibleNpc=null;gauge.hide();}
- function show(id,{restore=false,walk=false,facePier=false}={}){
+ function show(id,{restore=false,walk=false,facePier=false,arrival=null}={}){
   if(!canTravel())return;
   stick.reset();delete root.dataset.rooftop;banner.hidden=true;
   const stop=stops[id]||stops.school,city=data().city;
@@ -110,14 +113,18 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    // Keep the staff and gauge offset from the player's silhouette.
    angle=Math.atan2(seat[0]-stops.westpier.x,seat[2]-stops.westpier.z)+.18;
   }
-  else if(restore&&city&&height(city.x,city.z)!==null){seat=[city.x,height(city.x,city.z),city.z];angle=Math.atan2(city.x-stop.x,city.z-stop.z);}
+  else if(restore&&city&&(Number.isFinite(city.y)||height(city.x,city.z)!==null)){
+   seat=[city.x,Number.isFinite(city.y)?citySupport(city.x,city.z,city.y):height(city.x,city.z),city.z];
+   angle=Math.atan2(city.x-stop.x,city.z-stop.z);
+  }
   else if(walk){const start=stops[city?.site]||stops.school;seat=enabled?position().toArray():start.arrival;}
   // After work the player is still heading home, even if they pause at the water.
   target=facePier&&stop.id==='cargo'?'home':stop.id;
   root.toggleAttribute('data-roof-walk',!!city?.roofWalk);
   walkingRoute=walk||!!city?.roofWalk;
   if(city?.roofWalk)angle=rooftopDirections(seat[0],seat[2]).angle;
-  enabled=true;root.hidden=false;ui.dataset.journey='true';dismiss(false);move(seat,angle);lastSaved=null;save(true);tick(0);
+  if(arrival)angle=arrival.yaw;
+  enabled=true;root.hidden=false;ui.dataset.journey='true';dismiss(false);move(seat,angle,arrival);lastSaved=null;save(true);tick(0);
  }
  function heading(title,detail){stick.reset();stopWalking();box.hidden=false;box.replaceChildren();const h=document.createElement('h2'),p=document.createElement('p');h.id='street-panel-title';h.textContent=title;p.textContent=detail;box.append(h,p);box.focus({preventScroll:true});}
  function button(label,cb,disabled=false){const b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=cb;box.append(b);return b;}
@@ -276,17 +283,21 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    button('候潮至 '+when+' · 等约 '+wait.trim(),()=>act('waitForPierTide','已等到低潮。三格水尺灯亮起，可以封存水样了。'));
   }
  }
+ function enterResidence(x,yaw,heading){
+  const p=position();
+  if(!canTravel()||sense||currentPanel||!save(true)||!j().command('cityVisit','home',{x:p.x,z:p.z})||
+   !j().command('returnHome'))return false;
+  hide();returnToDoor(x,yaw,heading);return true;
+ }
  function contact(){
   if(flight.flying||sense)return;
   if(roof.phase){roof.interact();return;}
   if(!enabled)return;
   const portal=closestEntrance(data().discoveredRifts,position().x,position().z);
   if(portal&&data().stage>0){if(save(true)&&j().enterRift(portal.id))hide();return;}
-  if(!nearest||Math.hypot(position().x-nearest.x,position().z-nearest.z)>2.6)return;
+  if(!nearest||['terrace','home'].includes(nearest.id)||Math.hypot(position().x-nearest.x,position().z-nearest.z)>2.6)return;
   const s=nearest;if(!save(true)||!j().command('cityVisit',s.id,{x:s.x,z:s.z}))return;
-  if(s.id==='terrace'){if(j().command('ascendRoof'))enterRoof();return;}
   if(data().city?.roofWalk){
-   if(s.id==='home'){if(j().command('returnHome')){hide();returnToDoor();}return;}
    currentPanel='contact';heading(s.label+' · '+s.person,s.line);button('结束交谈',dismiss);
    return;
   }
@@ -359,8 +370,9 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
     updateFlightHud(dt,p,d);
     return true;
    }
-   if(data().city.mode==='rooftop')enterRoof(true);
-   else{roof.end();show(data().city.target,{restore:true});}
+   const arrival={yaw:roofControls.yaw(),heading:flight.heading,continuous:true};
+   if(data().city.mode==='rooftop')enterRoof(true,arrival);
+   else{roof.end();show(data().city.target,{restore:true,arrival});}
    return true;
   }
   if(roof.phase){
@@ -374,6 +386,13 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    route.hidden=true;if(questName.textContent!==title)questName.textContent=title;
    talk.hidden=!action;if(action&&talkLabel.textContent!==action)talkLabel.textContent=action;
    return true;
+  }
+  if(!sense&&!currentPanel){
+   const p=position(),aboard=onRoofLift(p.x,p.z)&&Math.abs(p.y-(height(p.x,p.z)??0))<.26;
+   if(!aboard)liftArmed=true;
+   if(aboard&&liftArmed&&save(true)&&j().command('cityVisit','terrace',{x:p.x,z:p.z})){
+    enterRoof(false,{yaw:roofControls.yaw(),heading:headingAngle()});return true;
+   }
   }
   // The motor and camera run every frame. Labels and nearby contacts only need a ten-hertz refresh.
   streetHudElapsed+=dt;
@@ -389,16 +408,16 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   nearest=site;
   const s=stops[target],d=Math.sqrt(distanceSquared(s)),close=nearestDistance<=2.6**2;
   const commute=!!data().city?.roofWalk;
-  const isDoor=commute&&(nearest.id==='home'||nearest.id==='terrace');
+  const isDoor=nearest.id==='home'||nearest.id==='terrace';
   const nextNpc=nearest.id!=='terrace'&&!isDoor&&nearestDistance<45**2?nearest:null;
   if(nextNpc!==visibleNpc){
    if(nextNpc){npc??=figure(r,'staff');npc(nextNpc.x,nextNpc.y,nextNpc.z,nextNpc.yaw);}else npc?.(0,-900,0);
    visibleNpc=nextNpc;
   }
   const canEnter=portal&&data().stage>0;
-  talk.hidden=!close&&!canEnter;
-  if(canEnter){const label='进入'+portal.name;if(talkLabel.textContent!==label)talkLabel.textContent=label;}else if(close){
-   const action=nearest.id==='terrace'?'乘梯上天台':commute&&nearest.id==='home'?'回家':'与'+nearest.person+'交谈';
+  talk.hidden=(!close||isDoor)&&!canEnter;
+  if(canEnter){const label='进入'+portal.name;if(talkLabel.textContent!==label)talkLabel.textContent=label;}else if(close&&!isDoor){
+   const action='与'+nearest.person+'交谈';
    if(talkLabel.textContent!==action)talkLabel.textContent=action;
   }
   const name=nearestDistance<65**2?nearest.label:'上海街道';
@@ -474,5 +493,5 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   }
   yards.set(id,null);return null;
  }
- return {stick,explore,advanceSense,updateMarkers(p){if(p)markers.update(data().discoveredRifts,p.x,p.z);else markers.clear();},enterRoof,battleYard,show,hide,map,previewMap,materials,tick,key,save,active:()=>enabled,stops,root,inspect:()=>enabled?{target,flight:flight.phase||null,portal:closestEntrance(data().discoveredRifts,position().x,position().z)?.id,roof:roof.phase||null,nearest:nearest?.id,panel:currentPanel,senseRadius:sense?.radius??null,distance:nearest?Math.hypot(position().x-nearest.x,position().z-nearest.z):null}:null,dispose(){roof.dispose();hide();window.removeEventListener('pagehide',saveOnHide);root.remove();}};
+ return {stick,enterResidence,canBoard:()=>!currentPanel&&!sense,explore,advanceSense,updateMarkers(p){if(p)markers.update(data().discoveredRifts,p.x,p.z);else markers.clear();},enterRoof,battleYard,show,hide,map,previewMap,materials,tick,key,save,active:()=>enabled,stops,root,inspect:()=>enabled?{target,flight:flight.phase||null,portal:closestEntrance(data().discoveredRifts,position().x,position().z)?.id,roof:roof.phase||null,nearest:nearest?.id,panel:currentPanel,senseRadius:sense?.radius??null,distance:nearest?Math.hypot(position().x-nearest.x,position().z-nearest.z):null}:null,dispose(){roof.dispose();hide();window.removeEventListener('pagehide',saveOnHide);root.remove();}};
 }

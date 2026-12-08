@@ -1,7 +1,7 @@
 // Prepare the audio device before a cue; resume it from a player's gesture.
 export function cultivationAudio(){
  let ctx,muted=localStorage.getItem('shanghai.cultivation.muted')==='1';
- const voices={wing:[215,.55,.044],charge:[105,.32,.052],thunder:[60,.38,.085],sense:[145,.48,.056],found:[930,.24,.036],step:[110,.045,.025],sword:[640,.11,.045],edge:[380,.22,.065],bolt:[1100,.1,.035],storm:[85,.35,.07],divine:[70,.45,.075],dodge:[720,.1,.025],hit:[170,.08,.045],hurt:[95,.15,.055],health:[560,.15,.04],mana:[780,.15,.04],confirm:[760,.055,.025],awake:[460,.6,.055],break:[330,.8,.06],sample:[950,.13,.035],rat:[260,.18,.03],spore:[380,.24,.03],armor:[130,.3,.045],machine:[920,.18,.035],boss:[65,.48,.06],student:[440,.16,.025]};
+ const voices={land:[82,.15,.062],waterLand:[260,.19,.035],wing:[215,.55,.044],charge:[105,.32,.052],thunder:[60,.38,.085],sense:[145,.48,.056],found:[930,.24,.036],step:[110,.045,.025],sword:[640,.11,.045],edge:[380,.22,.065],bolt:[1100,.1,.035],storm:[85,.35,.07],divine:[70,.45,.075],dodge:[720,.1,.025],hit:[170,.08,.045],hurt:[95,.15,.055],health:[560,.15,.04],mana:[780,.15,.04],confirm:[760,.055,.025],awake:[460,.6,.055],break:[330,.8,.06],sample:[950,.13,.035],rat:[260,.18,.03],spore:[380,.24,.03],armor:[130,.3,.045],machine:[920,.18,.035],boss:[65,.48,.06],student:[440,.16,.025]};
  function prepare(){
   if(ctx||muted)return;
   const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;

@@ -32,3 +32,42 @@ export function freightLiftSigns(sign){
   ];
  }));
 }
+
+export function freightLifts(r){
+ const pads=landings.map(()=>r.model('cube','#526368'));
+ let active=null,armed=true,carLevels=[false,false];
+ const identity=[0,0,0,1];
+ function pose(i,p){
+  r.pose(pads[i],[p[0],p[1]-.13,p[2]],identity,[2.27,.24,2.27]);
+ }
+ function ready(){
+  landings.forEach((stop,i)=>pose(i,carLevels[i]?stop.deck:stop.street));
+ }
+ function tick(p,upstairs,dt,canBoard){
+  if(!active){
+   const i=landings.findIndex(stop=>{
+    const [x,y,z]=upstairs?stop.deck:stop.street;
+    return Math.abs(p.y-y)<.36&&Math.abs(p.x-x)<.84&&Math.abs(p.z-z)<.84;
+   });
+   if(i<0){armed=true;return null;}
+   if(!armed||!canBoard)return null;
+   const stop=landings[i],from=upstairs?stop.deck:stop.street,to=upstairs?stop.street:stop.deck;
+   active={i,age:0,from,to,upstairs,calling:carLevels[i]!==upstairs,x:p.x-from[0],y:p.y,z:p.z-from[2]};
+   armed=false;
+  }
+  const {i,from,to,x,y,z,calling}=active;
+  active.age+=dt;
+  const t=Math.min(1,active.age/(calling?4.4:5.8)),f=t*t*(3-2*t);
+  const seat=from.map((v,j)=>v+(to[j]-v)*(calling?1-f:f));
+  pose(i,seat);
+  if(calling){
+   if(t===1){active.calling=false;active.age=0;}
+   return {moving:true};
+  }
+  p.set(seat[0]+x,seat[1]+(y-from[1])*(1-f),seat[2]+z);
+  if(t<1)return {moving:true};
+  const upper=!active.upstairs;carLevels[i]=upper;active=null;
+  return {moving:false,upstairs:upper};
+ }
+ return {ready,tick,get moving(){return !!active;},reset(){active=null;armed=false;ready();}};
+}

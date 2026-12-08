@@ -49,20 +49,6 @@
   cursor: pointer;
 }
 
-#native-shanghai[data-opening=leave] [data-act=interact] {
-  min-width: 110px;
-  min-height: 44px;
-  padding: 7px 14px;
-  border: 1px solid #e6c994;
-  border-radius: 4px;
-  background: #192b31f5;
-  color: #fff5dc;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  pointer-events: auto;
-}
-
 .home-world button:focus-visible { outline: none; }
 .home-world button:focus-visible span {
   outline: 1px solid #e6c994;
