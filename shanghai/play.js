@@ -16,7 +16,9 @@ import nightViews from './night-views.json';
 import home from './home.json';
 import grid from './walk-grid.json';
 import {streetHeight as height} from './city-ground.js';
-import {cityColumn,citySupport,waterLevel} from './city-surfaces.js';
+import {cityColumn,citySupport,isRiverWater,waterLevel} from './city-surfaces.js';
+import {riverSwim} from './river-swim.js';
+import {riverEffects} from './river-effects.js';
 import duration from './durations.json';
 import {Vector3 as Vec,Pose,quaternion,clamp} from './spatial.js';
 import {createMotor,cameraClearance} from './motor.js';
@@ -45,11 +47,13 @@ export function startGame(sim,r,{startEncounter}={}){
  const spawn=new Vec(-3.1,3.06,-2.23),inside=createMotor({ground:(x,z)=>floor(x,z)??-20,isPlayable:(x,z)=>floor(x,z)!==null,bounds:{minX:-6.05,maxX:8.64,minZ:-4.85,maxZ:5.75},colliders},spawn,1.35);
  let freightLevel=false;
  const freight=freightLifts(r);
+ const waterFX=riverEffects(r),swim=riverSwim({water:isRiverWater,ground:height,
+  blocked:(x,z)=>streetWall(x,z)||schoolGateWall(x,z),splash:waterFX.splash});
  const street=createMotor({ground:citySupport,isPlayable:(x,z,radius,foot)=>{
   if(freightLevel)return onFreightDeck(x,z,radius);
   const y=height(x,z);
   if(foot>2.75)return cityColumn(x,z)<=foot+.05;
-  return (y!==null||foot<=waterLevel+.12&&cityColumn(x,z)<2.75)&&
+  return (y!==null||isRiverWater(x,z))&&
    (y>.65||y<-.42||(!streetWall(x,z)&&!schoolGateWall(x,z)));
  },bounds:{minX:-2200,maxX:2200,minZ:-1350,maxZ:1550},colliders:[]},door,1.35);
  let altitude=0;const airWorld={spawn:new Vec(0,0,1),ground:()=>altitude,bounds:{minX:-13,maxX:13,minZ:-13,maxZ:13},colliders:[]},air=createMotor(airWorld,airWorld.spawn,1.35);
@@ -82,7 +86,7 @@ export function startGame(sim,r,{startEncounter}={}){
   journey.prepareAudio();
   r.ensureCity(p.x,p.z).then(()=>{cityAssets='ready';}).catch(error=>{cityAssets='error';console.error(error);});
  }
- function travel(next,p,continuous=false){if(next!=='home')loadExterior(next==='panorama'?{x:overlook.eye[0],z:overlook.eye[2]}:p);skyFrame=null;freightLevel=false;freight.reset();boom=null;followY=null;if(!continuous)held.clear();heldSkills.clear();impulse={};if(mode==='sky'){combat.interruptMystic();r.closeInstance();}mode=next;sim.travel(next==='panorama'?'':next);r.region(next);avatar.clearAction();motor=next==='home'?inside:next==='sky'?air:street;if(next==='sky'){r.openInstance('sky',skyOrigin.toArray());altitude=0;combat.reset();fights++;}motor.reset();motor.position.copy(p);sim.position(p.x,p.y,p.z);yaw=next==='home'&&p===spawn?.252:0;pitch=next==='sky'?.25:.16;bar.hidden=next!=='sky';act.hidden=next==='panorama';view.textContent=next==='panorama'?'回到住宅':'江湾全景';eyeLevel=false;cameraButton.hidden=next!=='street';cameraButton.textContent='角色眼高 V';cameraButton.setAttribute('aria-pressed','false');walkButton.hidden=next!=='panorama';lookout.hidden=next!=='panorama';lookout.value=Object.keys(nightViews).find(k=>nightViews[k]===overlook)||'bend';walkButton.textContent=lookout.value.startsWith('freight-')?'前往货运梯':'逛七街夜市';previousText='';}
+ function travel(next,p,continuous=false){if(next!=='home')loadExterior(next==='panorama'?{x:overlook.eye[0],z:overlook.eye[2]}:p);skyFrame=null;freightLevel=false;freight.reset();swim.reset();boom=null;followY=null;if(!continuous)held.clear();heldSkills.clear();impulse={};if(mode==='sky'){combat.interruptMystic();r.closeInstance();}mode=next;sim.travel(next==='panorama'?'':next);r.region(next);avatar.clearAction();motor=next==='home'?inside:next==='sky'?air:street;if(next==='sky'){r.openInstance('sky',skyOrigin.toArray());altitude=0;combat.reset();fights++;}motor.reset();motor.position.copy(p);sim.position(p.x,p.y,p.z);yaw=next==='home'&&p===spawn?.252:0;pitch=next==='sky'?.25:.16;bar.hidden=next!=='sky';act.hidden=next==='panorama';view.textContent=next==='panorama'?'回到住宅':'江湾全景';eyeLevel=false;cameraButton.hidden=next!=='street';cameraButton.textContent='角色眼高 V';cameraButton.setAttribute('aria-pressed','false');walkButton.hidden=next!=='panorama';lookout.hidden=next!=='panorama';lookout.value=Object.keys(nightViews).find(k=>nightViews[k]===overlook)||'bend';walkButton.textContent=lookout.value.startsWith('freight-')?'前往货运梯':'逛七街夜市';previousText='';}
  function near(p,radius){return motor.position.distanceTo(p)<radius}
  function interact(){
   if(mode==='home'&&near(spawn,1.7)){
@@ -152,7 +156,7 @@ export function startGame(sim,r,{startEncounter}={}){
   travel('home',new Vec(x,0,exit.z),true);inside.reset(facing);inside.position.set(x,0,exit.z);yaw=angle;
   if(story){opening.atDoor();act.textContent='静修';act.hidden=true;}
  }
- const city=streetJourney({r,ui,height,returnToDoor,transporting:()=>freight.moving,move:(seat,angle,arrival)=>{if(arrival?.continuous&&mode==='street'){street.reset(arrival.heading);street.position.set(...seat);followY=null;}else{travel('street',new Vec(...seat),!!arrival);if(arrival){street.reset(arrival.heading);street.position.set(...seat);}}yaw=angle;},position:()=>motor.position,headingAngle:()=>heading,stopWalking:()=>{held.clear();impulse={};},getJourney:()=>journey,roofControls:{yaw:()=>yaw,pitch:()=>pitch,turn:a=>{yaw=a;},axes:stick=>movementAxes(held,stick,true),sprinting:()=>held.has('ShiftLeft')||held.has('ShiftRight'),braking:()=>held.has('KeyS')||held.has('ArrowDown'),cameraQ,aspect:SCREEN_ASPECT}});
+ const city=streetJourney({r,ui,height,returnToDoor,transporting:()=>freight.moving,waterSplash:waterFX.splash,move:(seat,angle,arrival)=>{if(arrival?.continuous&&mode==='street'){street.reset(arrival.heading);street.position.set(...seat);followY=null;}else{travel('street',new Vec(...seat),!!arrival);if(arrival){street.reset(arrival.heading);street.position.set(...seat);}}yaw=angle;},position:()=>motor.position,headingAngle:()=>heading,stopWalking:()=>{held.clear();impulse={};},getJourney:()=>journey,roofControls:{yaw:()=>yaw,pitch:()=>pitch,turn:a=>{yaw=a;},axes:stick=>movementAxes(held,stick,true),sprinting:()=>held.has('ShiftLeft')||held.has('ShiftRight'),braking:()=>held.has('KeyS')||held.has('ArrowDown'),cameraQ,aspect:SCREEN_ASPECT}});
  const journey=cultivation({r,sim,ui,travel,cameraQ,city});ui.querySelector('[data-act=cultivation]').onclick=()=>{if(!openAtResidence())journey.resume();};
  function key(code,down,repeat=false){
   if(opening.phase&&opening.phase!=='leave'){
@@ -217,7 +221,7 @@ export function startGame(sim,r,{startEncounter}={}){
  sim.attach((dt)=>{dt=Math.min(.05,dt);
  // Stream the street during the story panel while the player is still at home.
  if(opening.phase==='world')prepareExit();
- elapsed+=dt;
+ elapsed+=dt;waterFX.tick(elapsed);
  if(ready&&(['grid','rail','crystal','crown','wild','tower'].includes(previewBattle))&&!document.getElementById('game-ui')?.inert){
   if(previewBattle==='tower')travel('sky',airWorld.spawn);else journey.previewEncounter();
   previewBattle=null;
@@ -238,14 +242,20 @@ export function startGame(sim,r,{startEncounter}={}){
  const input={moveX:axes.x,moveZ:-axes.z,speedScale:wading?.42:1,sprint:held.has('ShiftLeft')||held.has('ShiftRight'),jump:impulse.jump&&!wading,skillAim:heldSkills.size?skillBindings[Number([...heldSkills.keys()][0].slice(5))-1].id:null};
  const previous=mode==='home'||mode==='street'?motor.position.z:null;
  const trip=mode==='street'?freight.tick(motor.position,freightLevel||motor.position.y>31.7&&onFreightDeck(motor.position.x,motor.position.z),dt,city.canBoard()):null;
+ const stroke=!trip&&mode==='street'?swim.step(motor.position,axes,yaw,heading,dt,street.velocity):null;
  let st;
- if(trip){
+ if(stroke){
+  if(stroke.landed){
+   const p=motor.position.toArray();street.reset(stroke.heading);street.position.set(...p);
+  }
+  st={heading:stroke.heading,speed:0,grounded:stroke.landed};
+ }else if(trip){
   st={heading,speed:0,grounded:true};
   if(!trip.moving){freightLevel=trip.upstairs;motor.velocity.set(0,0,0);}
  }else st=motor.update(dt,mode==='sky'?combat.beforeMove(dt,input,impulse,yaw):input,yaw);
  impulse={};if(mode==='sky'){heading=combat.update(dt,st,true);altitude=clamp(altitude+(+held.has('KeyR')-+held.has('KeyF'))*6*dt,0,24);}else heading=st.heading;
  if(!trip&&previous!==null&&homeThreshold(previous,dt)){scene.finish(false);return;}
- actTime+=dt;avatar.group.position.copy(motor.position);if(!lastAct)r.motion(!st.grounded?'Jump':st.speed>.08?(st.sprinting?'Running':'Walking'):'Idle');
+ actTime+=dt;avatar.group.position.copy(motor.position);if(stroke&&!stroke.landed)r.flightMotion(stroke.pose);else if(!lastAct)r.motion(!st.grounded?'Jump':st.speed>.08?(st.sprinting?'Running':'Walking'):'Idle');
  const pos=motor.position,offset=mode==='home'?new Vec(H,0,0):mode==='sky'?skyOrigin:new Vec(),focus=pos.clone().add(new Vec(0,mode==='home'?1.35:1.12,0)),fwd=new Vec(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)+.12,Math.cos(yaw)*Math.cos(pitch)).normalize();let distance=mode==='home'?2.45:mode==='sky'?5.9:3.8;
  if(mode==='sky'){
   const enemy=combat.cameraOpponent,shift=enemy?enemy.clone().sub(pos):new Vec();
@@ -271,7 +281,9 @@ export function startGame(sim,r,{startEncounter}={}){
   eye=focus.clone().addScaledVector(fwd,boom);tight=boom<.67;
  }else{boom=null;followY=null;}
  const direction=eye.clone().sub(focus);r.camera(eye.add(offset).toArray(),cameraQ(Math.atan2(direction.x,direction.z),Math.atan2(direction.y,Math.hypot(direction.x,direction.z))),SCREEN_ASPECT);
- r.actor(pos.clone().add(offset).toArray(),skyFrame?.bodyYaw??heading,!tight);r.blend(dt);if(mode==='sky')combat.afterAvatar(yaw,true);scene.finish(mode==='sky');sim.position(pos.x,pos.y,pos.z);updateUI();});
+ const body=pos.clone().add(offset);
+ if(stroke&&!stroke.landed)body.y+=.38*stroke.lean;
+ r.actor(body.toArray(),skyFrame?.bodyYaw??heading,!tight,stroke&&!stroke.landed?stroke.lean:0);r.blend(dt);if(mode==='sky')combat.afterAvatar(yaw,true);scene.finish(mode==='sky');sim.position(pos.x,pos.y,pos.z);updateUI();});
  function cameraQ(az,el,roll=0){
   const sy=Math.sin(az/2),cy=Math.cos(az/2),sx=Math.sin(-el/2),cx=Math.cos(el/2);
   if(!roll)return [cy*sx,sy*cx,-sy*sx,cy*cx];

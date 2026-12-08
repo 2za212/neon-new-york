@@ -11,7 +11,8 @@ import {AnimationPlayer,bindAnimationTargets} from '@forgeax/engine/animation';
 import {createPrimitiveMesh,createPlaneGeometry,createTorusGeometry} from '@forgeax/engine/geometry';
 import {surfaceId,names,packageId} from './surfaces.ts';
 import {actor,cityMeshes} from './asset-ids.ts';
-import bankProfiles from './banks.json';
+import {riverBanks} from './river-channel.ts';
+import {riverMesh} from './river-mesh.ts';
 import {traffic} from './traffic.js';
 import type {AnimationClip} from '@forgeax/engine/types';
 import {glidePose} from './glide-pose.ts';
@@ -29,6 +30,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const cube=mesh('cube'),sphere=mesh('sphere'),ring=keep(assets.create(createTorusGeometry(1,.045,8,48).unwrap()).unwrap(),h=>assets.release(h).unwrap());
  const mat=(m:ReturnType<typeof Materials.standard>)=>keep(assets.create(m).unwrap(),h=>assets.release(h).unwrap());
  const [facade,river,reflection]=await Promise.all(names.map(async n=>keep((await assets.load(surfaceId(n),'material')).unwrap(),h=>assets.release(h).unwrap())));
+ const waterMesh=keep(assets.create(riverMesh()).unwrap(),h=>assets.release(h).unwrap());
  const palette=new Map<string,typeof facade>();
  let cameraPosition:V|undefined;
  function surface(color:string,lit:boolean){const k=color+lit;if(!palette.has(k))palette.set(k,mat(lit?Materials.unlit(color):Materials.standard({baseColor:color,roughness:.77,specular:.12})));return palette.get(k)!;}
@@ -152,7 +154,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  }));
 
  const sky=keep((await assets.load(AssetGuid.derive(packageId,'environment/night'),'equirect')).unwrap(),h=>assets.release(h).unwrap());
- owned.push(world.spawn({component:SkyboxBackground,data:{equirect:sky}}).unwrap());const water=drawable(cube,river,[0,-1.10,0],[7400,.16,7200]);
+ owned.push(world.spawn({component:SkyboxBackground,data:{equirect:sky}}).unwrap());drawable(waterMesh,river,[0,0,0]);
  const fog=world.spawn({component:Fog,data:{mode:FogModeValue.exp2,density:.00063,color:[.05,.039,.087],maxOpacity:.80}}).unwrap();owned.push(fog);
  const anchor=world.spawn({component:Transform,data:{pos:[12000,0,0]}}).unwrap();owned.push(anchor);
  const fit=world.spawn({component:Transform,data:{pos:[-.0034,-.00275,-.168],scale:[1.09718,1.09718,1.09718],quat:[0,-.70710678,0,.70710678]}},{component:ChildOf,data:{parent:anchor}}).unwrap();owned.push(fit);
@@ -181,8 +183,8 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const skylineMeshes:(typeof cube)[]=[];
  const fleet=new Map<string,typeof cube>();
  const mirrors:EntityHandle[]=[];let showMirrors=false,reducedEffects=false;
- function reflectionVisible(p:V,flight:boolean){const i=Math.max(0,Math.min(bankProfiles.length-1,Math.round((p[0]+1350)/2)));
-  const [near,far]=bankProfiles[i]!;return !flight&&!reducedEffects&&!shift&&mode!=='home'&&(mode==='panorama'||p[2]>near!-130&&p[2]<far!+130);}
+ function reflectionVisible(p:V,flight:boolean){
+  const [near,far]=riverBanks(p[0]);return !flight&&!reducedEffects&&!shift&&mode!=='home'&&(mode==='panorama'||p[2]>near!-130&&p[2]<far!+130);}
  const streetDetails=streamStreetDetails(world,assets,facade);
  const detailEntries=cityMeshes.filter(t=>t.key.startsWith('detail_'));
  const nearDetails=streamStreetDetails(world,assets,facade,{
@@ -375,7 +377,7 @@ let mode='';
    if(theme==='sky'){
      skyVisit=true;
      for(const geom of skylineMeshes)addSkyline(geom);
-     const id=world.spawn({component:Transform,data:{pos:project([0,-1.1,0]),scale:[7400,.16,7200]}},{component:MeshFilter,data:{assetHandle:cube}},{component:MeshRenderer,data:{materials:[river]}}).unwrap();
+     const id=world.spawn({component:Transform,data:{pos:project([0,0,0])}},{component:MeshFilter,data:{assetHandle:waterMesh}},{component:MeshRenderer,data:{materials:[river]}}).unwrap();
      visit.push(id);
    }
    for(const {side,mesh:geom} of arenaMeshes.get(theme)??[]){

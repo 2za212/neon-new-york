@@ -1,4 +1,5 @@
-import {citySupport} from './city-surfaces.js';
+import {citySupport,isRiverWater,waterLevel} from './city-surfaces.js';
+import {waterRest} from './river-channel.ts';
 import {scanRifts,scanRadius,closestEntrance} from './secret-realms.js';
 import {spiritWave,entranceMarkers} from './rift-survey.js';
 import {approachPath,rooftopDirections} from './school-walk.js';
@@ -23,7 +24,7 @@ import './street-journey.css';
 const flightHelp='W／摇杆前进，松开悬停，A/D 转向，S 刹车，Shift 加速。抬头爬升，低头俯冲。';
 const neutralAxes={x:0,z:0};
 
-export function streetJourney({r,ui,height,move,position,headingAngle,stopWalking,getJourney,returnToDoor,roofControls,transporting}){
+export function streetJourney({r,ui,height,move,position,headingAngle,stopWalking,getJourney,returnToDoor,roofControls,transporting,waterSplash}){
  const stops=resolveStops(height,streetWall),sites=Object.values(stops),yards=new Map();let npc,visibleNpc=null;
  const gauge=createPierGauge(r),markers=entranceMarkers(r,height);
  const wave=spiritWave(r,height);
@@ -52,7 +53,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  const flightNotice=flightPanel.querySelector('.flight-notice');
  let noticeUntil=0,lastFlightControls='';
  const sound=kind=>j().effectSound(kind);
- const flight=cityFlight({r,position,height,heading:()=>roof.phase==='roof'?roof.heading:headingAngle(),controls:roofControls,sound,
+ const flight=cityFlight({r,position,height,heading:()=>roof.phase==='roof'?roof.heading:headingAngle(),controls:roofControls,sound,waterSplash,
   notice(text){flightNotice.textContent=text;flightNotice.hidden=false;noticeUntil=performance.now()+2400;},
   land(p,floor){return j().command('flightLand',null,{x:p.x,z:p.z,y:floor,roof:floor===roofSite.deckY&&onRoof(p.x,p.z)});}
  });
@@ -91,7 +92,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(!enabled||flight.flying||transporting())return true;
   if(roof.phase)return roof.save(force);
   const {x,y,z}=position();if(!force&&lastSaved&&Math.hypot(lastSaved.x-x,lastSaved.y-y,lastSaved.z-z)<.75)return true;
-  const floor=citySupport(x,z,y);
+  const floor=y<waterLevel-.22&&isRiverWater(x,z)?waterRest:citySupport(x,z,y);
   if(y-floor>.4)return true;
   if(!j().command('cityMove',target,{x,z,y:floor}))return false;lastSaved={x,y,z};return true;
  }
@@ -114,7 +115,9 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    angle=Math.atan2(seat[0]-stops.westpier.x,seat[2]-stops.westpier.z)+.18;
   }
   else if(restore&&city&&(Number.isFinite(city.y)||height(city.x,city.z)!==null)){
-   seat=[city.x,Number.isFinite(city.y)?citySupport(city.x,city.z,city.y):height(city.x,city.z),city.z];
+   const swimming=city.y<waterLevel-.22&&isRiverWater(city.x,city.z);
+   const floor=swimming?waterRest:Number.isFinite(city.y)?citySupport(city.x,city.z,city.y):height(city.x,city.z);
+   seat=[city.x,floor,city.z];
    angle=Math.atan2(city.x-stop.x,city.z-stop.z);
   }
   else if(walk){const start=stops[city?.site]||stops.school;seat=enabled?position().toArray():start.arrival;}

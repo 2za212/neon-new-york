@@ -1,11 +1,11 @@
-import {cityColumn as overhead,citySupport,waterLevel} from './city-surfaces.js';
+import {cityColumn as overhead,citySupport,waterLevel,isRiverWater} from './city-surfaces.js';
 import {Vector3,clamp,MathUtils} from './spatial.js';
 import {flightEffects} from './flight-effects.js';
 
 const launchDuration=1.15,foldDuration=.43,touchdownDuration=.42;
 const gravity=18;
 
-export function cityFlight({r,position,height,heading,controls,land,sound,notice}){
+export function cityFlight({r,position,height,heading,controls,land,sound,notice,waterSplash}){
  const effects=flightEffects(r,controls.cameraQ),velocity=new Vector3();
  effects.prepare();
  let phase='',age=0,clock=0,bearing=0,bank=0,lastBoost=null,takeoffY=0,impact=0,foldFrom=1;
@@ -64,8 +64,10 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
    if(velocity.y<=0&&p.y<=floor){
     p.y=floor;impact=clamp(-velocity.y/21,.12,1);
     velocity.set(0,0,0);pace=0;
-    effects.impact(p,impact,floor===waterLevel);
-    sound(floor===waterLevel?'waterLand':'land');
+    const wet=floor<=waterLevel+.12&&isRiverWater(p.x,p.z);
+    if(wet)waterSplash?.(p,impact);
+    else effects.impact(p,impact,false);
+    sound(wet?'waterLand':'land');
     enter('impact');
     break;
    }

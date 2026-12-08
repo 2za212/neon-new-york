@@ -3,7 +3,14 @@ import {decodeHeightmap,streetHeight} from './city-ground.js';
 import {onFreightDeck} from './freight-deck.js';
 import {onRoof,roofSite} from './rooftop-site.js';
 
-export const waterLevel=-1.02;
+import {riverDepth,waterLevel} from './river-channel.ts';
+export {waterLevel} from './river-channel.ts';
+
+export function isRiverWater(x,z){
+ if(riverDepth(x,z)<0)return false;
+ const floor=streetHeight(x,z);
+ return floor===null||floor<=waterLevel+.12;
+}
 let high,low;
 
 export function cityColumn(x,z){
@@ -25,4 +32,3 @@ export function citySupport(x,z,limit=Infinity){
  if(top>=2.75&&top<=limit+.03&&(!onRoof(x,z)||top>roofSite.deckY+.4))floor=Math.max(floor,top);
  return floor;
 }
-
