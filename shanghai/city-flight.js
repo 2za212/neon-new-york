@@ -17,7 +17,7 @@ function overhead(x,z){
 export function cityFlight({r,position,height,controls,land,sound,notice}){
  const effects=flightEffects(r),velocity=new Vector3();
  let phase='',age=0,clock=0,bearing=0,bank=0,lastBoost=null,takeoffY=0,landingY=0;
- let headingLocked=0,pace=0,lean=0;
+ let headingLocked=0,pace=0,lean=0,posture=0;
  const camera={yaw:0,elevation:.30,distance:4,boom:1,fov:Math.PI/3,roll:0};
  const smooth=(value,target,dt,response)=>value+(target-value)*(1-Math.exp(-dt*response));
  const enter=next=>{phase=next;age=0;};
@@ -27,7 +27,7 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
  function start(){
   const p=position();
   if(overhead(p.x,p.z)>p.y+2.8){notice('上方有遮挡');return false;}
-  velocity.set(0,0,0);takeoffY=p.y;lastBoost=null;bank=pace=lean=0;
+  velocity.set(0,0,0);takeoffY=p.y;lastBoost=null;bank=pace=lean=posture=0;
   Object.assign(camera,{yaw:controls.yaw(),elevation:.30,distance:4,boom:1,fov:Math.PI/3,roll:0});
   bearing=camera.yaw+Math.PI;
   enter('launch');sound('wing');
@@ -158,15 +158,22 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
    }
   }else airMove(p,dt,axes,vertical,yaw);
   const dash=phase==='dash',launch=phase==='launch';
-  const pitchTarget=launch?-.22+.30*MathUtils.smoothstep(age,.35,1.10):
-   phase==='land'?-.13:clamp(pace*.034-velocity.y*.016,.02,.89);
+  const glide=MathUtils.smoothstep(pace,2,29);
+  const pitchTarget=launch?-.24+.63*MathUtils.smoothstep(age,.28,1.14):
+   phase==='land'?-.13:clamp(.39+glide*.84-velocity.y*.014,.17,1.39);
   lean=smooth(lean,pitchTarget,dt,6.8);
   if(phase==='land')bank=smooth(bank,0,dt,5);
   const wings=launch?MathUtils.smoothstep(age,.03,.54):
    phase==='land'?clamp((p.y-landingY)/4,0,1):phase==='charge'?Math.max(.15,1-age*3):dash?.12:1;
   const bob=phase==='flight'?Math.sin(clock*4.3)*.095*(1-clamp(pace/22,0,1)):0;
-  const body=p.clone();body.y+=bob;
-  r.motion('Jump',false,1);
+  const body=p.clone(),hips=.64;
+  const across=hips*Math.sin(bank),along=hips*Math.cos(bank)*Math.sin(lean);
+  body.x+=across*Math.cos(bearing)-along*Math.sin(bearing);
+  body.y+=bob+hips*(1-Math.cos(bank)*Math.cos(lean));
+  body.z-=across*Math.sin(bearing)+along*Math.cos(bearing);
+  posture=smooth(posture,phase==='land'?0:glide,dt,5.5);
+  if(launch&&age<.30)r.motion('Jump');
+  else r.flightMotion(posture);
   r.actor(body.toArray(),bearing,!dash,lean,bank);
   effects.draw(body,bearing,wings,phase,age,clock,dt,pace,lastBoost,bank);
   followCamera(p,yaw,dt);

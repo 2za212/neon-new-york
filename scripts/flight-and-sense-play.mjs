@@ -21,7 +21,7 @@ export default async function(play){
   await button('身法').click();
   await wait(s=>s.city?.flight==='launch'&&s.position[1]>32.1);
   await play.screenshot('wing-takeoff');
-  await wait(s=>s.city?.flight==='flight'&&s.position[1]>36);
+  await wait(s=>s.city?.flight==='flight'&&s.position[1]>36&&s.nativePose?.clip==='Glide');
   await play.screenshot('spread-wings');
   await page.keyboard.down('KeyR');
   try{await play.advance(.36);}finally{await page.keyboard.up('KeyR');}
@@ -41,6 +41,7 @@ export default async function(play){
   await page.keyboard.down('KeyW');await page.keyboard.down('ShiftLeft');
   try{
    await play.advance(.52);
+   await wait(s=>s.nativePose?.clip==='Glide'&&s.nativePose.time>.65);
    await play.screenshot('wingtip-airflow');
    await turn(125);
    await play.advance(.37);

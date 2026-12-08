@@ -13,6 +13,8 @@ import {surfaceId,names,packageId} from './surfaces.ts';
 import {actor,cityMeshes} from './asset-ids.ts';
 import bankProfiles from './banks.json';
 import {traffic} from './traffic.js';
+import type {AnimationClip} from '@forgeax/engine/types';
+import {glidePose} from './glide-pose.ts';
 import {groupedBoxMesh,type Piece} from './static-props.ts';
 import {createApartmentView} from './apartment-view.ts';
 function guid(id:string){const r=AssetGuid.parse(id);if(!r.ok)throw r.error;return r.value;}
@@ -122,12 +124,20 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const instance=assets.instantiate(scene,world,fit).unwrap();const joints:EntityHandle[]=[];
  function collect(parent:EntityHandle){const c=world.get(parent,Children);if(!c.ok)return;for(const e of c.value.entities){const child=e as EntityHandle;if(world.get(child,Name).ok)joints.push(child);collect(child);}}
  collect(instance);const root=joints.find(e=>world.get(e,Name).unwrap().value==='ResidentRig');if(!root)throw Error('ResidentRig is missing');
- const clipNames=Object.keys(actor.clips) as (keyof typeof actor.clips)[];const clips=await Promise.all(clipNames.map(async k=>keep((await assets.load(guid(actor.clips[k]),'animation-clip')).unwrap(),h=>assets.release(h).unwrap())));
- const durations=clipNames.map(k=>durationsByRole[k]);
+ const residentClips=Object.keys(actor.clips) as (keyof typeof actor.clips)[];
+ const clips=await Promise.all(residentClips.map(async k=>keep((await assets.load(guid(actor.clips[k]),'animation-clip')).unwrap(),h=>assets.release(h).unwrap())));
+ const clipNames:string[]=[...residentClips];
+ const durations=residentClips.map(k=>durationsByRole[k]);
  let active=0,previous=-1,fade=1;const weights:number[]=clips.map((_,i)=>i===0?1:0);
  world.addComponent(root,{component:AnimationPlayer,data:{clips,times:clips.map(()=>0),weights,speeds:clips.map(()=>1)}}).unwrap();
  bindAnimationTargets(world,root,joints).unwrap();
  const jointsByName=new Map(joints.map(e=>[world.get(e,Name).unwrap().value,e]));
+ const jump=assets.read<'animation-clip',AnimationClip>(clips[residentClips.indexOf('Jump')]!).unwrap();
+ const glide=keep(assets.create(glidePose(world,jump,jointsByName)).unwrap(),h=>assets.release(h).unwrap());
+ const glideIndex=clips.length;
+ clipNames.push('Glide');clips.push(glide);durations.push(1);weights.push(0);
+ world.set(root,AnimationPlayer,{clips,times:clips.map(()=>0),weights,speeds:clips.map(()=>1)}).unwrap();
+ let lastGlide=-1;
  const bladeMesh=keep((await assets.load(guid('01a23725-30e7-788a-aed8-6661d176667e'),'mesh')).unwrap(),h=>assets.release(h).unwrap());
  const bladeMat=keep((await assets.load(guid('01a23725-30e7-788a-aed8-6662542f28f5'),'material')).unwrap(),h=>assets.release(h).unwrap());
  let signage:EntityHandle|undefined;
@@ -367,7 +377,16 @@ let mode='';
   }
   world.set(anchor,Transform,{pos:project(p),quat,scale:visible?[1,1,1]:[.00001,.00001,.00001]}).unwrap();
  },
- motion(name:string,restart=false,speed=1,clipTime=0){const i=clipNames.indexOf(name as keyof typeof actor.clips);if(i<0||i===active&&!restart)return;
+ flightMotion(amount:number){
+  const time=Math.min(.999,Math.round(amount*100)/100);
+  if(active!==glideIndex){this.motion('Glide',false,0,time);lastGlide=time;return;}
+  if(time===lastGlide)return;
+  lastGlide=time;
+  const player=world.get(root,AnimationPlayer).unwrap(),times=Array.from(player.times);
+  times[glideIndex]=time;
+  world.set(root,AnimationPlayer,{times}).unwrap();
+ },
+ motion(name:string,restart=false,speed=1,clipTime=0){const i=clipNames.indexOf(name);if(i<0||i===active&&!restart)return;
  const p=world.get(root,AnimationPlayer).unwrap();const times=Array.from(p.times),speeds=Array.from(p.speeds);previous=active;active=i;fade=0;times[i]=clipTime;speeds[i]=speed;
  world.set(root,AnimationPlayer,{times,speeds}).unwrap();},
  blend(dt:number){if(fade>=1)return;fade=Math.min(1,fade+dt*10);weights.fill(0);if(previous!==active)weights[previous]=1-fade;weights[active]=previous===active?1:fade;world.set(root,AnimationPlayer,{weights}).unwrap();},
