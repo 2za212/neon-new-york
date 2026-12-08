@@ -115,6 +115,8 @@ export default async function(play){
   await button('神识').click();
   await wait(s=>s.city?.flight==='flight'&&s.city.senseRadius>5&&s.city.senseRadius<24);
   await play.screenshot('airborne-spirit-wave');
+  await wait(s=>s.city?.senseRadius>43&&s.city.senseRadius<80);
+  await play.screenshot('airborne-spirit-contact');
   await wait(s=>s.city?.flight==='flight'&&s.city.senseRadius===null&&s.cultivation.discoveredRifts.length===3);
   assert.equal(await page.getByRole('dialog',{name:'神识'}).count(),0);
   assert.equal(await button('神识').isEnabled(),true);

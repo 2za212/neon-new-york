@@ -1,49 +1,72 @@
 import {quaternion,MathUtils} from './spatial.js';
 import {rifts} from './secret-realms.js';
+import {onRoof,roofSite} from './rooftop-site.js';
 
 const flat=[-Math.SQRT1_2,0,0,Math.SQRT1_2],neutral=[0,0,0,1];
 const parked=[0,-900,0];
 const hidePart=(r,id)=>r.pose(id,parked,neutral,[.001,.001,.001]);
 
 export function spiritWave(r,height){
- let parts,contact=null;
- function hideWave(){if(parts)for(const part of [parts.floor,parts.front,parts.burst,...parts.sparks])hidePart(r,part);}
+ const rim=r.spellPlane(14),airRim=r.spellPlane(27),flash=r.spellBlock(17);
+ const shards=Array.from({length:36},(_,i)=>{
+  const angle=i*Math.PI*(3-Math.sqrt(5));
+  return {id:r.spellBlock(17),x:Math.cos(angle),z:Math.sin(angle),delay:(i*7%13)/13};
+ });
+ let contact=null,visibleBlocks=0,lastStep=-1,airVisible=false;
+ const cell=.80;
+ const snap=value=>(Math.floor(value/cell)+.5)*cell;
+ function hideWave(){
+  for(const id of [rim,airRim,flash])hidePart(r,id);
+  for(let i=0;i<visibleBlocks;i++)hidePart(r,shards[i].id);
+  visibleBlocks=0;lastStep=-1;airVisible=false;
+ }
  return {
   update(origin,radius,age,surfaceOrigin=origin){
-   parts??={
-    floor:r.spellPlane(13),front:r.spellCylinder(14),burst:r.spellPlane(6),
-    sparks:Array.from({length:12},()=>r.spellPlane(17))
-   };
    const reach=Math.max(.2,radius),[x,y,z]=origin;
-   const strength=.82+.18*Math.min(1,age/.25);
-   contact={origin:surfaceOrigin,radius,strength,tail:0};
-   r.lightSpiritSurfaces(surfaceOrigin,radius,strength);
-   const diameter=reach*2/.86,rise=.8+Math.min(reach*.15,5);
-   r.pose(parts.floor,[x,y+.31,z],flat,[diameter,diameter,1]);
-   r.pose(parts.front,[x,y+rise*.23,z],quaternion(0,age*.30,0),[reach,rise,reach]);
-   const flash=.2+3.2*Math.sin(Math.min(1,age/.46)*Math.PI);
-   r.pose(parts.burst,[x,y+.27,z],flat,[flash,flash,1]);
-   parts.sparks.forEach((part,i)=>{
-    const bearing=i*Math.PI/6+age*.11,drift=(age*1.9+i*.37)%1;
-    const trail=Math.max(.2,reach-drift*Math.min(10,reach*.32));
-    const size=.22+.72*Math.sin(Math.PI*drift);
-    const px=x+Math.sin(bearing)*trail,pz=z+Math.cos(bearing)*trail;
+   const strength=.68+.32*Math.min(1,age/.30);
+   contact={origin:surfaceOrigin,radius,age,strength,tail:0};
+   r.lightSpiritSurfaces(surfaceOrigin,radius,strength,age);
+   const diameter=reach*2/.86;
+   r.pose(rim,[x,surfaceOrigin[1]+.15,z],flat,[diameter,diameter,1]);
+   if(surfaceOrigin!==origin&&Math.abs(y-surfaceOrigin[1])>2.5){
+    r.pose(airRim,[x,y+.16,z],flat,[diameter,diameter,1]);
+    airVisible=true;
+   }else if(airVisible){hidePart(r,airRim);airVisible=false;}
+   const spark=1-MathUtils.smoothstep(age,.04,.47);
+   const width=.38+.92*age;
+   r.pose(flash,[snap(x),y+.45,snap(z)],neutral,[width*spark+.001,.39*spark+.001,width*spark+.001]);
+   // Move on the city grid at a discrete cadence, while the surface glow advances every frame.
+   const step=Math.floor(age*25);
+   if(step===lastStep)return;
+   lastStep=step;
+   const count=Math.min(r.reducedEffects?18:shards.length,Math.floor(reach*3.35));
+   const used=new Set();
+   for(let i=0;i<count;i++){
+    const shard=shards[i],distance=Math.max(0,reach-.5-shard.delay*Math.min(4,reach*.3));
+    const px=snap(x+shard.x*distance),pz=snap(z+shard.z*distance);
+    const key=px+','+pz;
+    if(used.has(key)){hidePart(r,shard.id);continue;}
+    used.add(key);
     const floor=height(px,pz);
-    const dustBase=floor!==null&&Math.abs(floor-y)<3?floor:y;
-    r.pose(part,[px,dustBase+.16+drift*rise*.55,pz],neutral,[size,size,1]);
-   });
+    const support=onRoof(px,pz)&&y>=roofSite.deckY-.5?roofSite.deckY:floor??surfaceOrigin[1];
+    const lift=((step+i*3)%4)*.17;
+    const width=(.24+shard.delay*.35)*MathUtils.smoothstep(age,0,.34);
+    r.pose(shard.id,[px,support+lift+.27,pz],neutral,[width+.001,width*(.55+lift)+.001,width+.001]);
+   }
+   for(let i=count;i<visibleBlocks;i++)hidePart(r,shards[i].id);
+   visibleBlocks=count;
   },
   finish(){hideWave();},
   decay(dt){
    if(!contact)return;
    contact.tail+=dt;
-   const strength=contact.strength*(1-MathUtils.smoothstep(contact.tail,0,.65));
-   r.lightSpiritSurfaces(contact.origin,contact.radius,strength);
+   const strength=contact.strength*(1-MathUtils.smoothstep(contact.tail,0,.82));
+   r.lightSpiritSurfaces(contact.origin,contact.radius,strength,contact.age+contact.tail);
    if(strength===0)contact=null;
   },
   clear(){
    hideWave();
-   if(contact){r.lightSpiritSurfaces(contact.origin,contact.radius,0);contact=null;}
+   if(contact){r.lightSpiritSurfaces(contact.origin,contact.radius,0,0);contact=null;}
   }
  };
 }
@@ -63,7 +86,7 @@ export function entranceMarkers(r,height){
    if(!known?.[rift.id]||dx*dx+dz*dz>110**2){hide(rift.id);continue;}
    let marker=visible.get(rift.id);
    if(!marker){
-    const parts=[r.model('ring','#7bd6bc',true),r.spellPlane(0),r.worldLabel(rift.name),r.spellPlane(18),r.spellPlane(13)];
+    const parts=[r.model('ring','#7bd6bc',true),r.spellPlane(29),r.worldLabel(rift.name),r.spellPlane(30),r.spellPlane(14)];
     marker={parts,shown:false,live:false};visible.set(rift.id,marker);
    }
    const yaw=Math.round(Math.atan2(dx,dz)*12)/12,ground=height(rift.x,rift.z)??0;

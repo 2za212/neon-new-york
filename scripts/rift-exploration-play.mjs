@@ -20,6 +20,8 @@ export default async function(play){
   await button('神识').click();
   await wait(s=>s.city?.senseRadius>5&&s.city.senseRadius<16);
   await play.screenshot('spirit-wave');
+  await wait(s=>s.city?.senseRadius>35&&s.city.senseRadius<80);
+  await play.screenshot('street-spirit-contact');
   await wait(s=>s.city?.senseRadius===null&&s.cultivation.discoveredRifts.length===3);
   const discovery=(await state()).cultivation.discoveredRifts;
   assert.deepEqual([...discovery].sort(),['rift-arch','rift-stair','rift-well']);

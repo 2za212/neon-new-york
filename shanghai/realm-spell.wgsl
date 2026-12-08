@@ -30,19 +30,6 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let light=vec3<f32>(.43,1.75,1.42)*front+vec3<f32>(.08,.72,.53)*(trail*.7+ripple*.42);
   return surfaceEmissionOnly(input,edge*light,0.);
  }
- if(tile==14.){
-  let y=input.uv0.y;
-  let taper=smoothstep(0.,.12,y)*(1.-smoothstep(.23,.87,y));
-  let crest=.12+.064*sin(a*13.+tm*7.)+.048*sin(p.x*120.-tm*5.);
-  let hem=ink(y-crest,.025);
-  let fibres=pow(.5+.5*sin(p.x*137.+3.*y+tm*4.),6.);
-  let surf=taper*(.22+.31*fibres)+hem*(.23+.32*fibres);
-  return surfaceEmissionOnly(input,surf*vec3<f32>(.17,1.00,.73),0.);
- }
- if(tile==17.){
-  let spark=exp(-r*r*20.)+ink(p.x,.039)*exp(-abs(p.y)*8.)*.5;
-  return surfaceEmissionOnly(input,edge*vec3<f32>(1.48,2.1,1.32)*spark,0.);
- }
  if(tile==18.){
   let v=input.uv0.y;
   let fibre=ink(p.x-(sin(v*22.-tm*4.)*.12),.079)+ink(p.x,.25)*.39;

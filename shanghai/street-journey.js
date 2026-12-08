@@ -69,7 +69,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   flightButton.disabled=!r.flightPrepared||!!sense||flight.flying&&flight.phase!=='flight';
   boostButton.hidden=!flight.canBoost;
   boostButton.disabled=!!sense||flight.phase!=='flight';
-  senseButton.disabled=!!sense||(flight.flying&&flight.phase!=='flight');
+  senseButton.disabled=!r.flightPrepared||!!sense||(flight.flying&&flight.phase!=='flight');
   root.toggleAttribute('data-flying',flight.flying);
  }
  flightButton.onclick=()=>{

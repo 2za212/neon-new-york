@@ -8,13 +8,14 @@ import {AssetGuid} from '@forgeax/engine/pack/guid';
 import {ChildOf,Children,Name,GlobalTransform,Transform,worldDespawnScene} from '@forgeax/engine/scene';
 import {MeshFilter,MeshRenderer,Visibility,VisibilityStateValue,Materials,SkyboxBackground,Fog,FogModeValue,CanvasTexture,PointLight} from '@forgeax/engine/render';
 import {AnimationPlayer,bindAnimationTargets} from '@forgeax/engine/animation';
-import {createPrimitiveMesh,createPlaneGeometry,createTorusGeometry,createCylinderGeometry} from '@forgeax/engine/geometry';
+import {createPrimitiveMesh,createPlaneGeometry,createTorusGeometry} from '@forgeax/engine/geometry';
 import {surfaceId,names,packageId} from './surfaces.ts';
 import {actor,cityMeshes} from './asset-ids.ts';
 import bankProfiles from './banks.json';
 import {traffic} from './traffic.js';
 import type {AnimationClip} from '@forgeax/engine/types';
 import {glidePose} from './glide-pose.ts';
+import {onRoof,roofSite} from './rooftop-site.js';
 import {flightWindMesh,type FlightWindShape} from './flight-wind-mesh.ts';
 import {groupedBoxMesh,type Piece} from './static-props.ts';
 import {createApartmentView} from './apartment-view.ts';
@@ -37,24 +38,26 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  function drawable(geom:typeof cube,m:typeof facade,pos:V,scale:V=[1,1,1]){
   const id=spawnDrawable(geom,m,pos,scale);owned.push(id);return id;
  }
- const [spellMaterial,flightMaterial]=await Promise.all(['realm-spell','flight-flow'].map(async key=>
+ const [spellMaterial,flightMaterial,scanMaterial]=await Promise.all(['realm-spell','flight-flow','spirit-scan'].map(async key=>
   keep((await assets.load(AssetGuid.derive(packageId,'material/'+key),'material')).unwrap(),h=>assets.release(h).unwrap())));
- const flightWarmupTile=23;
+ const flightWarmupTile=23,scanWarmupTile=28;
  const isFlightTile=(tile:number)=>tile===15||tile===16||tile>=19&&tile<=flightWarmupTile;
+ const isScanTile=(tile:number)=>tile===14||tile===17||(tile>=27&&tile<=30);
  const spellQuads=new Map<number,typeof cube>();
  type WingFilm={parent:EntityHandle;pos:V;quat:Q;scale:V};
- function spellShape(tile:number,cylinder=false,film?:WingFilm){
-  const key=cylinder?-tile:tile;
+ function spellShape(tile:number,block=false,film?:WingFilm){
+  const key=block?-tile:tile;
   let geom=spellQuads.get(key);
   if(!geom){
-   const meshData=cylinder?createCylinderGeometry(1,1,1,64,1,true).unwrap():createPlaneGeometry(1,1).unwrap();
+   const meshData=block?createPrimitiveMesh('cube').unwrap():createPlaneGeometry(1,1).unwrap();
    // Both the canonical attribute and the packed vertex stream identify the atlas cell.
    const uv=meshData.attributes?.uv;
    if(!(uv instanceof Float32Array))throw Error('Spell plane requires float UV coordinates');
    for(let i=0;i<uv.length/2;i++){uv[i*2]=Math.min(.9999,uv[i*2]!)+tile;meshData.vertices[i*12+6]=uv[i*2]!;}
    geom=keep(assets.create(meshData).unwrap(),h=>assets.release(h).unwrap());spellQuads.set(key,geom);
+   if(block)flightWarmMeshes.push({mesh:geom,material:scanMaterial,scale:.0004});
   }
-  const material=isFlightTile(tile)?flightMaterial:spellMaterial;
+  const material=isFlightTile(tile)?flightMaterial:isScanTile(tile)?scanMaterial:spellMaterial;
   if(film){
    const {parent,pos,quat,scale}=film;
    return world.spawn({component:Transform,data:{pos,quat,scale}},
@@ -66,7 +69,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
   return drawable(geom,material,[0,-900,0]);
  }
  const spellPlane=(tile:number)=>spellShape(tile);
- const spellCylinder=(tile:number)=>spellShape(tile,true);
+ const spellBlock=(tile:number)=>spellShape(tile,true);
  const wingFilm=(film:WingFilm)=>spellShape(20,false,film);
  const flightWarmMeshes:{mesh:typeof cube;material:typeof facade;scale:number}[]=[];
  const windMeshes=new Map<FlightWindShape,typeof cube>();
@@ -214,22 +217,22 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const loadedCore=new Set<string>();
  let releaseFrame:(()=>void)|undefined;
  let lastFrame=0,lastSlowFrame=0;
- let flightPrepared=false,flightWarmup:{plane:EntityHandle;meshes:EntityHandle[];frames:number}|undefined;
+ let flightPrepared=false,flightWarmup:{planes:EntityHandle[];meshes:EntityHandle[];frames:number}|undefined;
  function warmFlightSurface(p:V,q:Q){
    if(flightPrepared||flightWarmup)return;
    const [x,y,z,w]=q;
    const forward:V=[-2*(x*z+w*y),2*(w*x-y*z),2*(x*x+y*y)-1];
    // A transparent atlas cell submits the flight pipeline without leaving an effect on screen.
    const point=p.map((value,axis)=>value+.42*forward[axis]!) as V;
-   const plane=spellPlane(flightWarmupTile);
-   world.set(plane,Transform,{pos:point,quat:q,scale:[.02,.02,1]}).unwrap();
-   // Submit feather and wind meshes while the mounted wings stay hidden.
+   const planes=[spellPlane(flightWarmupTile),spellPlane(scanWarmupTile)];
+   for(const plane of planes)world.set(plane,Transform,{pos:point,quat:q,scale:[.02,.02,1]}).unwrap();
+   // Submit the effect meshes before the player can cast.
    const meshes=flightWarmMeshes.splice(0).map(({mesh,material,scale})=>spawnDrawable(mesh,material,point,[scale,scale,scale]));
-   flightWarmup={plane,meshes,frames:0};
+   flightWarmup={planes,meshes,frames:0};
  }
  function clearFlightWarmup(){
    if(!flightWarmup)return;
-   world.set(flightWarmup.plane,Transform,{pos:[0,-900,0]}).unwrap();
+   for(const plane of flightWarmup.planes)world.set(plane,Transform,{pos:[0,-900,0]}).unwrap();
    for(const mesh of flightWarmup.meshes)world.despawn(mesh).unwrap();
    flightWarmup=undefined;
  }
@@ -387,10 +390,10 @@ let mode='';
  const spiritSurfaces=[facade,river,roomMat,routeMat];
  let spiritLit=false;
  let spiritLamps:EntityHandle[]|undefined;
- function lightSpiritSurfaces(origin:V,radius:number,strength:number){
+ function lightSpiritSurfaces(origin:V,radius:number,strength:number,age:number){
   if(!spiritLit&&strength===0)return;
   const center=project(origin);
-  const spiritPulse:[number,number,number,number]=[...center,radius];
+  const spiritPulse:[number,number,number,number]=[...center,age];
   for(const material of spiritSurfaces)assets.update(material,{values:{spiritPulse,spiritStrength:strength}}).unwrap();
   // The roof decking, rails and other local props use physically lit materials.
   spiritLamps??=Array.from({length:4},()=>{
@@ -402,12 +405,16 @@ let mode='';
   const nearStrength=strength*(1-Math.min(1,radius/24));
   for(const [i,lamp] of spiritLamps.entries()){
    const angle=(i+.5)*Math.PI/2;
-   if(nearStrength>0)world.set(lamp,Transform,{pos:[center[0]+Math.sin(angle)*radius,center[1]+1.6,center[2]+Math.cos(angle)*radius]}).unwrap();
-   world.set(lamp,PointLight,{intensity:40*nearStrength}).unwrap();
+   if(nearStrength>0){
+    const x=origin[0]+Math.sin(angle)*radius,z=origin[2]+Math.cos(angle)*radius;
+    const y=mode==='street'&&!shift&&onRoof(x,z)?roofSite.deckY:origin[1];
+    world.set(lamp,Transform,{pos:project([x,y+1.4,z])}).unwrap();
+   }
+   world.set(lamp,PointLight,{intensity:31*nearStrength}).unwrap();
   }
   spiritLit=strength>0;
  }
- return {view,get cameraPosition(){return cameraPosition;},get flightPrepared(){return cityLoadSettled&&flightPrepared;},get reducedEffects(){return reducedEffects;},lightSpiritSurfaces,spellPlane,spellCylinder,worldLabel,windRibbon,wingMesh,wingFilm,wingJoint,wingMount,showWings,wingPoint,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded,visibleDistricts:districts.filter(t=>t.visible).length,groundDetailHidden,reflections:showMirrors};},
+ return {view,get cameraPosition(){return cameraPosition;},get flightPrepared(){return cityLoadSettled&&flightPrepared;},get reducedEffects(){return reducedEffects;},lightSpiritSurfaces,spellPlane,spellBlock,worldLabel,windRibbon,wingMesh,wingFilm,wingJoint,wingMount,showWings,wingPoint,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded,visibleDistricts:districts.filter(t=>t.visible).length,groundDetailHidden,reflections:showMirrors};},
  setReducedEffects(enabled:boolean){reducedEffects=enabled;view.setReducedEffects(enabled);},
  transit(time:number,actor?:{x:number,y:number,z:number}){if(!advanceTraffic||time>=lastTraffic&&time-lastTraffic<1/30)return;lastTraffic=time;advanceTraffic(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
  poseSample(){const joint=jointsByName.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},
