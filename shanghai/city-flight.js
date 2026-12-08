@@ -39,6 +39,7 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
   Object.assign(camera,{yaw,elevation:eye?Math.atan2(dy,Math.max(.05,distance)):.16,
    distance:eye?Math.max(.05,distance):3.8,boom:1,fov:Math.PI/3,roll:0});
   bearing=heading();
+  controls.turn(bearing-Math.PI);
   enter('launch');sound('wing');
   return true;
  }
@@ -76,8 +77,8 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
   }
   const dash=phase==='dash',flying=phase==='flight';
   const forward=dash?headingLocked:yaw+Math.PI;
-  const brake=flying?clamp(Math.max(axes.z,Number(controls.braking())),0,1):0;
-  const throttle=dash?1:brake===0?clamp(-axes.z,0,1)*(flying?1:launchThrust):0;
+  const brake=flying||phase==='launch'?clamp(Math.max(axes.z,Number(controls.braking())),0,1):0;
+  const throttle=dash?1:(flying?1:launchThrust)*(1-brake);
   const fast=controls.sprinting()&&throttle>0;
   const speed=dash?134:fast?46:28;
   const thrust=speed*throttle;
@@ -92,6 +93,7 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
   if(coasting&&Math.hypot(velocity.x,velocity.z)<.26){velocity.x=velocity.z=0;}
 
   velocity.y=smooth(velocity.y,wantedY,dt,dash?21:brake>0?response:7.6);
+  if(coasting&&Math.abs(velocity.y)<.05)velocity.y=0;
   const heightBefore=p.y;
   if(Math.abs(velocity.y)>.05){
    const block=overhead(p.x,p.z);
