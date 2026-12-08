@@ -14,7 +14,7 @@ export function riverSwim({water,ground,blocked,splash}){
  }
  function step(p,axes,yaw,heading,dt,motorVelocity){
   if(climb)return climbStep(p,dt);
-  if(!water(p.x,p.z)||p.y>waterLevel+.15){reset();return null;}
+  if(p.y>waterLevel+.15||!water(p.x,p.z)){reset();return null;}
   if(!active){
    active=true;facing=heading;vx=motorVelocity.x;vz=motorVelocity.z;
    if(p.y>waterRest+.35)splash(p,.48);

@@ -12,7 +12,7 @@ import {createPrimitiveMesh,createPlaneGeometry,createTorusGeometry} from '@forg
 import {surfaceId,names,packageId} from './surfaces.ts';
 import {actor,cityMeshes} from './asset-ids.ts';
 import {riverBanks} from './river-channel.ts';
-import {riverMesh} from './river-mesh.ts';
+import {riverMesh,riverRippleMesh} from './river-mesh.ts';
 import {traffic} from './traffic.js';
 import type {AnimationClip} from '@forgeax/engine/types';
 import {glidePose} from './glide-pose.ts';
@@ -31,6 +31,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const mat=(m:ReturnType<typeof Materials.standard>)=>keep(assets.create(m).unwrap(),h=>assets.release(h).unwrap());
  const [facade,river,reflection]=await Promise.all(names.map(async n=>keep((await assets.load(surfaceId(n),'material')).unwrap(),h=>assets.release(h).unwrap())));
  const waterMesh=keep(assets.create(riverMesh()).unwrap(),h=>assets.release(h).unwrap());
+ let waterRipple:typeof waterMesh|undefined;
  const palette=new Map<string,typeof facade>();
  let cameraPosition:V|undefined;
  function surface(color:string,lit:boolean){const k=color+lit;if(!palette.has(k))palette.set(k,mat(lit?Materials.unlit(color):Materials.standard({baseColor:color,roughness:.77,specular:.12})));return palette.get(k)!;}
@@ -184,7 +185,11 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const fleet=new Map<string,typeof cube>();
  const mirrors:EntityHandle[]=[];let showMirrors=false,reducedEffects=false;
  function reflectionVisible(p:V,flight:boolean){
-  const [near,far]=riverBanks(p[0]);return !flight&&!reducedEffects&&!shift&&mode!=='home'&&(mode==='panorama'||p[2]>near!-130&&p[2]<far!+130);}
+  if(flight||reducedEffects||shift||mode==='home')return false;
+  if(mode==='panorama')return true;
+  const [near,far]=riverBanks(p[0]);
+  return p[2]>near-130&&p[2]<far+130;
+ }
  const streetDetails=streamStreetDetails(world,assets,facade);
  const detailEntries=cityMeshes.filter(t=>t.key.startsWith('detail_'));
  const nearDetails=streamStreetDetails(world,assets,facade,{
@@ -484,7 +489,12 @@ let mode='';
  const p=world.get(root,AnimationPlayer).unwrap();const times=Array.from(p.times),speeds=Array.from(p.speeds);previous=active;active=i;fade=0;times[i]=clipTime;speeds[i]=speed;
  world.set(root,AnimationPlayer,{times,speeds}).unwrap();},
  blend(dt:number){if(fade>=1)return;fade=Math.min(1,fade+dt*10);weights.fill(0);if(previous!==active)weights[previous]=1-fade;weights[active]=previous===active?1:fade;world.set(root,AnimationPlayer,{weights}).unwrap();},
- model(shape:string,color:string,lit=false){if(shape==='foot-shadow')return projection('foot-shadow',[0,-800,0]);if(shape==='blade')return drawable(bladeMesh,bladeMat,[0,-800,0]);return drawable(shape==='ring'?ring:shape==='sphere'?sphere:cube,surface(color,lit),[0,-800,0]);},
+ model(shape:string,color:string,lit=false){
+  if(shape==='water-ripple'){
+   waterRipple??=keep(assets.create(riverRippleMesh()).unwrap(),h=>assets.release(h).unwrap());
+   return drawable(waterRipple,surface(color,true),[0,-800,0]);
+  }
+  if(shape==='foot-shadow')return projection('foot-shadow',[0,-800,0]);if(shape==='blade')return drawable(bladeMesh,bladeMat,[0,-800,0]);return drawable(shape==='ring'?ring:shape==='sphere'?sphere:cube,surface(color,lit),[0,-800,0]);},
  turnWing(joint:EntityHandle,quat:Q){world.set(joint,Transform,{quat}).unwrap();},
  pose(e:EntityHandle,pos:V,quat:Q,scale:V){world.set(e,Transform,{pos:project(pos),quat,scale}).unwrap();},
  dispose(){stopped=true;window.removeEventListener('forgeax:frame-completed',presented,true);releaseFrame?.();clearFlightWarmup();nearDetails.dispose();streetDetails.dispose();closeInstance();if(signage)worldDespawnScene(world,signage).unwrap();worldDespawnScene(world,instance).unwrap();for(const id of owned.reverse())world.despawn(id).unwrap();view.dispose();for(const r of resources.reverse())r.release();}

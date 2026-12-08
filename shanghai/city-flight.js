@@ -8,7 +8,7 @@ const gravity=18;
 export function cityFlight({r,position,height,heading,controls,land,sound,notice,waterSplash}){
  const effects=flightEffects(r,controls.cameraQ),velocity=new Vector3();
  effects.prepare();
- let phase='',age=0,clock=0,bearing=0,bank=0,lastBoost=null,takeoffY=0,impact=0,foldFrom=1;
+ let phase='',age=0,clock=0,bearing=0,bank=0,lastBoost=null,takeoffY=0,impact=0,foldFrom=1,waterImpact=false;
  let headingLocked=0,pitchLocked=0,pitch=0,pace=0,lean=0,posture=0;
  const camera={yaw:0,elevation:.30,distance:4,boom:1,fov:Math.PI/3,roll:0};
  const cameraMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:1;
@@ -64,10 +64,10 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
    if(velocity.y<=0&&p.y<=floor){
     p.y=floor;impact=clamp(-velocity.y/21,.12,1);
     velocity.set(0,0,0);pace=0;
-    const wet=floor<=waterLevel+.12&&isRiverWater(p.x,p.z);
-    if(wet)waterSplash?.(p,impact);
-    else effects.impact(p,impact,false);
-    sound(wet?'waterLand':'land');
+    waterImpact=floor<=waterLevel+.12&&isRiverWater(p.x,p.z);
+    if(waterImpact)waterSplash?.(p,impact);
+    else effects.impact(p,impact);
+    sound(waterImpact?'waterLand':'land');
     enter('impact');
     break;
    }
@@ -202,7 +202,7 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
    fall(p,dt,axes,yaw);
   }else if(phase==='impact'){
    effects.touchdown(age);
-   if(age>=touchdownDuration&&land(p,p.y)) {clear();return false;}
+   if(age>=(waterImpact?.14:touchdownDuration)&&land(p,p.y)) {clear();return false;}
   }else airMove(p,dt,axes,yaw,steering);
   const dash=phase==='dash',launch=phase==='launch';
   const glide=MathUtils.smoothstep(pace,2,29);

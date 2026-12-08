@@ -20,10 +20,10 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let u=input.uv0.x-input.frameTime*(.43+1.15*deep);
  let breadth=p.y;
  // Long crests travel along the curved fairway. Short waves break up their edges.
- let drift=sin(.27*u+.080*breadth);
- let swell=sin(.105*u-.113*breadth+.23*drift);
- let band=sin(.175*u+.78*breadth+.32*swell);
- let ripple=sin(.49*u-1.72*breadth+.45*drift);
+ let drift=sin(.41*u+.086*breadth);
+ let swell=sin(.152*u-.113*breadth+.32*drift);
+ let band=sin(.238*u+.78*breadth+.51*swell+.20*drift);
+ let ripple=sin(.57*u-1.72*breadth+.49*drift);
  let footprint=max(fwidth(u),fwidth(breadth));
  let fine=1.-smoothstep(.23,1.8,footprint);
  let coarse=1.-smoothstep(1.0,7.0,footprint);
@@ -35,7 +35,9 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let grazing=1.-clamp(v.y,0.,1.);
  let fres=grazing*grazing*grazing;
  let sky=vec3<f32>(.035,.048,.074);
- let base=mix(vec3<f32>(.004,.019,.026),vec3<f32>(.018,.063,.079),.32+.17*swell+.38*surfaceGrain);
+ let rolling=smoothstep(-.72,.65,.79*drift+.43*swell);
+ let base=mix(vec3<f32>(.003,.014,.024),vec3<f32>(.024,.085,.108),.21+coarse*.42*rolling+.31*surfaceGrain);
+ let crestLight=coarse*crest*(.23+.77*broken*fine)*(.32+.68*fres);
  // Thin intermittent foam follows the shoreline and stretches downstream.
  let shore=smoothstep(-.24,.25,bank)*(1.-smoothstep(.28,2.45,bank));
  let foam=shore*coarse*smoothstep(.03,.78,.46*drift+.30*band+.24*ripple*fine);
@@ -45,9 +47,9 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let projectedHeight=length(ray)*v.y/max(.09,length(v.xz));
  let lightHeight=smoothstep(13.,54.,projectedHeight)*(1.-smoothstep(122.,165.,projectedHeight));
  let quay=lampRibbon(p,v,vec2<f32>(107.93,164.15),warp)*(1.-smoothstep(22.,122.,length(vec2<f32>(107.93,164.15)-p)));
- let color=mix(base,sky,.59*fres)+foam*vec3<f32>(.071,.12,.12)
+ let color=mix(base,sky,.45*fres)+crestLight*vec3<f32>(.020,.054,.075)+foam*vec3<f32>(.100,.156,.155)
   +tower*lightHeight*(.13+.87*surfaceGrain)*vec3<f32>(1.05,.088,.32)
   +quay*(.06+.49*surfaceGrain)*vec3<f32>(.054,.43,.41);
  return SurfaceData(vec3<f32>(0.),normal,0.,1.,color*.68+
-  spiritContact(input.positionWS,normal,material.spiritPulse,material.spiritStrength),1.,mix(.88,.57,fres),0.);
+  spiritContact(input.positionWS,normal,material.spiritPulse,material.spiritStrength),1.,mix(.90,.64,fres),0.);
 }

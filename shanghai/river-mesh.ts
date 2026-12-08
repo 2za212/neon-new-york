@@ -21,3 +21,19 @@ export function riverMesh(){
  }
  return meshFromInterleaved(vertices,indices).unwrap();
 }
+
+export function riverRippleMesh(){
+ const sides=8,arcs=[[.26,1.14],[2.21,1.27],[4.55,1.20]] as const;
+ const vertices=new Float32Array(arcs.length*(sides+1)*16);
+ const indices=new Uint32Array(arcs.length*sides*6);
+ for(const [arc,[start,length]] of arcs.entries())for(let i=0;i<=sides;i++){
+  const t=i/sides,angle=start+length*t;
+  const span=.003+.027*Math.sin(t*Math.PI);
+  const radius=.96+.025*Math.sin(t*5+arc);
+  const a=(arc*(sides+1)+i)*2;
+  vertices.set([Math.cos(angle)*(radius-span),0,Math.sin(angle)*(radius-span),0,1,0,t,0],a*8);
+  vertices.set([Math.cos(angle)*(radius+span),0,Math.sin(angle)*(radius+span),0,1,0,t,1],a*8+8);
+  if(i<sides)indices.set([a,a+2,a+1,a+1,a+2,a+3],(arc*sides+i)*6);
+ }
+ return meshFromInterleaved(vertices,indices).unwrap();
+}

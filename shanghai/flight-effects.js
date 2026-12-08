@@ -77,22 +77,22 @@ export function flightEffects(r,orient){
    r.pose(storm.shock,[start.x,start.y+1.02,start.z],quaternion(0,yaw,0),[size,size,1]);
   }else clearShock();
  }
- function impact(p,strength,wet){
+ function impact(p,strength){
   dust??=Array.from({length:r.reducedEffects?5:10},(_,i)=>r.model('cube',i%2?'#a4aaa1':'#857d69'));
-  contact={x:p.x,y:p.y,z:p.z,strength,wet};
+  contact={x:p.x,y:p.y,z:p.z,strength};
   touchdown(0);
  }
  function touchdown(age){
   if(!contact)return;
-  const {x,y,z,strength,wet}=contact;
+  const {x,y,z,strength}=contact;
   dust.forEach((id,i)=>{
    const angle=i*2.399,life=.19+(i%4)*.065+strength*.055;
    if(age>=life){park(id);return;}
    const t=age/life,reach=.12+(1-Math.exp(-4*t))*(.32+strength*.82)*(1-i%3*.17);
    const lift=Math.max(0,(1.3+strength*2.6)*age-8*age*age);
    const size=(.045+i%3*.018)*(1-t);
-   r.pose(id,[x+Math.sin(angle)*reach,y+.025+lift*(wet?.58:.27+i%3*.15),z+Math.cos(angle)*reach],
-    quaternion(t*2,angle,t*1.2),[size,wet?size*.65:size,size]);
+   r.pose(id,[x+Math.sin(angle)*reach,y+.025+lift*(.27+i%3*.15),z+Math.cos(angle)*reach],
+    quaternion(t*2,angle,t*1.2),[size,size,size]);
   });
  }
  function draw(p,yaw,spread,phase,age,t,dt,speed,trail,bank,lean,opening,pitch,vertical){
