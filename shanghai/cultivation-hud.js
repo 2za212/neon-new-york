@@ -4,7 +4,8 @@ import {mountStick} from './gamepad.js';
 const combatActions = [
   ['KeyJ','J','基础攻击','blade'], ['KeyQ','Q','绝技','bolt'],
   ['KeyK','K','游身步','dash'], ['KeyR','R','震灵','star'],
-  ['Digit1','1','回血','health'], ['Digit2','2','回灵','mana']
+  ['Digit1','1','回血','health'], ['Digit2','2','回灵','mana'],
+  ['Digit3','3','道具3','mana'], ['Digit4','4','道具4','mana'], ['Digit5','5','道具5','mana']
 ];
 
 export function bindControl(button, code, input, cancel = () => input(code,false)) {
@@ -68,6 +69,7 @@ export function createCultivationHud(input, cancel) {
     </section>
     <div class="notice" role="status"></div>
     <section class="enemy" aria-label="敌人状态" hidden></section>
+    <output class="rift-progress" hidden></output>
     <div class="pad" role="group" aria-label="移动摇杆"></div>
     <div class="action-wheel" role="group" aria-label="角色操作">
       <button type="button" class="orb touch-interact" aria-label="互动"><i class="glyph spark" aria-hidden="true"></i><span>互动</span><small></small></button>

@@ -1,7 +1,7 @@
 :is(#cultivation,#city-journey).scroll-hud {
   --paper: #f3e6be; --brass: #c2a56c; --jade-ink: #102d2b;
   --hud-surface:#293f36; --hud-border:#827d60; --hud-accent:#e2c98e;
-  --corner-width: clamp(208px,20cqw,258px); --map-top: 53px; --map-height: 108px;
+  --corner-width: clamp(208px,20cqw,258px); --map-top: 85px; --map-height: 108px;
   --quest-top: calc(var(--top) + var(--map-top) + var(--map-height) + 7px);
   --serif: "Songti SC","Noto Serif CJK SC",SimSun,serif;
 }
@@ -42,6 +42,15 @@
   background:linear-gradient(135deg,#36483cf5,#132c2bf5);border:1px solid #aa966cb8;border-radius:9px 2px;
   color:#e5c990;font:600 12px/1.12 var(--serif);cursor:pointer;
 }
+:is(#cultivation,#city-journey).scroll-hud .nav-sub {
+ grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;
+}
+:is(#cultivation,#city-journey).scroll-hud .nav .nav-sub button {
+ position:relative;min-height:29px;flex-direction:row;font-size:12px;border-radius:3px;
+}
+.scroll-hud .inbox-count {font:600 10px/1.1 system-ui;color:#ffdaaa;}
+#cultivation.scroll-hud[data-battle=true] .nav-sub {display:none;}
+#cultivation.scroll-hud[data-battle=true] {--map-top:53px;}
 .scroll-hud .nav .glyph {width:17px;height:17px;display:block;background:currentColor;}
 .scroll-hud .nav .spirit-eye {
   width: .86em;
@@ -176,7 +185,7 @@
   .scroll-hud .profile-attributes dl>div,.scroll-hud .profile-equipment dl>div {padding:6px 0;}
 }
 @container game-screen (max-width:640px) {
-  :is(#cultivation,#city-journey).scroll-hud {--corner-width:185px;--map-top:0px;--map-height:90px;--quest-top:calc(var(--top) + 167px);}
+  :is(#cultivation,#city-journey).scroll-hud {--corner-width:185px;--map-top:0px;--map-height:90px;--quest-top:calc(var(--top) + 199px);}
   :is(#cultivation,#city-journey).scroll-hud .journey-status {width:min(62cqw,232px);gap:5px;min-height:100px;padding:6px 9px 6px 5px;}
   :is(#cultivation,#city-journey).scroll-hud .realm-seal {width:45px;height:58px;}
   :is(#cultivation,#city-journey).scroll-hud .stage {font-size:17px;}
@@ -190,6 +199,6 @@
   #cultivation.scroll-hud .enemy {top:calc(var(--top) + 117px);max-width:calc(100cqw - 180px - var(--left) - var(--right) - 7px);}
 }
 @container game-screen (max-height:500px) and (orientation:landscape) {
-  :is(#cultivation,#city-journey).scroll-hud {--map-height:64px;--map-top:48px;}
+  :is(#cultivation,#city-journey).scroll-hud {--map-height:64px;--map-top:79px;}
   #cultivation.scroll-hud #cultivation-task-detail {max-height:calc(100cqh - 282px);min-height:44px;}
 }

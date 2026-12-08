@@ -4,6 +4,7 @@ import chartUrl from './shanghai-chart.webp';
 import {SITES} from './city-cultivation.js';
 import {STAGES,stats,NAMES} from './cultivation-state.js';
 import {BRANCHES} from './golden-route.js';
+import {artifacts,trackedPlace,unreadCount} from './field-guide-rules.js';
 import './journey-hud.css';
 
 const chart=new Image();
@@ -19,11 +20,12 @@ export function cornerHud(street=false){
     <button type="button" class="realm-seal" data-action="profile" aria-label="人物属性"><img src="${portrait}" alt=""></button>
     <div class="status-core"><small class="day"></small><h2 class="stage"></h2>
     ${vital('hp','气血')}${vital('mp','灵力')}${vital('xp','修为')}</div></header>
-    <nav class="nav" aria-label="修行菜单">${nav('explore','神识','spirit-eye')}${nav('skills','技法','blade')}${nav('bag','物品','satchel')}${nav('pause','菜单','tiles',street?'街道菜单':'游戏菜单')}</nav>
+    <nav class="nav" aria-label="修行菜单">${nav('explore','神识','spirit-eye')}${nav('skills','技法','blade')}${nav('bag','物品','satchel')}${nav('pause','菜单','tiles',street?'街道菜单':'游戏菜单') }
+    <div class="nav-sub"><button type="button" data-action="tasks">任务</button><button type="button" data-action="inbox">消息<span class="inbox-count" hidden></span></button><button type="button" data-action="realm">修行</button></div></nav>
     <button class="hud-chart" type="button" data-action="map" title="小地图 · 全城线路" aria-label="${street?'全城线路':'接驳地图'}"><canvas width="452" height="156" aria-hidden="true"></canvas><span class="chart-caption"><i aria-hidden="true"></i><span class="location"></span></span></button>`;
 }
 
-function drawMap(canvas,x,z,heading,target,path){
+function drawMap(canvas,x,z,heading,target,path,tracking){
   const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,scale=.45;
   const left=Math.round(x/160)*160-w/(2*scale),north=Math.round(z/65)*65+h/(2*scale);
   ctx.fillStyle='#506f68';ctx.fillRect(0,0,w,h);
@@ -43,6 +45,13 @@ function drawMap(canvas,x,z,heading,target,path){
     if(cx<0||cy<0||cx>w||cy>h)continue;
     ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.PI/4);
     ctx.fillStyle=site.id===target?'#b7613e':'#445748';ctx.fillRect(-4,-4,8,8);ctx.restore();
+  }
+  if(tracking){
+   const cx=(tracking.x-left)*scale,cy=(north-tracking.z)*scale;
+   if(cx>=0&&cx<=w&&cy>=0&&cy<=h){
+    ctx.beginPath();ctx.arc(cx,cy,6,0,Math.PI*2);
+    ctx.fillStyle='#f8d483';ctx.fill();ctx.strokeStyle='#443822';ctx.stroke();
+   }
   }
   ctx.save();ctx.translate((x-left)*scale,(north-z)*scale);ctx.rotate(heading);
   ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(9,9);ctx.lineTo(0,6);ctx.lineTo(-9,9);ctx.closePath();
@@ -66,16 +75,39 @@ export function drawWalkMap(canvas,path,x,z){
   }
   ctx.beginPath();ctx.arc(px(x),py(z),5,0,Math.PI*2);ctx.fillStyle='#ec9361';ctx.fill();ctx.strokeStyle='#fff1cf';ctx.lineWidth=2;ctx.stroke();
 }
+export function drawCityGuide(canvas,sites,position,selected,tracked,hasPlayer){
+ const draw=()=>{
+  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,scale=Math.min(w/4300,h/2800);
+  const left=(w-4300*scale)*.5,top=(h-2800*scale)*.5;
+  const xy=point=>[left+(point.x+2102.5)*scale,top+(1547.5-point.z)*scale];
+  ctx.fillStyle='#42584f';ctx.fillRect(0,0,w,h);
+  if(chart.complete&&chart.naturalWidth)ctx.drawImage(chart,left,top,4300*scale,2800*scale);
+  for(const site of sites){
+   const [x,y]=xy(site);ctx.fillStyle='#2e5548';ctx.fillRect(x-2,y-2,4,4);
+  }
+  for(const [point,color] of [[selected,'#ffffff'],[tracked,'#ffdb80'],[hasPlayer?position:null,'#ef9676']]){
+   if(!point)continue;
+   const [x,y]=xy(point);ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+   ctx.strokeStyle='#253a33';ctx.lineWidth=1.7;ctx.stroke();
+  }
+  ctx.fillStyle='#e2d4b0';ctx.font='bold 14px sans-serif';ctx.fillText('北',w-24,22);
+ };
+ draw();
+ if(!chart.complete)chart.addEventListener('load',draw,{once:true});
+}
+
 export function bindCorners(root){
   const find=s=>root.querySelector(s);
   const day=find('.day'),stage=find('.stage'),loc=find('.location'),canvas=find('.hud-chart canvas');
   const meters=['hp','mp','xp'].map(key=>[find('.'+key+' b'),find('.'+key+' i')]);
+  const inbox=find('.inbox-count');
   let previousMap='';
   const put=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
   return (d,v,location,x,z,heading,target,path)=>{
     const awake=String(d.stage>0);
     if(root.dataset.awake!==awake)root.dataset.awake=awake;
     const a=stats(d);
+    const unread=unreadCount(d);inbox.hidden=!unread;put(inbox,String(unread));
     put(day,timeOfDay(d.hours));put(stage,STAGES[d.stage]);put(loc,location);
     [[Math.ceil(v.hp),a.hp],[Math.floor(v.mp),a.mp],[Math.floor(d.xp),a.cap]].forEach(([current,max],i)=>{
       const [label,bar]=meters[i];
@@ -83,8 +115,9 @@ export function bindCorners(root){
       const width=Math.min(100,Math.round((max?current/max:i===2&&d.stage>0?1:0)*100))+'%';
       if(bar.style.width!==width)bar.style.width=width;
     });
-    const mapKey=[Math.round(x),Math.round(z),Math.round(heading*32),target,!!path,chart.complete].join('/');
-    if(previousMap!==mapKey){previousMap=mapKey;drawMap(canvas,x,z,heading,target,path);}
+    const tracking=d.city?.roofWalk?null:trackedPlace(d);
+    const mapKey=[Math.round(x),Math.round(z),Math.round(heading*32),target,!!path,tracking?.id,chart.complete].join('/');
+    if(previousMap!==mapKey){previousMap=mapKey;drawMap(canvas,x,z,heading,target,path,tracking);}
   };
 }
 
@@ -140,5 +173,6 @@ export function renderProfile(box,d,v=d){
       detail.append(mastery);
     }
   }
+  if(artifacts[d.artifact])profileRow(equipment,'法宝',artifacts[d.artifact].name);
   box.append(folio);
 }

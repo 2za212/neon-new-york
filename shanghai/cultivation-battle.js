@@ -113,8 +113,10 @@ export function createBattle(save,id,{coop=false,training=false}={}){
   if(cd[type]>0)return refused();if(type==='special'&&p.mp<10){feedback('灵力不足，基础攻击仍可使用');return refused();}
   const target=point?{x:p.x+(point.x-p.x)*Math.min(1,8/(Math.hypot(point.x-p.x,point.z-p.z)||1)),z:p.z+(point.z-p.z)*Math.min(1,8/(Math.hypot(point.x-p.x,point.z-p.z)||1))}:aim();if(point)p.yaw=Math.atan2(target.x-p.x,target.z-p.z);if(type==='special'){p.mp-=10;cd.special=6;}
   else cd.basic=sk==='bolt'?.65:.5;
+  const tempo=save.insights?.[sk]==='tempo'?.9:1;
+  cd[type==='special'?'special':'basic']*=tempo;
   const stack=sk==='edge'?p.sword:0;if(sk==='edge'){p.sword=save.trait==='blade'&&stack===4?1:0;p.swordTTL=8;}
-  p.action={type:sk,at:sk==='sword'?.16:sk==='bolt'?.18:sk==='edge'?.25:.30,end:sk==='storm'?1.1:sk==='edge'?.6:sk==='bolt'?.65:.5,stack,done:false,x:target?.x??p.x+Math.sin(p.yaw)*5,z:target?.z??p.z+Math.cos(p.yaw)*5,yaw:p.yaw};p.timer=0;return true;
+  p.action={type:sk,at:sk==='sword'?.16:sk==='bolt'?.18:sk==='edge'?.25:.30,end:tempo*(sk==='storm'?1.1:sk==='edge'?.6:sk==='bolt'?.65:.5),stack,done:false,x:target?.x??p.x+Math.sin(p.yaw)*5,z:target?.z??p.z+Math.cos(p.yaw)*5,yaw:p.yaw};p.timer=0;return true;
  }
  function impact(act,bodies){
   if(act.type==='health'||act.type==='mana'){const k=act.type==='health'?'hp':'mp';p[k]=Math.min(a[k],p[k]+(k==='hp'?45:20));used[act.type]++;cd.medicine=20;feedback(act.type==='health'?'恢复气血':'恢复灵力');return;}

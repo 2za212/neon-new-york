@@ -165,3 +165,8 @@
 }
 #city-journey:has(article:not([hidden])) .flight-controls,
 #city-journey[data-flying] [data-talk] {visibility:hidden;}
+
+#city-journey .city-guide-map {
+ display:block;width:100%;height:auto;max-height:26cqh;object-fit:contain;
+ margin:0 0 8px;border:1px solid #9ca67e93;border-radius:3px;background:#172e28;
+}

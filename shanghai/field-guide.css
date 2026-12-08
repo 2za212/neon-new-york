@@ -1,0 +1,36 @@
+.scroll-hud .field-guide {display:grid;gap:12px;min-width:0;}
+.scroll-hud .guide-tabs {
+ display:flex;flex-wrap:wrap;gap:5px;padding:0 0 9px;border-bottom:1px solid #a998663f;
+}
+.scroll-hud .guide-tabs .guide-control {
+ min-height:34px;padding:6px 10px;margin:0;color:#cabf9e;background:#172d28;border:1px solid #9b906069;
+}
+.scroll-hud .guide-tabs [aria-pressed=true] {color:#ffedbd;background:#405447;border-color:#cbaf77;}
+.scroll-hud .guide-body {display:grid;gap:12px;}
+.scroll-hud .guide-group {min-width:0;padding:0 1px;}
+.scroll-hud .guide-group h3 {margin:0 0 5px;color:#e9d1a0;font-size:15px;}
+.scroll-hud .guide-row {
+ display:flex;min-height:42px;gap:9px;align-items:center;justify-content:space-between;
+ padding:6px 0;border-top:1px solid #bbac7e29;
+}
+.scroll-hud .guide-copy {display:grid;min-width:0;gap:3px;}
+.scroll-hud .guide-copy strong {font-size:14px;color:#f3e6c4;}
+.scroll-hud .guide-copy small {color:#bbcac0;font-size:12px;line-height:1.35;}
+.scroll-hud .guide-copy .guide-state {color:#d8c798;}
+.scroll-hud .guide-actions {display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:5px;}
+#cultivation .field-guide .guide-actions .guide-control,
+#city-journey .guide-actions .guide-control {
+ min-height:33px;padding:5px 9px;margin:0;white-space:nowrap;
+}
+.scroll-hud .guide-progress {width:100%;height:8px;accent-color:#d6b571;}
+.scroll-hud .guide-feedback {
+ display:block;padding:7px 9px;border-left:2px solid #cbad73;background:#142c25;color:#f1e4bb;
+}
+:is(#cultivation,#city-journey).scroll-hud :is(.modal,article):has(.field-guide) {
+ box-sizing:border-box;width:min(680px,92cqw);
+}
+@container game-screen (max-width:640px) {
+ :is(#cultivation,#city-journey).scroll-hud :is(.modal,article):has(.field-guide) {width:min(100%,94cqw);}
+ .scroll-hud .guide-row {gap:5px;}
+ .scroll-hud .guide-tabs .guide-control {padding-inline:7px;}
+}

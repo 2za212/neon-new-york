@@ -1,3 +1,5 @@
+import {renderFieldGuide,renderRiftDirectory} from './field-guide.js';
+import {atDesk,goldenTraits,jobs,offices,realmTraits,safeStudy,trackedPlace} from './field-guide-rules.js';
 import {citySupport,isRiverWater,waterLevel} from './city-surfaces.js';
 import {waterRest} from './river-channel.ts';
 import {scanRifts,scanRadius,closestEntrance} from './secret-realms.js';
@@ -7,7 +9,7 @@ import {roofSite,onRoof,onRoofLift} from './rooftop-site.js';
 import {cityFlight} from './city-flight.js';
 import {rooftopScene} from './rooftop.js';
 import {renderTechniques,renderInventory} from './cultivation-folios.js';
-import {cornerHud,bindCorners,renderProfile,drawWalkMap} from './journey-hud.js';
+import {cornerHud,bindCorners,renderProfile,drawWalkMap,drawCityGuide} from './journey-hud.js';
 import {CITY_RECIPES,SITES,cityRecipeAvailable,neededCityRecipes,resolveStops} from './city-cultivation.js';
 import {cityPracticeSchedule,practiceCount} from './city-opportunities.js';
 import {renderCultivationPlan} from './golden-interface.js';
@@ -182,22 +184,49 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   }
   if(cast.age>=2.25)endSense(true);
  }
+ function track(id){
+  if(!j().command('trackPlace',id))return false;
+  dismiss();tick(0);return true;
+ }
+ function atGuideDesk(ids){
+  const d=data(),site=stops[d.city?.contact],p=position();
+  return canTravel()&&atDesk(d,ids)&&site&&Math.abs(p.y-site.y)<1.25&&Math.hypot(p.x-site.x,p.z-site.z)<2.65;
+ }
+ function guide(tab='tasks',feedback=''){
+  currentPanel='guide';
+  heading('修行手册','');
+  const header=document.createElement('header'),close=button('关闭',dismiss);
+  header.className='sheet-heading';close.className='dialog-close';
+  header.append(box.querySelector('h2'),close);box.replaceChildren(header);
+  renderFieldGuide(box,tab,{d:data(),title:j().questTitle(),feedback,open:guide,track,plan,traits:realmTraits,golden:goldenTraits,
+   at:atGuideDesk,
+   apply(type,id,extra){
+    const locationAction=['job','waitForShift','workshopCraft','reclaimScrap','tradeSupply','registerOffice','officeReward'].includes(type);
+    const ids=type==='job'?[jobs[id]?.office]:type==='waitForShift'?['home','lab','school','dojo','crew','workers','inland']:
+     type==='reclaimScrap'?['cargo','westfreight']:['registerOffice','officeReward'].includes(type)?[id]:['repair','lab'];
+    if(locationAction&&!atGuideDesk(ids)){guide(tab,'请到现场办理。');return;}
+    if(!canTravel()&&!['readBulletin','trackPlace'].includes(type)){guide(tab,'请回到街面再操作。');return;}
+    guide(tab,j().command(type,id,extra)?'已完成':j().commandError());
+   }
+  });
+ }
  function menu(){
   currentPanel='menu';
   heading('菜单','');
   button('继续游戏',dismiss).className='primary';
   if(data().stage===0)button('技法',()=>characterPage('skills'));
+  button('修行手册',()=>guide());
   if(data().flags.field)button('修行打算',plan);
   button('操作',()=>{
    currentPanel='controls';
-   heading('操作',flight.flying?flightHelp:'WASD／方向键移动　Shift 奔跑　拖动转向　E 互动　M 地图');
+   heading('操作',flight.flying?flightHelp:'WASD／方向键移动　Shift 奔跑　拖动转向　E 互动　M 地图　L 任务　H 消息　O 技艺');
    button('返回菜单',menu);
   });
  }
  function plan(){
   currentPanel='plan';
   heading('修行打算','');
-  renderCultivationPlan(data(),{box,button,go:show,canTravel:canTravel(),
+  renderCultivationPlan(data(),{box,button,go:track,canTravel:canTravel(),
    continueLabel:flight.flying?'返回飞行':'继续行走',continueAction:dismiss});
   button('关闭',dismiss);
  }
@@ -229,7 +258,8 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   const known=data().city?.known||{};
   const search=document.createElement('input');search.type='search';search.placeholder='按站点或地名搜索';search.setAttribute('aria-label','搜索站点');
   const select=document.createElement('select');select.setAttribute('aria-label','目的地');
-  box.append(search,select);
+  const canvas=document.createElement('canvas');canvas.className='city-guide-map';canvas.width=626;canvas.height=392;
+  canvas.setAttribute('aria-label','上海全城地图和当前位置');box.append(canvas,search,select);
   const walk=button('步行导航',()=>navigate(select.value,{walk:true}));
   const ride=button('乘车到站',()=>navigate(select.value));ride.className='primary';
   function filter(){
@@ -241,10 +271,13 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    select.disabled=!matches.length;
    walk.disabled=ride.disabled=!canTravel()||select.disabled;
   }
-  search.addEventListener('input',filter);filter();
+  const redraw=()=>drawCityGuide(canvas,sites,position(),stops[select.value],trackedPlace(data()),!!enabled);
+  search.addEventListener('input',()=>{filter();redraw();});select.addEventListener('change',redraw);
+  filter();redraw();
   const h=document.createElement('p');h.textContent=materials(data());box.append(h);
   if(enabled&&data().flags.field)button('修行打算',plan);
   mapShift(navigate);
+  renderRiftDirectory(box,data(),track);
   button('合上线路图',dismiss);
  }
  function hasDewProofToUse(d){
@@ -314,6 +347,17 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   heading(s.label+' · '+s.person,incident?encounterScene(incident).brief:greeting);
   if(feedback)postLine(feedback).setAttribute('role','status');
   if(s.id==='westpier')pierContact(d);
+  if(['repair','lab'].includes(s.id))button('工坊制备',()=>guide('craft'));
+  if(['repair','lab'].includes(s.id))button('补给交易',()=>guide('trade'));
+  if(['cargo','westfreight'].includes(s.id))button('回收碎灵材',()=>guide('craft'));
+  if(Object.hasOwn(offices,s.id)){
+   const id=offices[s.id];
+   if(d.flags.accepted===id&&d.flags['jobwin:'+id])button('交付委托',()=>{
+    if(j().command('job',id))renderContact(s,'委托已结算。');
+   });
+   button('委托登记',()=>guide('offices'));
+  }
+  if(incident?.startsWith('job-'))button('开始本次委托',()=>{if(j().startSiteJob(s.id))hide();});
   const schedule=cityPracticeSchedule(d);
   if(schedule?.current.site===s.id){
    const job=schedule.current;
@@ -360,7 +404,9 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   updateCorners(d,d,distance<65**2?site.label:'上海街道',p.x,p.z,flight.heading,walkingRoute?target:null,null);
   const title=j().questTitle();
   if(questName.textContent!==title)questName.textContent=title;
-  route.hidden=true;
+  const tracking=trackedPlace(d);
+  route.hidden=!tracking;
+  if(tracking)route.textContent=tracking.label+' · '+Math.round(Math.hypot(p.x-tracking.x,p.z-tracking.z))+' 米';
  }
  function tick(dt){
   if(!enabled)return;
@@ -409,8 +455,9 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   else gauge.hide();
   const {site,distance:nearestDistance}=nearestStop(p);
   nearest=site;
-  const s=stops[target],d=Math.sqrt(distanceSquared(s)),close=nearestDistance<=2.6**2;
-  const commute=!!data().city?.roofWalk;
+  const player=data(),commute=!!player.city?.roofWalk;
+  const tracking=commute?null:trackedPlace(player),s=tracking??stops[target];
+  const d=Math.sqrt(distanceSquared(s)),close=nearestDistance<=2.6**2;
   const isDoor=nearest.id==='home'||nearest.id==='terrace';
   const nextNpc=nearest.id!=='terrace'&&!isDoor&&nearestDistance<45**2?nearest:null;
   if(nextNpc!==visibleNpc){
@@ -424,12 +471,11 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    if(talkLabel.textContent!==action)talkLabel.textContent=action;
   }
   const name=nearestDistance<65**2?nearest.label:'上海街道';
-  const player=data();
   updateCorners(player,player,name,p.x,p.z,headingAngle(),walkingRoute?target:null,commute?approachPath(p.x,p.z):null);
   const title=commute?'去七街大厦天台':j().questTitle();if(questName.textContent!==title)questName.textContent=title;
   if(commute)walkingRoute=d>2.6;
   else if(d<=2.6)walkingRoute=false;
-  if(walkingRoute){
+  if(walkingRoute||tracking&&d>2.6){
    route.hidden=false;
    const dx=s.x-p.x,dz=s.z-p.z;
    const dir=(Math.abs(dz)>1?(dz>0?'北':'南'):'')+(Math.abs(dx)>1?(dx>0?'东':'西'):'');
@@ -447,20 +493,24 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   header.className='sheet-heading';close.className='dialog-close';
   header.append(box.querySelector('h2'),close);box.replaceChildren(header);
   if(page==='profile')renderProfile(box,d);
-  if(page==='skills')renderTechniques(box,data,id=>j().command('equip',id));
-  if(page==='bag')renderInventory(box,d);
+  if(page==='skills')renderTechniques(box,data,id=>j().command('equip',id),null,
+   {canStudy:()=>canTravel()&&safeStudy(data()),commit:(...args)=>j().command(...args),error:()=>j().commandError()});
+  if(page==='bag')renderInventory(box,d,null,(slot,id)=>j().command('setQuickItem',id,{slot}));
  }
- const pages={map,explore:()=>explore(),profile:()=>characterPage('profile'),skills:()=>characterPage('skills'),bag:()=>characterPage('bag'),pause:menu};
+ const pages={map,explore:()=>explore(),profile:()=>characterPage('profile'),skills:()=>characterPage('skills'),bag:()=>characterPage('bag'),pause:menu,
+  tasks:()=>guide('tasks'),inbox:()=>guide('inbox'),realm:()=>guide('realm')};
  const canUseHud=()=>!flight.flying||flight.phase==='flight';
  for(const el of root.querySelectorAll('[data-action]'))el.onclick=()=>{if(canUseHud())pages[el.dataset.action]();};
- root.querySelector('.street-quest').onclick=()=>{if(canUseHud())(data().city?.roofWalk?map:plan)();};
- talk.onclick=contact;route.onclick=()=>{if(data().city?.roofWalk){map();return;}walkingRoute=false;route.hidden=true;};
+ root.querySelector('.street-quest').onclick=()=>{if(canUseHud())(data().city?.roofWalk?map:pages.tasks)();};
+ talk.onclick=contact;route.onclick=()=>{if(data().city?.roofWalk){map();return;}if(data().trackedPlace)j().command('trackPlace',null);walkingRoute=false;route.hidden=true;};
  function key(code,down,repeat){
   if(sense){if(code==='Escape'&&down&&!repeat)dismiss();return true;}
   if(currentPanel){if(code==='Escape'&&down&&!repeat)dismiss();return true;}
   if(flight.flying){
    if(down&&!repeat&&canUseHud()){
     if(code==='KeyM')map();
+    if(code==='KeyL')guide('tasks');
+    if(code==='KeyH')guide('inbox');
     if(code==='Escape')menu();
    }
    return !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code);
@@ -476,7 +526,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    }
    return !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code);
   }
-  const action={KeyM:map,KeyE:contact,Escape:menu}[code];
+  const action={KeyM:map,KeyE:contact,KeyL:pages.tasks,KeyH:pages.inbox,KeyN:()=>guide('events'),KeyO:()=>guide('craft'),KeyX:pages.skills,KeyI:pages.profile,KeyB:pages.bag,KeyC:pages.skills,Escape:menu}[code];
   if(!action)return false;
   if(down&&!repeat)action();
   return true;

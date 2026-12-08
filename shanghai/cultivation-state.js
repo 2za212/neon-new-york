@@ -1,13 +1,14 @@
+import {addBulletin,artifacts,atDesk,battleSupplies,freeItem,insightNames,jobs,offices,safeStudy,salePrices,studyTechniques,supplyPrices,workshopRecipes} from './field-guide-rules.js';
 import {riftById,scanRifts,scanRadius,entranceReach} from './secret-realms.js';
 import {roofSite,onRoof,atCushion} from './rooftop-site.js';
 import {REALMS,GOLDEN_NAMES,BRANCHES,routeRecipe,EXPEDITIONS,goldenQuest,requireExpedition,areaOpenStage} from './golden-route.js';
 import {SITES,CITY_RECIPES,cityRecipeAvailable} from './city-cultivation.js';
 import {canVisitTide,pierTide} from './pier-tide.js';
-import {completeCityPractice,practiceCount} from './city-opportunities.js';
+import {cityPracticeSchedule,completeCityPractice,practiceCount} from './city-opportunities.js';
 import {applyPracticeBonuses,breakthroughPractice} from './breakthrough-practice.js';
 // Authoritative chapter rules. Rendering and inputs may request commands, never grant rewards.
 export const SAVE_KEY='shanghai.cultivation.v1';
-export const NAMES={sword:'基础剑诀',bolt:'引雷诀',edge:'贯锋',storm:'落雷',attack:'锋息心法',guard:'守元心法',leaf:'灵化薄叶',ore:'灵化矿片',dew:'凝露',core:'稳定灵核',pill:'筑基丹',...GOLDEN_NAMES,meridian:'通脉丹',health:'回血药',mana:'回灵药',scrap:'碎灵材'};
+export const NAMES={sword:'基础剑诀',bolt:'引雷诀',edge:'贯锋',storm:'落雷',attack:'锋息心法',guard:'守元心法',leaf:'灵化薄叶',ore:'灵化矿片',dew:'凝露',core:'稳定灵核',pill:'筑基丹',...GOLDEN_NAMES,meridian:'通脉丹',health:'回血药',mana:'回灵药',scrap:'碎灵材',...Object.fromEntries(Object.entries(artifacts).map(([id,item])=>[id,item.name]))};
 export const STAGES=['未觉醒','炼气前期','炼气中期','炼气后期',...REALMS.map(r=>r.name)];
 export const BASE=[{hp:100,mp:0,atk:0,def:0,cap:0},{hp:100,mp:30,atk:18,def:4,cap:100},{hp:135,mp:40,atk:24,def:6,cap:200},{hp:180,mp:55,atk:32,def:9,cap:300},...REALMS.map(({name,...r})=>r)];
 export const MATERIALS=['leaf','ore','dew','core','pill'];
@@ -17,9 +18,11 @@ export function stats(s){
  applyPracticeBonuses(s,a);
  if(s.equipped.heart==='guard')a.hp+=20;
  if(s.goldenTrait==='guard')a.def+=8;
+ const artifact=artifacts[s.artifact];
+ if(artifact&&s.items[s.artifact]>0){a.def+=artifact.def;a.mp+=artifact.mp;}
  return a;
 }
-export function damage(s,coef,def,skill){return Math.max(1,Math.round(stats(s).atk*coef*(s.goldenTrait==='blade'&&['sword','edge'].includes(skill)||s.goldenTrait==='thunder'&&['bolt','storm'].includes(skill)?1.12:1)*(s.equipped.heart==='attack'?1.08:1)*(skill?(s.mastery[skill]>=90?1.1:s.mastery[skill]>=30?1.05:1):1)*100/(100+def*5)));}
+export function damage(s,coef,def,skill){return Math.max(1,Math.round(stats(s).atk*coef*(s.goldenTrait==='blade'&&['sword','edge'].includes(skill)||s.goldenTrait==='thunder'&&['bolt','storm'].includes(skill)?1.12:1)*(s.equipped.heart==='attack'?1.08:1)*(skill?(s.mastery[skill]>=90?1.1:s.mastery[skill]>=30?1.05:1):1)*(s.insights?.[skill]==='power'?1.06:1)*100/(100+def*5)));}
 export function earlyTrainingCount(s){
  const jobs=['research','dojo','freelance'].filter(id=>s.jobs[id]).length;
  if(!jobs)return 0;
@@ -200,6 +203,62 @@ export function evolve(input,event){
   break;
  }
  case 'lesson':need(s.stage>0,'尚未觉醒');need(['attackLesson','dodgeLesson','divineLesson','sampling','counterLesson'].includes(id),'未知教学');if(id==='divineLesson')need(s.stage>=4,'筑基后开放');s.flags[id]=true;break;
+ case 'trackPlace':
+  need(id===null||Object.hasOwn(SITES,id)||Object.hasOwn(riftById,id)&&s.discoveredRifts?.[id],'此地点尚未探明');
+  s.trackedPlace=id;break;
+ case 'readBulletin':s.bulletinRead=s.revision;break;
+ case 'waitForShift':{
+  const atRest=atDesk(s,['home','lab','school','dojo','crew','workers','inland']);
+  need(s.stage>0&&atRest,'请在住处或静室候班');
+  s.hours=(Math.floor(s.hours/8)+1)*8;break;
+ }
+ case 'setQuickItem':
+  need(!s.active&&Number.isInteger(event.slot)&&event.slot>=0&&event.slot<5,'当前不能调整道具位');
+  need(id===null||battleSupplies.includes(id)&&s.items[id]>0,'请装配已有补给');
+  s.quickItems={...s.quickItems,[event.slot]:id};break;
+ case 'studyTechnique':
+  need(s.flags.duel&&safeStudy(s)&&studyTechniques.includes(id)&&s.learned.includes(id),'请先完成学校入门并习得此招');
+  need(s.credits>=20&&(s.mastery[id]??0)<90,'需要 20 信用点且熟练度尚未练满');
+  s.credits-=20;s.hours+=2;s.mastery[id]=Math.min(90,(s.mastery[id]||0)+8);break;
+ case 'improveTechnique':
+  need(s.flags.duel&&safeStudy(s)&&studyTechniques.includes(id)&&s.learned.includes(id),'请先习得此招');
+  need(s.mastery[id]>=45&&s.credits>=35&&Object.hasOwn(insightNames,event.insight)&&s.insights?.[id]!==event.insight,'需熟练度 45 和 35 信用点');
+  s.credits-=35;s.hours+=2;s.insights={...s.insights,[id]:event.insight};break;
+ case 'workshopCraft':{
+  const recipe=Object.hasOwn(workshopRecipes,id)&&workshopRecipes[id];
+  need(s.flags.field&&atDesk(s,['repair','lab'])&&recipe,'请到研究站或社区工坊制备');
+  need(s.credits>=recipe.credits&&freeItem(s,'scrap')>=recipe.scrap,'材料或信用点不足');
+  need(!artifacts[id]||!s.items[id],'已有这件法宝');
+  s.credits-=recipe.credits;s.hours+=recipe.hours;consume(s,'scrap',recipe.scrap);add(s,id);break;
+ }
+ case 'reclaimScrap':{
+  const today=Math.floor(s.hours/24);
+  need(s.flags.field&&s.city?.mode==='street'&&atDesk(s,['cargo','westfreight']),'请到货场或西旧货运街回收');
+  need(s.reclaimed?.[s.city.contact]!==today,'今天已回收');
+  s.reclaimed={...s.reclaimed,[s.city.contact]:today};s.hours++;add(s,'scrap');break;
+ }
+ case 'equipArtifact':{
+  need(safeStudy(s)&&!s.active&&(id===null||Object.hasOwn(artifacts,id)&&s.items[id]>0),'当前不能装配此法宝');
+  const oldMax=stats(s).mp;
+  s.artifact=id;s.mp=oldMax>0?Math.round(s.mp/oldMax*stats(s).mp):s.mp;break;
+ }
+ case 'tradeSupply':
+  need(s.flags.field&&atDesk(s,['repair','lab']),'请到社区工坊或研究站交易');
+  if(event.sell){
+   need(Object.hasOwn(salePrices,id)&&freeItem(s,id)>0,'没有可出售的物品');
+   consume(s,id);s.credits+=salePrices[id];
+  }else{
+   need(Object.hasOwn(supplyPrices,id)&&s.credits>=supplyPrices[id],'信用点不足');
+   s.credits-=supplyPrices[id];add(s,id);
+  }
+  break;
+ case 'registerOffice':
+  need(s.flags.field&&Object.hasOwn(offices,id)&&atDesk(s,[id]),'请到委托处登记');
+  s.office=id;break;
+ case 'officeReward':
+  need(s.office===id&&Object.hasOwn(offices,id)&&atDesk(s,[id]),'请到已登记的委托处兑换');
+  need((s.officePoints?.[id]||0)>=2,'需要 2 点贡献');
+  s.officePoints[id]-=2;add(s,'health');add(s,'mana');break;
  case 'equip':need(s.learned.includes(id),'尚未学会');need(!s.active,'请在安全处换招');if(['sword','bolt'].includes(id))s.equipped.basic=id;else if(['edge','storm'].includes(id)){s.equipped.special=id;s.flags.equipSpecial=true;}else if(['attack','guard'].includes(id)){const ratio=s.hp/stats(s).hp;s.equipped.heart=id;s.hp=Math.round(ratio*stats(s).hp);s.flags.equipHeart=true;}break;
  case 'claimLightning':need(s.flags.field,'见习后开放');learn(s,'bolt');learn(s,'storm');break;
  case 'meditate':{need(!s.active&&s.flags.duel,'请先完成学校入门并回到安全处');const a=stats(s);need(a.cap>0&&s.xp<a.cap,'已达本阶段瓶颈');const rate=s.stage>=7?50:s.stage>=4?25:event.advanced?12.5:6.25;need(!event.advanced||!!s.jobs.research||s.samples.length>0,'高效静室尚未开放');const gain=Math.min(a.cap-s.xp,event.hours==='cap'?a.cap:Number(event.hours)*rate);need(gain>0&&Number.isFinite(gain),'修炼时长无效');s.xp+=gain;s.hours+=gain/rate;break;}
@@ -216,7 +275,10 @@ export function evolve(input,event){
  case 'supply':need(!s.active,'先撤回安全点');for(const k of ['health','mana'])if(!(s.items[k]>0)){add(s,k);s.bound[k]++;}break;
  case 'sell':need(!s.active,'先撤回安全点');need(['health','mana','scrap'].includes(id),'任务材料不能出售');need((s.items[id]||0)>(s.bound[id]||0),'教学物资不可出售');consume(s,id);s.credits+=id==='scrap'?15:10;break;
  case 'accept':need(s.flags.field&&!s.active,'见习后开放委托');need(['research','dojo','freelance'].includes(id),'未知委托');need(!s.jobs[id]||s.daily[id]!==Math.floor(s.hours/24),'明日刷新');s.flags.accepted=id;break;
- case 'job':{need(s.flags.accepted===id&&s.flags['jobwin:'+id],'先完成本次委托');const first=!s.jobs[id];s.credits+=first?160:120;if(first){learn(s,id==='dojo'?'attack':'guard');s.jobs[id]=true;}if(id==='dojo'){if(first){add(s,'health');add(s,'mana');}}else if(id==='freelance')add(s,'scrap',2);else if(!first)add(s,event.medicine==='mana'?'mana':'health');s.daily[id]=Math.floor(s.hours/24);delete s.flags.accepted;delete s.flags['jobwin:'+id];break;}
+ case 'job':{need(s.flags.accepted===id&&s.flags['jobwin:'+id],'先完成本次委托');const first=!s.jobs[id];s.credits+=first?160:120;if(first){learn(s,id==='dojo'?'attack':'guard');s.jobs[id]=true;}if(id==='dojo'){if(first){add(s,'health');add(s,'mana');}}else if(id==='freelance')add(s,'scrap',2);else if(!first)add(s,event.medicine==='mana'?'mana':'health');s.daily[id]=Math.floor(s.hours/24);
+  const office=jobs[id].office;
+  if(s.office===office)s.officePoints={...s.officePoints,[office]:(s.officePoints?.[office]||0)+1};
+  delete s.flags.accepted;delete s.flags['jobwin:'+id];break;}
  case 'contract':need(quest(s)===7&&!s.contract&&s.flags.sampling,'完成修炼与码头采样教学');need(['sponsor','independent'].includes(id),'请选择合同');s.contract=id;if(id==='sponsor')for(const k of ['health','mana']){add(s,k,2);s.bound[k]+=2;}break;
  case 'sample':need(s.contract&&['leaf','ore','dew'].includes(id),'尚未开放采样');need(s.wins.includes({leaf:'island-a',ore:'facility-a',dew:'facility-b'}[id]),'先清除采样点的敌人');need(!s.samples.includes(id),'已采集');s.samples.push(id);add(s,id);break;
  case 'shortcut':need(s.samples.length===3,'完成三处采样');s.flags.shortcut=true;break;
@@ -296,6 +358,16 @@ export function evolve(input,event){
  case 'recover':if(s.active){s.active=null;refill(s);}break;
  default:throw Error('未知操作 '+type);
  }
+ if(s.stage!==input.stage)addBulletin(s,{title:s.stage===1?'灵根觉醒':'突破至'+STAGES[s.stage],detail:STAGES[s.stage],inbox:true});
+ if(type==='job')addBulletin(s,{title:'委托结算',detail:jobs[id].title,inbox:true});
+ if(type==='cityPractice')addBulletin(s,{title:'城市委托结算',detail:SITES[s.city.site].label,inbox:true});
+ if(['waitForShift','rest','meditate','studyTechnique','cityPractice','foundation','advanceRealm','workshopCraft'].includes(type)&&
+    s.stage>0&&Math.floor(s.hours/8)!==Math.floor(input.hours/8)){
+  const next=cityPracticeSchedule(s)?.current;
+  if(next)addBulletin(s,{title:'城市换班',detail:SITES[next.site].label+' · '+next.title});
+ }
+ if(type==='registerOffice')addBulletin(s,{title:'委托处登记',detail:SITES[id].label,inbox:true});
+ if(type==='finish'&&event.outcome==='won'&&riftById[input.active?.id])addBulletin(s,{title:'秘境清理',detail:riftById[input.active.id].name});
  if(event.tx)s.settled.push(event.tx);s.revision++;return s;
 }
 function migrateOpening(data){
