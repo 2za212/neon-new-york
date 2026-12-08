@@ -6,6 +6,7 @@ import {streetWall} from './street-walls.js';
 import {Vector3,clamp,MathUtils} from './spatial.js';
 import {flightEffects} from './flight-effects.js';
 
+const launchDuration=1.15;
 let heights;
 function overhead(x,z){
  const i=Math.floor((x-field.x)/field.step),j=Math.floor((z-field.z)/field.step);
@@ -14,8 +15,9 @@ function overhead(x,z){
  return heights[j*field.w+i];
 }
 
-export function cityFlight({r,position,height,controls,land,sound,notice}){
+export function cityFlight({r,position,height,heading,controls,land,sound,notice}){
  const effects=flightEffects(r),velocity=new Vector3();
+ effects.prepare();
  let phase='',age=0,clock=0,bearing=0,bank=0,lastBoost=null,takeoffY=0,landingY=0;
  let headingLocked=0,pace=0,lean=0,posture=0;
  const camera={yaw:0,elevation:.30,distance:4,boom:1,fov:Math.PI/3,roll:0};
@@ -28,9 +30,14 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
  function start(){
   const p=position();
   if(overhead(p.x,p.z)>p.y+2.8){notice('上方有遮挡');return false;}
-  velocity.set(0,0,0);takeoffY=p.y;lastBoost=null;bank=pace=lean=posture=0;
-  Object.assign(camera,{yaw:controls.yaw(),elevation:.30,distance:4,boom:1,fov:Math.PI/3,roll:0});
-  bearing=camera.yaw+Math.PI;
+  velocity.set(0,0,0);takeoffY=p.y;lastBoost=null;clock=bank=pace=lean=posture=0;
+  const eye=r.cameraPosition;
+  const dx=eye?eye[0]-p.x:0,dz=eye?eye[2]-p.z:0,dy=eye?eye[1]-p.y-1.02:0;
+  const distance=Math.hypot(dx,dz);
+  const yaw=distance>.02?Math.atan2(dx,dz):controls.yaw();
+  Object.assign(camera,{yaw,elevation:eye?Math.atan2(dy,Math.max(.05,distance)):.16,
+   distance:eye?Math.max(.05,distance):3.8,boom:1,fov:Math.PI/3,roll:0});
+  bearing=heading();
   enter('launch');sound('wing');
   return true;
  }
@@ -62,15 +69,15 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
   }
   return true;
  }
- function airMove(p,dt,axes,vertical,yaw,steering){
+ function airMove(p,dt,axes,vertical,yaw,steering,launchThrust=0){
   if(phase==='charge'&&age>=.25){
    enter('dash');lastBoost={start:p.clone(),end:p.clone(),time:clock,started:clock};sound('thunder');
   }
   const dash=phase==='dash',flying=phase==='flight';
   const forward=dash?headingLocked:yaw+Math.PI;
   const brake=flying?clamp(Math.max(axes.z,Number(controls.braking())),0,1):0;
-  const throttle=dash?1:flying&&brake===0?clamp(-axes.z,0,1):0;
-  const fast=flying&&controls.sprinting()&&throttle>0;
+  const throttle=dash?1:brake===0?clamp(-axes.z,0,1)*(flying?1:launchThrust):0;
+  const fast=controls.sprinting()&&throttle>0;
   const speed=dash?134:fast?46:28;
   const thrust=speed*throttle;
   const wantedX=Math.sin(forward)*thrust,wantedZ=Math.cos(forward)*thrust;
@@ -118,7 +125,7 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
   }
   return 1;
  }
- function followCamera(p,yaw,dt){
+ function followCamera(p,yaw,dt,opening){
   const dash=phase==='dash',launch=phase==='launch',charge=phase==='charge';
   const gain=MathUtils.smoothstep(pace,3,46);
   const burst=dash?Math.exp(-age*5.7):0;
@@ -126,9 +133,10 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
   const gather=charge?MathUtils.smoothstep(age,0,.23):0;
   camera.yaw+=angleDelta(camera.yaw,yaw)*(1-Math.exp(-dt*(dash?6.8:7.6)));
   const eyePitch=clamp(controls.pitch()-.16,-.30,.56);
-  const elevation=launch?.36:.24+eyePitch+.10*clamp(-velocity.y/15,-1,1);
+  const cruise=.24+eyePitch+.10*clamp(-velocity.y/15,-1,1);
+  const elevation=cruise+opening*(.36-cruise);
   camera.elevation=smooth(camera.elevation,elevation,dt,7.9);
-  const distance=launch?4.6+3.4*age:dash?13.4:7.05+4.1*gain-gather*1.7*cameraMotion;
+  const distance=dash?13.4:7.05+4.1*gain-gather*1.7*cameraMotion-opening*2.45;
   camera.distance=smooth(camera.distance,distance,dt,dash?11:charge?12:5.8);
   const targetFov=Math.PI/3+cameraMotion*(gain*.21+(dash?.27:0)-gather*.12);
   camera.fov=smooth(camera.fov,targetFov,dt,dash?13:9);
@@ -143,18 +151,21 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
   const vx=ex-velocity.x*look,vz=ez-velocity.z*look,vy=ey-velocity.y*look*.42;
   r.camera([p.x+ex,p.y+1.02+ey,p.z+ez],
    controls.cameraQ(Math.atan2(vx,vz),Math.atan2(vy,Math.hypot(vx,vz)),camera.roll),
-   controls.aspect,Math.round(camera.fov*160)/160,phase,pace);
+   controls.aspect,Math.round(camera.fov*160)/160,phase,pace,clock<3.2);
  }
  function tick(dt,axes,vertical){
   if(!phase)return false;
   clock+=dt;age+=dt;
   const p=position();
+  const opening=phase==='launch'?1-MathUtils.smoothstep(age,.65,launchDuration):0;
   const steering=phase==='flight'?clamp(axes.x,-1,1):0;
   const yaw=controls.yaw()-steering*dt*(1.76-.38*clamp(pace/46,0,1));
   if(steering)controls.turn(yaw);
   if(phase==='launch'){
-   p.y=takeoffY+8.4*MathUtils.smoothstep(age,.16,1.15);
-   if(age>=1.15)enter('flight');
+   p.y=takeoffY+8.4*MathUtils.smoothstep(age,.16,launchDuration);
+   if(opening<1)airMove(p,dt,axes,0,yaw,0,1-opening);
+   else bearing+=angleDelta(bearing,yaw+Math.PI)*(1-Math.exp(-dt*5.6));
+   if(age>=launchDuration)enter('flight');
   }else if(phase==='land'){
    p.y=Math.max(landingY,p.y-(8+Math.min(24,(p.y-landingY)*.8))*dt);
    if(p.y<=landingY+.001){
@@ -165,13 +176,13 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
   }else airMove(p,dt,axes,vertical,yaw,steering);
   const dash=phase==='dash',launch=phase==='launch';
   const glide=MathUtils.smoothstep(pace,2,29);
-  const pitchTarget=launch?-.24+.63*MathUtils.smoothstep(age,.28,1.14):
-   phase==='land'?-.13:clamp(.39+glide*.84-velocity.y*.014,.17,1.39);
+  const cruisePitch=clamp(.39+glide*.84-velocity.y*.014,.17,1.39);
+  const pitchTarget=phase==='land'?-.13:cruisePitch+opening*(-.24-cruisePitch);
   lean=smooth(lean,pitchTarget,dt,6.8);
   if(phase==='land')bank=smooth(bank,0,dt,5);
   const wings=launch?MathUtils.smoothstep(age,.03,.54):
    phase==='land'?clamp((p.y-landingY)/4,0,1):phase==='charge'?Math.max(.15,1-age*3):dash?.12:1;
-  const bob=phase==='flight'?Math.sin(clock*4.3)*.095*(1-clamp(pace/22,0,1)):0;
+  const bob=phase==='flight'?Math.sin(clock*4.3)*.095*(1-clamp(pace/22,0,1))*MathUtils.smoothstep(age,0,.29):0;
   const body=p.clone(),hips=.64;
   const across=hips*Math.sin(bank),along=hips*Math.cos(bank)*Math.sin(lean);
   body.x+=across*Math.cos(bearing)-along*Math.sin(bearing);
@@ -181,8 +192,8 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
   if(launch&&age<.30)r.motion('Jump');
   else r.flightMotion(posture);
   r.actor(body.toArray(),bearing,!dash,lean,bank);
-  effects.draw(p,bearing,wings,phase,age,clock,dt,pace,lastBoost,bank,lean);
-  followCamera(p,yaw,dt);
+  effects.draw(p,bearing,wings,phase,age,clock,dt,pace,lastBoost,bank,lean,opening);
+  followCamera(p,yaw,dt,opening);
   r.blend(dt);
   return true;
  }

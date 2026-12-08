@@ -36,8 +36,8 @@ export default async function(play){
   await wait(s=>s.city?.roof==='roof'&&!s.city.flight&&Math.abs(s.position[1]-31.14)<.12);
  });
  await play.step('展翼飞过屋顶并施展风雷遁',async()=>{
-  await button('身法').click();await wait(s=>s.city?.flight==='flight');
-  const [x,y,z]=(await state()).position;
+  const [x,,z]=(await state()).position;
+  let flightHeight;
   const rect=await page.locator('canvas#app').boundingBox();
   const mx=rect.x+rect.width*.50,my=rect.y+rect.height*.60;
   const turn=async pixels=>{
@@ -46,6 +46,10 @@ export default async function(play){
   };
   await page.keyboard.down('KeyW');await page.keyboard.down('ShiftLeft');
   try{
+   await button('身法').click();
+   await wait(s=>s.city?.flight==='launch'&&s.position[0]>x+2);
+   await wait(s=>s.city?.flight==='flight');
+   flightHeight=(await state()).position[1];
    await play.advance(.52);
    await wait(s=>s.nativePose?.clip==='Glide'&&s.nativePose.time>.65);
    await play.screenshot('wingtip-airflow');
@@ -74,7 +78,7 @@ export default async function(play){
   await wait(s=>s.city?.flight==='flight');
   const after=(await state()).position;
   assert.ok(after[0]-stopped[0]>26);
-  assert.ok(Math.abs(after[1]-y)<1);
+  assert.ok(Math.abs(after[1]-flightHeight)<1);
   await play.screenshot('dash-exit-wake');
   await play.reload();await wait(s=>s.ready&&s.city?.roof==='roof'&&!s.city.flight);
  });

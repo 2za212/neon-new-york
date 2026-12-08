@@ -49,7 +49,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  const flightNotice=flightPanel.querySelector('.flight-notice'),heightKeys=new Set();
  let noticeUntil=0,lastFlightControls='';
  const sound=kind=>j().effectSound(kind);
- const flight=cityFlight({r,position,height,controls:roofControls,sound,
+ const flight=cityFlight({r,position,height,heading:()=>roof.phase==='roof'?roof.heading:headingAngle(),controls:roofControls,sound,
   notice(text){flightNotice.textContent=text;flightNotice.hidden=false;noticeUntil=performance.now()+2400;},
   land(p,floor){return j().command('flightLand',null,{x:p.x,z:p.z,roof:floor===roofSite.deckY&&onRoof(p.x,p.z)});}
  });
@@ -81,7 +81,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  flightButton.onclick=()=>{
   if(flight.flying){flight.descend();return;}
   if(sense||currentPanel||!save(true))return;
-  if(flight.start()){stopWalking();stick.reset();syncFlightControls();}
+  if(flight.start())syncFlightControls();
  };
  boostButton.onclick=()=>flight.boost();
  const banner=document.createElement('output');banner.className='root-awakening';banner.textContent='灵根觉醒 · 炼气前期';banner.hidden=true;root.append(banner);
@@ -413,7 +413,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  talk.onclick=contact;route.onclick=()=>{if(data().city?.roofWalk){map();return;}walkingRoute=false;route.hidden=true;};
  function key(code,down,repeat){
   if(sense){if(code==='Escape'&&down&&!repeat)dismiss();return true;}
-  if(flight.flying)return !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyR','KeyF'].includes(code);
+  if(flight.flying)return !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyR','KeyF'].includes(code);
   if(currentPanel){if(code==='Escape'&&down&&!repeat)dismiss();return true;}
   if(!enabled)return false;
   if(roof.phase){if(code==='KeyE'&&down&&!repeat)roof.interact();return !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code);}

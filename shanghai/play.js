@@ -65,6 +65,7 @@ export function startGame(sim,r,{startEncounter}={}){
  function loadExterior(p){
   if(cityAssets!=='idle')return;
   cityAssets='loading';
+  journey.prepareAudio();
   r.ensureCity(p.x,p.z).then(()=>{cityAssets='ready';}).catch(error=>{cityAssets='error';console.error(error);});
  }
  function travel(next,p){if(next!=='home')loadExterior(next==='panorama'?{x:overlook.eye[0],z:overlook.eye[2]}:p);skyFrame=null;freightLevel=false;boom=null;followY=null;held.clear();heldSkills.clear();impulse={};if(mode==='sky'){combat.interruptMystic();r.closeInstance();}mode=next;sim.travel(next==='panorama'?'':next);r.region(next);avatar.clearAction();motor=next==='home'?inside:next==='sky'?air:street;if(next==='sky'){r.openInstance('sky',skyOrigin.toArray());altitude=0;combat.reset();fights++;}motor.reset();motor.position.copy(p);sim.position(p.x,p.y,p.z);yaw=next==='home'&&p===spawn?.252:0;pitch=next==='sky'?.25:.16;bar.hidden=next!=='sky';act.hidden=next==='panorama';transfer.hidden=next!=='street';view.textContent=next==='panorama'?'回到住宅':'江湾全景';eyeLevel=false;cameraButton.hidden=next!=='street';cameraButton.textContent='角色眼高 V';cameraButton.setAttribute('aria-pressed','false');walkButton.hidden=next!=='panorama';lookout.hidden=next!=='panorama';lookout.value=Object.keys(nightViews).find(k=>nightViews[k]===overlook)||'bend';walkButton.textContent=lookout.value.startsWith('freight-')?'前往货运梯':'逛七街夜市';previousText='';}

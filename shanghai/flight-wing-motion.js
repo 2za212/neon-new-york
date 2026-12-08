@@ -38,7 +38,8 @@ function airflowPlane(yaw,pitch=0){
 export function flightWingMotion(r){
  let mount,hinge,pairs,visible=false,filmsVisible=false,cycle=0;
  const park=id=>r.pose(id,[0,-900,0],neutral,[.001,.001,.001]);
- function init(){
+ function prepare(){
+  if(mount)return;
   mount=r.wingMount();
   // Connected saddles keep the wing pivots at the shoulder blades as chord pitch changes.
   r.wingMesh(mount,[box([0,-.034,.025],[.30,.15,.17]),box([0,-.11,.04],[.16,.18,.14])],'#405958');
@@ -94,8 +95,7 @@ export function flightWingMotion(r){
    tip=end;
   }
  }
- function draw(spread,phase,t,dt,speed,bank,lean){
-  if(!mount)init();
+ function draw(spread,phase,t,dt,speed,bank,lean,opening){
   const drawn=phase!=='dash';
   if(visible!==drawn){r.showWings(mount,drawn);visible=drawn;}
   const flowing=phase==='flight'&&speed>6;
@@ -105,8 +105,9 @@ export function flightWingMotion(r){
   // Cancel body pitch at the wing hinge while keeping roll around the airflow.
   const incidence=-(lean+.04+.15*glide)*.5,sin=Math.sin(incidence);
   r.turnWing(hinge,[Math.cos(bank)*sin,-Math.sin(bank)*sin,0,Math.cos(incidence)]);
-  cycle+=dt*(phase==='launch'?1.7:1.22-.60*glide);
-  const drive=phase==='launch'?.86:phase==='charge'?.14:phase==='land'?.37:.66-.53*glide;
+  const flapRate=1.22-.60*glide,flapDrive=.66-.53*glide;
+  cycle+=dt*(flapRate+opening*(1.7-flapRate));
+  const drive=phase==='charge'?.14:phase==='land'?.37:flapDrive+opening*(.86-flapDrive);
   const sweep=stroke(cycle),late=stroke(cycle-.12);
   const fold=1-spread;
   for(const pair of pairs){
@@ -129,5 +130,5 @@ export function flightWingMotion(r){
   if(visible){r.showWings(mount,false);visible=false;}
   showFilms(false);clearWake();cycle=0;
  }
- return {draw,clear};
+ return {prepare,draw,clear};
 }

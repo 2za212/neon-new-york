@@ -74,8 +74,8 @@ export function flightEffects(r){
    r.pose(storm.shock,[start.x,start.y+1.02,start.z],quaternion(0,yaw,0),[size,size,1]);
   }else clearShock();
  }
- function draw(p,yaw,spread,phase,age,t,dt,speed,trail,bank,lean){
-  wings.draw(spread,phase,t,dt,speed,bank,lean);
+ function draw(p,yaw,spread,phase,age,t,dt,speed,trail,bank,lean,opening){
+  wings.draw(spread,phase,t,dt,speed,bank,lean,opening);
   const striking=phase==='charge'||phase==='dash';
   if(striking){
    storm??=initStorm();
@@ -84,5 +84,5 @@ export function flightEffects(r){
   if(trail&&storm)drawTrail(trail,t);
   else{clearTrail();clearShock();}
  }
- return {draw,clear(){wings.clear();clearCore();clearTrail();clearShock();}};
+ return {prepare:wings.prepare,draw,clear(){wings.clear();clearCore();clearTrail();clearShock();}};
 }

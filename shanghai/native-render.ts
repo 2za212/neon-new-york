@@ -28,6 +28,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const mat=(m:ReturnType<typeof Materials.standard>)=>keep(assets.create(m).unwrap(),h=>assets.release(h).unwrap());
  const [facade,river,reflection]=await Promise.all(names.map(async n=>keep((await assets.load(surfaceId(n),'material')).unwrap(),h=>assets.release(h).unwrap())));
  const palette=new Map<string,typeof facade>();
+ let cameraPosition:V|undefined;
  function surface(color:string,lit:boolean){const k=color+lit;if(!palette.has(k))palette.set(k,mat(lit?Materials.unlit(color):Materials.standard({baseColor:color,roughness:.77,specular:.12})));return palette.get(k)!;}
  function drawable(geom:typeof cube,m:typeof facade,pos:V,scale:V=[1,1,1]){
  const id=world.spawn({component:Transform,data:{pos,scale}},{component:MeshFilter,data:{assetHandle:geom}},{component:MeshRenderer,data:{materials:[m]}}).unwrap();
@@ -253,12 +254,13 @@ export async function nativeRender(world:World,assets:AssetRegistry){
    if(stopped)return;
    const signScene=(await assets.load(guid('01a23710-ae55-7fd8-9410-dd167c95b0fe'),'scene')).unwrap();
    if(stopped){assets.release(signScene).unwrap();return;}
-   keep(signScene,h=>assets.release(h).unwrap());signage=assets.instantiate(signScene,world).unwrap();baseReady=true;cityView='';
+   keep(signScene,h=>assets.release(h).unwrap());signage=assets.instantiate(signScene,world).unwrap();
+   baseReady=true;cityView='';
  }
  const snapshot:{id:EntityHandle;pos:V;rotation:{y:number};size:number}[]=[];
  let lastTraffic=-Infinity;
  let advanceTraffic:((time:number,actor?:{x:number,y:number,z:number})=>void)|undefined;
- let lastBackgroundLoad=0,flightCamera=false,holdDistricts=false,flightSpeed=0;
+ let lastBackgroundLoad=0,flightCamera=false,holdDistricts=false,flightSpeed=0,groundDetailHidden=false;
  async function loadSurroundings(){
    if(streaming)return;
    streaming=true;
@@ -320,9 +322,9 @@ export async function nativeRender(world:World,assets:AssetRegistry){
    }).map(t=>t.tile);
    if(wanted.length)void loadSurroundings();
  }
- let loadingCity:Promise<void>|undefined;
+ let loadingCity:Promise<void>|undefined,cityLoadSettled=false;
  function ensureCity(x:number,z:number){
-  return loadingCity??=loadCity(x,z).then(()=>{if(stopped)return;advanceTraffic=traffic((kind:string,size=1,trail?:string)=>{const model=fleet.get('moving-'+kind);if(!model)throw Error('Missing transit mesh '+kind);const id=drawable(model,facade,[0,-800,0]),pos:V=[0,0,0],rotation={y:0};const effect=trail??kind+'-lights';if(projections.has(effect))projection(effect,[0,0,0],id);snapshot.push({id,pos,rotation,size});return {position:{set(x:number,y:number,z:number){pos[0]=x;pos[1]=y;pos[2]=z;}},rotation};});});
+  return loadingCity??=loadCity(x,z).then(()=>{if(stopped)return;advanceTraffic=traffic((kind:string,size=1,trail?:string)=>{const model=fleet.get('moving-'+kind);if(!model)throw Error('Missing transit mesh '+kind);const id=drawable(model,facade,[0,-800,0]),pos:V=[0,0,0],rotation={y:0};const effect=trail??kind+'-lights';if(projections.has(effect))projection(effect,[0,0,0],id);snapshot.push({id,pos,rotation,size});return {position:{set(x:number,y:number,z:number){pos[0]=x;pos[1]=y;pos[2]=z;}},rotation};});}).finally(()=>{cityLoadSettled=true;lastBackgroundLoad=performance.now();});
  }
 let mode='';
  let shift:V|null=null,skyVisit=false,retainStreetUntil=0;
@@ -380,26 +382,27 @@ let mode='';
   }
   spiritLit=strength>0;
  }
- return {view,get flightPrepared(){return flightPrepared;},lightSpiritSurfaces,spellPlane,spellCylinder,worldLabel,wingMesh,wingFilm,wingJoint,wingMount,showWings,wingPoint,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded,visibleDistricts:districts.filter(t=>t.visible).length,groundDetailHidden:flightCamera,reflections:showMirrors};},
+ return {view,get cameraPosition(){return cameraPosition;},get flightPrepared(){return cityLoadSettled&&flightPrepared;},lightSpiritSurfaces,spellPlane,spellCylinder,worldLabel,wingMesh,wingFilm,wingJoint,wingMount,showWings,wingPoint,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded,visibleDistricts:districts.filter(t=>t.visible).length,groundDetailHidden,reflections:showMirrors};},
  setReducedEffects(enabled:boolean){reducedEffects=enabled;view.setReducedEffects(enabled);},
  transit(time:number,actor?:{x:number,y:number,z:number}){if(!advanceTraffic||time>=lastTraffic&&time-lastTraffic<1/30)return;lastTraffic=time;advanceTraffic(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
  poseSample(){const joint=jointsByName.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},
  hand(name:string){const e=jointsByName.get(name);if(!e)return;const t=world.get(e,GlobalTransform);if(!t.ok)return;return Array.from(t.value.world.slice(12,15),(v,i)=>v-(shift?.[i]??0));},
  region(next:string){if(mode===next)return;if(next==='home'&&mode==='street')retainStreetUntil=performance.now()+45000;mode=next;view.lighting(next==="home",next==="sky");world.set(fog,Fog,{density:next==='home'?0:.00063}).unwrap();},
- camera(p:V,q:Q,a:number,fov?:number,flightPhase?:string,speed=0){
+ camera(p:V,q:Q,a:number,fov?:number,flightPhase?:string,speed=0,settling=false){
+  cameraPosition=p;
   p=project(p);
   if(mode==='street'&&!shift)warmFlightSurface(p,q);
   flightCamera=!!flightPhase;flightSpeed=speed;
-  holdDistricts=flightPhase==='launch'||flightPhase==='charge'||flightPhase==='dash';
+  holdDistricts=settling||flightPhase==='charge'||flightPhase==='dash';
   updateDistricts(p,q);
-  const suspendDetails=flightCamera;
+  groundDetailHidden=flightCamera||(mode==='street'&&p[1]>28);
   const showGroundOverlay=!flightCamera;
   if(showGroundOverlay!==overlayVisible){
    overlayVisible=showGroundOverlay;
    world.set(streetOverlay,Visibility,{state:overlayVisible?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();
   }
-  streetDetails.suspend(suspendDetails);
-  nearDetails.suspend(suspendDetails);
+  streetDetails.suspend(groundDetailHidden);
+  nearDetails.suspend(groundDetailHidden);
   if(shift&&cutaway.length){
     const dx=p[0]-24000,dz=p[2],distance=Math.hypot(dx,dz);
     for(const part of cutaway){
