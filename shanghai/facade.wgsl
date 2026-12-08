@@ -57,6 +57,27 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   c+=vec3<f32>(.006,.014,.021)*wet*(1.-clamp(normalize(input.viewDirectionWS).y,0.,1.));
  } else if(st<-.1){c=base*abs(st);}
  else if(st>89.){c=base*1.3;}
+ else if(st>85.9 && st<87.5){
+  let grid=vec2<f32>(24.,20.);
+  let p=input.uv0;
+  let smoothing=smoothstep(.32,1.24,max(uvWidth.x*grid.x,uvWidth.y*grid.y));
+  let uv=mix((floor(p*grid)+.5)/grid,p,smoothing);
+  let pattern=floor(fract(st)*10.+.06);
+  let room=st>86.5;
+  let border=min(min(p.x,1.-p.x),min(p.y,1.-p.y));
+  let reveal=smoothstep(.0,.16,border);
+  let rearWall=.43+.44*smoothstep(.12,.93,uv.y);
+  let curtain=step(uv.x,.16+.04*step(.55,uv.y))+step(.88-.06*step(.64,uv.y),uv.x);
+  let louvres=step(.60,fract(uv.y*6.))*step(.42,uv.y);
+  let shelf=step(uv.y,.24+.11*step(.50,uv.x))+.25*step(.47,uv.y)*step(uv.y,.54);
+  let furnishing=select(select(curtain*.38,louvres*.23,pattern==1.),shelf*.38,pattern>=2.);
+  let reflection=(1.-smoothstep(.045,.16,abs(uv.x+uv.y*.53-.61)))*.10;
+  let scene=mix(.32,rearWall,.55+.45*reveal)-(1.-smoothing)*furnishing;
+  let lamp=step(.76,uv.y)*step(uv.y,.85)*smoothstep(.07,.28,uv.x)*(1.-smoothstep(.65,.90,uv.x));
+  let indoor=base*max(.19,scene)+vec3<f32>(.15,.09,.035)*lamp;
+  let dark=base*(diffuse*.75+vec3<f32>(.025,.033,.049)+vec3<f32>(reflection))*(.71+.28*reveal);
+  c=select(dark,indoor,room);
+ }
  else if(st>81.5 && st<82.5){
   // Under-canopy bounce is painted into the recessed bay's backing blocks.
   c+=base*vec3<f32>(.15,.12,.095);
@@ -105,6 +126,19 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   c=c*(.96+.12*wear+.18*(grain-.5)*grainVisible)+vec3<f32>(.0014,.0020,.0025)*wear;
  }
  // Material joints follow physical metres and fade out before they alias at distance.
+ if(st>82.5 && st<85.5 && abs(n.y)<.48){
+  let horizontal=wp.x*n.z-wp.z*n.x;
+  let brick=st>83.5 && st<84.5;
+  let pitch=select(select(vec2<f32>(1.18,.54),vec2<f32>(.52,1.86),st>84.5),vec2<f32>(.42,.20),brick);
+  var course=vec2<f32>(horizontal,wp.y)/pitch;
+  if(brick){course.x+=.5*(floor(course.y)-2.*floor(course.y*.5));}
+  let band=min(fract(course),vec2<f32>(1.)-fract(course));
+  let detail=1.-smoothstep(.047,.20,groundFootprint);
+  let joint=1.-smoothstep(.013,.045,min(band.x,band.y));
+  let tile=floor(course);
+  let grain=fract(sin(dot(tile,vec2<f32>(63.9,92.7)))*18015.15)-.5;
+  c*=1.+detail*(.12*grain-.24*joint);
+ }
  if((abs(st)<.1 || (st>=.9 && st<4.1) || (st>=6.9 && st<9.1)) && abs(n.y)<.35){
   let horizontal=wp.x*n.z-wp.z*n.x;
   let nearby=1.-smoothstep(.045,.19,max(uvWidth.x,uvWidth.y));

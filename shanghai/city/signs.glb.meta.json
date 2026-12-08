@@ -4,7 +4,64 @@
     "diagnostics": {
       "matrixTrsCoexistNodes": [],
       "nodeNames": [
-        "Street signs"
+        "city-signs_-7_0",
+        "city-signs_-6_-1",
+        "city-signs_-6_0",
+        "city-signs_-6_1",
+        "city-signs_-5_-2",
+        "city-signs_-5_-1",
+        "city-signs_-5_0",
+        "city-signs_-5_1",
+        "city-signs_-5_2",
+        "city-signs_-4_-2",
+        "city-signs_-4_-1",
+        "city-signs_-4_0",
+        "city-signs_-4_1",
+        "city-signs_-4_2",
+        "city-signs_-3_-2",
+        "city-signs_-3_-1",
+        "city-signs_-3_0",
+        "city-signs_-3_2",
+        "city-signs_-3_5",
+        "city-signs_-2_-2",
+        "city-signs_-2_-1",
+        "city-signs_-2_0",
+        "city-signs_-2_2",
+        "city-signs_-1_-3",
+        "city-signs_-1_-2",
+        "city-signs_-1_-1",
+        "city-signs_-1_0",
+        "city-signs_-1_1",
+        "city-signs_-1_2",
+        "city-signs_0_-5",
+        "city-signs_0_-3",
+        "city-signs_0_-2",
+        "city-signs_0_-1",
+        "city-signs_0_0",
+        "city-signs_0_1",
+        "city-signs_0_2",
+        "city-signs_1_-3",
+        "city-signs_1_-2",
+        "city-signs_1_-1",
+        "city-signs_1_0",
+        "city-signs_1_1",
+        "city-signs_1_2",
+        "city-signs_2_-2",
+        "city-signs_2_-1",
+        "city-signs_2_0",
+        "city-signs_2_2",
+        "city-signs_3_-2",
+        "city-signs_3_-1",
+        "city-signs_3_0",
+        "city-signs_3_1",
+        "city-signs_3_2",
+        "city-signs_4_-1",
+        "city-signs_4_0",
+        "city-signs_4_1",
+        "city-signs_4_2",
+        "city-signs_5_-1",
+        "city-signs_5_0",
+        "city-signs_6_0"
       ],
       "unsupportedExtensions": []
     }
@@ -52,11 +109,2333 @@
         "type": "object"
       },
       "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:Shanghai-signs"
+      "sourceKey": "mesh:city-signs_-7_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-6_-1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-6_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-6_1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-5_-2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-5_-1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-5_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-5_1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-5_2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-4_-2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-4_-1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-4_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-4_1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-4_2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-3_-2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-3_-1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-3_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-3_2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-3_5"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-2_-2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-2_-1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-2_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-2_2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-1_-3"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-1_-2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-1_-1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-1_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-1_1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_-1_2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_0_-5"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_0_-3"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_0_-2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_0_-1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_0_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_0_1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_0_2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_1_-3"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_1_-2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_1_-1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_1_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_1_1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_1_2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_2_-2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_2_-1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_2_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_2_2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_3_-2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_3_-1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_3_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_3_1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_3_2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_4_-1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_4_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_4_1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_4_2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_5_-1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_5_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:city-signs_6_0"
     }
   ],
   "sourceOverrides": {
-    "mesh:Shanghai-signs": {
+    "mesh:city-signs_-1_-1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f7a-f0cb-73b1-976d-8e11477fb784",
+          "slotName": "Shop window glass",
+          "sourceKey": "material:Shop window glass"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_-1_-2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_-1_-3": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-1_0": {
       "materialSlots": [
         {
           "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
@@ -79,15 +2458,1015 @@
           "sourceKey": "material:Fitted service hardware"
         }
       ]
+    },
+    "mesh:city-signs_-1_1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_-1_2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_-2_-1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_-2_-2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-2_0": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_-2_2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_-3_-1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-3_-2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-3_0": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-3_2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-3_5": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_-4_-1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-4_-2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-4_0": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-4_1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-4_2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-5_-1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-5_-2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_-5_0": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_-5_1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-5_2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-6_-1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_-6_0": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-6_1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_-7_0": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_0_-1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f7a-f0cb-73b1-976d-8e11477fb784",
+          "slotName": "Shop window glass",
+          "sourceKey": "material:Shop window glass"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8d-1a28-7767-ac85-222b9f98369c",
+          "slotName": "Fitted service hardware",
+          "sourceKey": "material:Fitted service hardware"
+        }
+      ]
+    },
+    "mesh:city-signs_0_-2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_0_-3": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_0_-5": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_0_0": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f7a-f0cb-73b1-976d-8e11477fb784",
+          "slotName": "Shop window glass",
+          "sourceKey": "material:Shop window glass"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8d-1a28-7767-ac85-222b9f98369c",
+          "slotName": "Fitted service hardware",
+          "sourceKey": "material:Fitted service hardware"
+        }
+      ]
+    },
+    "mesh:city-signs_0_1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_0_2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_1_-1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_1_-2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_1_-3": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_1_0": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_1_1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_1_2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_2_-1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_2_-2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_2_0": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_2_2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_3_-1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_3_-2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_3_0": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_3_1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_3_2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_4_-1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_4_0": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_4_1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
+    },
+    "mesh:city-signs_4_2": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_5_-1": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        },
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_5_0": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23f8a-96d3-74bb-a59b-b34afd9e73bb",
+          "slotName": "Street poster artwork 731",
+          "sourceKey": "material:Street poster artwork 731"
+        }
+      ]
+    },
+    "mesh:city-signs_6_0": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a23710-ae55-7fd8-9410-dd155e577d06",
+          "slotName": "Street lettering",
+          "sourceKey": "material:Street lettering"
+        }
+      ]
     }
   },
   "subAssets": [
     {
-      "guid": "01a23710-ae54-7744-922d-a98ef2a4b97e",
+      "guid": "da8af7f3-79bb-5ca9-9a8e-ddbc525881b8",
       "kind": "mesh",
-      "name": "Shanghai-signs",
+      "name": "city-signs_-7_0",
       "sourceIndex": 0,
-      "sourceKey": "mesh:Shanghai-signs"
+      "sourceKey": "mesh:city-signs_-7_0"
+    },
+    {
+      "guid": "12e8fa30-0657-59b7-9e01-a2daae39bc67",
+      "kind": "mesh",
+      "name": "city-signs_-6_-1",
+      "sourceIndex": 1,
+      "sourceKey": "mesh:city-signs_-6_-1"
+    },
+    {
+      "guid": "5a02d76d-866c-5850-bdf2-42e3e8bd01fa",
+      "kind": "mesh",
+      "name": "city-signs_-6_0",
+      "sourceIndex": 2,
+      "sourceKey": "mesh:city-signs_-6_0"
+    },
+    {
+      "guid": "153ed9f4-fdee-5ec0-93b3-7d1578c6996f",
+      "kind": "mesh",
+      "name": "city-signs_-6_1",
+      "sourceIndex": 3,
+      "sourceKey": "mesh:city-signs_-6_1"
+    },
+    {
+      "guid": "74f0fd52-9c3f-5f6f-9842-d1753be1be97",
+      "kind": "mesh",
+      "name": "city-signs_-5_-2",
+      "sourceIndex": 4,
+      "sourceKey": "mesh:city-signs_-5_-2"
+    },
+    {
+      "guid": "1ddf676d-23af-51c7-8f48-4916410f4d01",
+      "kind": "mesh",
+      "name": "city-signs_-5_-1",
+      "sourceIndex": 5,
+      "sourceKey": "mesh:city-signs_-5_-1"
+    },
+    {
+      "guid": "fd41de0a-771e-50e5-81f2-70af034852c1",
+      "kind": "mesh",
+      "name": "city-signs_-5_0",
+      "sourceIndex": 6,
+      "sourceKey": "mesh:city-signs_-5_0"
+    },
+    {
+      "guid": "f9f9f045-e231-53db-898a-54b4f3b4e3a6",
+      "kind": "mesh",
+      "name": "city-signs_-5_1",
+      "sourceIndex": 7,
+      "sourceKey": "mesh:city-signs_-5_1"
+    },
+    {
+      "guid": "18286c57-978c-57f5-936d-f1f534f31d44",
+      "kind": "mesh",
+      "name": "city-signs_-5_2",
+      "sourceIndex": 8,
+      "sourceKey": "mesh:city-signs_-5_2"
+    },
+    {
+      "guid": "f598fda3-edb2-50ce-80b9-2e47c4bb325c",
+      "kind": "mesh",
+      "name": "city-signs_-4_-2",
+      "sourceIndex": 9,
+      "sourceKey": "mesh:city-signs_-4_-2"
+    },
+    {
+      "guid": "9d1af4c8-5268-5660-8470-8c85e735ea91",
+      "kind": "mesh",
+      "name": "city-signs_-4_-1",
+      "sourceIndex": 10,
+      "sourceKey": "mesh:city-signs_-4_-1"
+    },
+    {
+      "guid": "fd64d1aa-7120-5830-87f0-3d568187f32a",
+      "kind": "mesh",
+      "name": "city-signs_-4_0",
+      "sourceIndex": 11,
+      "sourceKey": "mesh:city-signs_-4_0"
+    },
+    {
+      "guid": "bddb7247-880a-546f-9c2e-278b5eabc58b",
+      "kind": "mesh",
+      "name": "city-signs_-4_1",
+      "sourceIndex": 12,
+      "sourceKey": "mesh:city-signs_-4_1"
+    },
+    {
+      "guid": "55c896c2-ebcd-5b43-ba89-dd8de9d452f7",
+      "kind": "mesh",
+      "name": "city-signs_-4_2",
+      "sourceIndex": 13,
+      "sourceKey": "mesh:city-signs_-4_2"
+    },
+    {
+      "guid": "c1d4ba0b-e55f-51f0-891f-bacd63f666d1",
+      "kind": "mesh",
+      "name": "city-signs_-3_-2",
+      "sourceIndex": 14,
+      "sourceKey": "mesh:city-signs_-3_-2"
+    },
+    {
+      "guid": "ef2f5de4-207a-55f8-a2c0-e67fe5313e7a",
+      "kind": "mesh",
+      "name": "city-signs_-3_-1",
+      "sourceIndex": 15,
+      "sourceKey": "mesh:city-signs_-3_-1"
+    },
+    {
+      "guid": "95cf613e-0960-5aa6-8513-796476a37d3b",
+      "kind": "mesh",
+      "name": "city-signs_-3_0",
+      "sourceIndex": 16,
+      "sourceKey": "mesh:city-signs_-3_0"
+    },
+    {
+      "guid": "6743d8e9-99b3-5a9e-9520-c156b0157eea",
+      "kind": "mesh",
+      "name": "city-signs_-3_2",
+      "sourceIndex": 17,
+      "sourceKey": "mesh:city-signs_-3_2"
+    },
+    {
+      "guid": "3c2b2809-a259-5cac-bbe2-a613aa327a44",
+      "kind": "mesh",
+      "name": "city-signs_-3_5",
+      "sourceIndex": 18,
+      "sourceKey": "mesh:city-signs_-3_5"
+    },
+    {
+      "guid": "388a442c-c990-58fa-8dc4-bf3c93c02dd3",
+      "kind": "mesh",
+      "name": "city-signs_-2_-2",
+      "sourceIndex": 19,
+      "sourceKey": "mesh:city-signs_-2_-2"
+    },
+    {
+      "guid": "f957d8e7-de60-50c1-a4c7-8ab414f02f13",
+      "kind": "mesh",
+      "name": "city-signs_-2_-1",
+      "sourceIndex": 20,
+      "sourceKey": "mesh:city-signs_-2_-1"
+    },
+    {
+      "guid": "17ad0f92-f4b4-5493-889b-8a15b4ee2cb9",
+      "kind": "mesh",
+      "name": "city-signs_-2_0",
+      "sourceIndex": 21,
+      "sourceKey": "mesh:city-signs_-2_0"
+    },
+    {
+      "guid": "68e7aafc-450a-502a-9e18-9256ad70a8d8",
+      "kind": "mesh",
+      "name": "city-signs_-2_2",
+      "sourceIndex": 22,
+      "sourceKey": "mesh:city-signs_-2_2"
+    },
+    {
+      "guid": "dc760404-2b76-5c55-b769-9ed0c6f36dc3",
+      "kind": "mesh",
+      "name": "city-signs_-1_-3",
+      "sourceIndex": 23,
+      "sourceKey": "mesh:city-signs_-1_-3"
+    },
+    {
+      "guid": "f2a4fa79-35f7-501a-bb75-e0ba7cb9f6fe",
+      "kind": "mesh",
+      "name": "city-signs_-1_-2",
+      "sourceIndex": 24,
+      "sourceKey": "mesh:city-signs_-1_-2"
+    },
+    {
+      "guid": "b85da4ff-fb62-5d99-9e2a-d4eaa489118e",
+      "kind": "mesh",
+      "name": "city-signs_-1_-1",
+      "sourceIndex": 25,
+      "sourceKey": "mesh:city-signs_-1_-1"
+    },
+    {
+      "guid": "cb97bdd3-dc9d-5111-b427-d1fc1d34edcc",
+      "kind": "mesh",
+      "name": "city-signs_-1_0",
+      "sourceIndex": 26,
+      "sourceKey": "mesh:city-signs_-1_0"
+    },
+    {
+      "guid": "d7f3ef72-7224-503f-b711-15d50dc4301f",
+      "kind": "mesh",
+      "name": "city-signs_-1_1",
+      "sourceIndex": 27,
+      "sourceKey": "mesh:city-signs_-1_1"
+    },
+    {
+      "guid": "0541f4c5-5df2-5239-aab4-4c49a7fdb567",
+      "kind": "mesh",
+      "name": "city-signs_-1_2",
+      "sourceIndex": 28,
+      "sourceKey": "mesh:city-signs_-1_2"
+    },
+    {
+      "guid": "fb6944ed-81ec-5e7a-8bae-44f5dbfb0198",
+      "kind": "mesh",
+      "name": "city-signs_0_-5",
+      "sourceIndex": 29,
+      "sourceKey": "mesh:city-signs_0_-5"
+    },
+    {
+      "guid": "05abf90a-9bde-58b8-945e-1ef96f59474b",
+      "kind": "mesh",
+      "name": "city-signs_0_-3",
+      "sourceIndex": 30,
+      "sourceKey": "mesh:city-signs_0_-3"
+    },
+    {
+      "guid": "bf8dc774-65c3-5ab8-a76d-af5bccf320bb",
+      "kind": "mesh",
+      "name": "city-signs_0_-2",
+      "sourceIndex": 31,
+      "sourceKey": "mesh:city-signs_0_-2"
+    },
+    {
+      "guid": "fac92178-8542-5d44-b31f-8b78dfa9c62b",
+      "kind": "mesh",
+      "name": "city-signs_0_-1",
+      "sourceIndex": 32,
+      "sourceKey": "mesh:city-signs_0_-1"
+    },
+    {
+      "guid": "68dc0848-bfa2-5382-a598-799cab6096b1",
+      "kind": "mesh",
+      "name": "city-signs_0_0",
+      "sourceIndex": 33,
+      "sourceKey": "mesh:city-signs_0_0"
+    },
+    {
+      "guid": "7871839d-4d25-55af-99ba-35a2e8cc669c",
+      "kind": "mesh",
+      "name": "city-signs_0_1",
+      "sourceIndex": 34,
+      "sourceKey": "mesh:city-signs_0_1"
+    },
+    {
+      "guid": "784b6997-1e0e-504e-98c6-c44e39ce71bc",
+      "kind": "mesh",
+      "name": "city-signs_0_2",
+      "sourceIndex": 35,
+      "sourceKey": "mesh:city-signs_0_2"
+    },
+    {
+      "guid": "eb547c3d-295d-5008-815e-efa5952b95e7",
+      "kind": "mesh",
+      "name": "city-signs_1_-3",
+      "sourceIndex": 36,
+      "sourceKey": "mesh:city-signs_1_-3"
+    },
+    {
+      "guid": "68e9fae8-8408-5369-81e7-6ae5c214aef6",
+      "kind": "mesh",
+      "name": "city-signs_1_-2",
+      "sourceIndex": 37,
+      "sourceKey": "mesh:city-signs_1_-2"
+    },
+    {
+      "guid": "747dd049-c24b-5431-a8d7-0e8714e5e056",
+      "kind": "mesh",
+      "name": "city-signs_1_-1",
+      "sourceIndex": 38,
+      "sourceKey": "mesh:city-signs_1_-1"
+    },
+    {
+      "guid": "7d91d8eb-1d15-5b5b-995a-e3471b8b7458",
+      "kind": "mesh",
+      "name": "city-signs_1_0",
+      "sourceIndex": 39,
+      "sourceKey": "mesh:city-signs_1_0"
+    },
+    {
+      "guid": "5d2da99c-048c-5596-935f-1e430c688ace",
+      "kind": "mesh",
+      "name": "city-signs_1_1",
+      "sourceIndex": 40,
+      "sourceKey": "mesh:city-signs_1_1"
+    },
+    {
+      "guid": "c460fc4b-ca84-5bba-8280-984e9e883788",
+      "kind": "mesh",
+      "name": "city-signs_1_2",
+      "sourceIndex": 41,
+      "sourceKey": "mesh:city-signs_1_2"
+    },
+    {
+      "guid": "f4f22ef3-ed74-502d-b778-918e66d75556",
+      "kind": "mesh",
+      "name": "city-signs_2_-2",
+      "sourceIndex": 42,
+      "sourceKey": "mesh:city-signs_2_-2"
+    },
+    {
+      "guid": "a7831ae0-0e0a-54af-84ef-0dcedcb0f54f",
+      "kind": "mesh",
+      "name": "city-signs_2_-1",
+      "sourceIndex": 43,
+      "sourceKey": "mesh:city-signs_2_-1"
+    },
+    {
+      "guid": "18fcf6e5-99e3-5a26-85a7-52b9515b22db",
+      "kind": "mesh",
+      "name": "city-signs_2_0",
+      "sourceIndex": 44,
+      "sourceKey": "mesh:city-signs_2_0"
+    },
+    {
+      "guid": "bea82ca1-d4f8-50c2-9c54-bb90ca08ef27",
+      "kind": "mesh",
+      "name": "city-signs_2_2",
+      "sourceIndex": 45,
+      "sourceKey": "mesh:city-signs_2_2"
+    },
+    {
+      "guid": "a401017a-3f6d-5a51-825f-d0fe72d9094a",
+      "kind": "mesh",
+      "name": "city-signs_3_-2",
+      "sourceIndex": 46,
+      "sourceKey": "mesh:city-signs_3_-2"
+    },
+    {
+      "guid": "32db96a6-27a3-53e7-a436-dc3ae32ce373",
+      "kind": "mesh",
+      "name": "city-signs_3_-1",
+      "sourceIndex": 47,
+      "sourceKey": "mesh:city-signs_3_-1"
+    },
+    {
+      "guid": "2ede93dc-fb28-51d4-987f-f08d81cd157e",
+      "kind": "mesh",
+      "name": "city-signs_3_0",
+      "sourceIndex": 48,
+      "sourceKey": "mesh:city-signs_3_0"
+    },
+    {
+      "guid": "d6e94669-eb51-5c0d-a1b3-f8b92facbbec",
+      "kind": "mesh",
+      "name": "city-signs_3_1",
+      "sourceIndex": 49,
+      "sourceKey": "mesh:city-signs_3_1"
+    },
+    {
+      "guid": "80dc4ae1-a30b-5b30-941d-a1dad0b54d84",
+      "kind": "mesh",
+      "name": "city-signs_3_2",
+      "sourceIndex": 50,
+      "sourceKey": "mesh:city-signs_3_2"
+    },
+    {
+      "guid": "88f91b95-eb86-593e-92b9-835e4b119138",
+      "kind": "mesh",
+      "name": "city-signs_4_-1",
+      "sourceIndex": 51,
+      "sourceKey": "mesh:city-signs_4_-1"
+    },
+    {
+      "guid": "edc3b4d6-80a3-5d7c-8bbc-249bb19c336f",
+      "kind": "mesh",
+      "name": "city-signs_4_0",
+      "sourceIndex": 52,
+      "sourceKey": "mesh:city-signs_4_0"
+    },
+    {
+      "guid": "003cd120-fbcf-5ff5-8c7e-4b88a8adb7f4",
+      "kind": "mesh",
+      "name": "city-signs_4_1",
+      "sourceIndex": 53,
+      "sourceKey": "mesh:city-signs_4_1"
+    },
+    {
+      "guid": "8a1dad5b-7a1c-59f8-8267-3b265a0eaa3f",
+      "kind": "mesh",
+      "name": "city-signs_4_2",
+      "sourceIndex": 54,
+      "sourceKey": "mesh:city-signs_4_2"
+    },
+    {
+      "guid": "ab2f60e6-38e4-589e-8755-571a3c370d4b",
+      "kind": "mesh",
+      "name": "city-signs_5_-1",
+      "sourceIndex": 55,
+      "sourceKey": "mesh:city-signs_5_-1"
+    },
+    {
+      "guid": "692d9fb9-f1ed-543d-bf5f-9160e5745a5d",
+      "kind": "mesh",
+      "name": "city-signs_5_0",
+      "sourceIndex": 56,
+      "sourceKey": "mesh:city-signs_5_0"
+    },
+    {
+      "guid": "893e2094-3857-55b1-80ee-bd774d5fd0c1",
+      "kind": "mesh",
+      "name": "city-signs_6_0",
+      "sourceIndex": 57,
+      "sourceKey": "mesh:city-signs_6_0"
     },
     {
       "guid": "01a23710-ae55-7fd8-9410-dd155e577d06",

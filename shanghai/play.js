@@ -144,9 +144,12 @@ export function startGame(sim,r,{startEncounter}={}){
  walkButton.onclick=beginStreet;
  function updateUI(){
   if(mode==='panorama'){
-   const details=r.detailStats.street;
-   const status=details.loaded===details.wanted?'ready':'loading';
+   const {street,architecture,near,districts}=r.detailStats;
+   const ready=districts.nearReady&&[street,architecture,near].every(layer=>layer.loaded===layer.wanted);
+   const status=ready?'ready':'loading';
    if(ui.dataset.streetDetail!==status)ui.dataset.streetDetail=status;
+   const panoramaStatus=districts.settled?'ready':'loading';
+   if(ui.dataset.panoramaDetail!==panoramaStatus)ui.dataset.panoramaDetail=panoramaStatus;
   }
   const s=mode==='sky'?combat.getState():null,loc=mode==='home'?'七街里 · 2 号楼 201 室':mode==='street'?(near(gate,8)?'东方明珠 · 塔下登乘口':near(new Vec(121,0,-187),58)?'七街 · 鲜货夜市':near(new Vec(51,0,-131),47)?'七街 · 后勤背巷':near(new Vec(128,0,166),47)?'滨江步道 · 码头':near(door,50)?'七街 · 滨江住区':'七街 · 滨江街区'):mode==='sky'?'东方明珠 · 塔顶空域':overlook.label;let sub=s?'体力 '+s.playerHP+'/100　巡检机 '+s.npcHP+'/96　'+(s.npcHP?s.feedback||'巡航支援已到位':'战斗胜利'):mode==='home'?(headline):mode==='street'?(near(gate,4.5)?'按 E 登塔':'沿街步行 · 拖动查看周围'):(overlook===nightViews.bend?'两岸夜景':'街面夜景');
  if(freightLevel)sub='32 米连桥';

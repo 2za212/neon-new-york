@@ -1,5 +1,9 @@
 # Engine feedback
 
+## 2026-12-09 GLB 拆分后导入保留已删除网格的覆盖项
+
+ForgeaX 0.4.19 的 `asset import` 在招牌 GLB 按街区拆分网格后导入成功，生成的元数据仍带着已删除网格的 `sourceOverrides`。随后 `project play` 在组包时以 `pack-malformed-meta` 停止，详细原因为 `unknown-source-key`。当前导入脚本用生成后的 `sourceOverrideDescriptors` 清理过期覆盖项，并检查原场景、材质和纹理的 GUID。
+
 ## 2026-12-03 project play frame-step interruption
 
 One `scripts/cultivation-lightning-solo.mjs` run stopped during `play.advance(.15)` after previously completing multiple encounters. CLI: `play-step-failed`, reason `advance-failed`, `app-frame-step-invalid {state: stopped, deltaSeconds: 0.016666666666666663, reason: state}` after 8 frames. Console/page errors were both empty. Runtime 0.4.19, hardware backend, workers disabled, owner-browser CDP recording enabled. No source edits occurred during that run. A separate FFmpeg frame extraction was also running; causation is unconfirmed. Other full routes completed. This records the observation, not a diagnosed Engine defect; rerun in isolation required.

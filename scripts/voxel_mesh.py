@@ -1,5 +1,7 @@
 """Geometry shared by the city building bakers."""
 from functools import lru_cache
+import json
+import struct
 
 import numpy as np
 
@@ -46,3 +48,36 @@ class Blocks:
 
     def mesh(self):
         return mesh_arrays(self.points,self.normals,self.colors,self.traits)
+
+
+def write_bank(output, groups, number):
+    buffer = bytearray()
+    views, accessors, meshes = [], [], []
+
+    def attribute(values, kind, component, **extra):
+        buffer.extend(b'\0'*(-len(buffer)%4))
+        values = np.ascontiguousarray(values)
+        views.append(dict(buffer=0,byteOffset=len(buffer),byteLength=values.nbytes))
+        buffer.extend(values.tobytes())
+        accessors.append(dict(bufferView=len(views)-1,componentType=component,count=len(values),type=kind,**extra))
+        return len(accessors)-1
+
+    for name,(points,normals,colors,traits,indices,*texture) in groups:
+        uv = texture[0] if texture else np.zeros((len(points),2),dtype='<f4')
+        fields = dict(POSITION=attribute(points,'VEC3',5126,min=points.min(axis=0).tolist(),max=points.max(axis=0).tolist()),
+                      NORMAL=attribute(normals,'VEC3',5126),COLOR_0=attribute(colors,'VEC4',5121,normalized=True),
+                      TEXCOORD_0=attribute(uv,'VEC2',5126),
+                      TEXCOORD_1=attribute(traits,'VEC2',5126))
+        meshes.append(dict(name=name,primitives=[dict(attributes=fields,indices=attribute(indices,'SCALAR',5125))]))
+    doc = dict(asset=dict(version='2.0'),buffers=[dict(byteLength=len(buffer))],bufferViews=views,
+               accessors=accessors,meshes=meshes,nodes=[dict(name=m['name'],mesh=i) for i,m in enumerate(meshes)],
+               scenes=[dict(nodes=list(range(len(meshes))))],scene=0)
+    raw = json.dumps(doc,separators=(',',':')).encode()
+    raw += b' '*(-len(raw)%4)
+    buffer.extend(b'\0'*(-len(buffer)%4))
+    with (output/f'bank-{number:03}.glb').open('wb') as file:
+        file.write(struct.pack('<4sII',b'glTF',2,28+len(raw)+len(buffer)))
+        file.write(struct.pack('<I4s',len(raw),b'JSON'))
+        file.write(raw)
+        file.write(struct.pack('<I4s',len(buffer),b'BIN\0'))
+        file.write(buffer)
