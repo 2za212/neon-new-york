@@ -12,8 +12,9 @@ type Cell = { key:string; guid:string; x:number; z:number; wanted:boolean; pendi
   entity?:EntityHandle; remove?:()=>void; retryAt:number };
 type DetailLayer = { entries:readonly {key:string;guid:string}[]; size:number; halfExtent:number;
   enter:number; leave:number; concurrency:number };
-const facadeLayer:DetailLayer={entries:[...survey,...relief,...voxel],size:128,halfExtent:64,enter:84,leave:104,concurrency:1};
-export function streamStreetDetails(world:World,assets:AssetRegistry,material:AssetHandle<'material'>,layer=facadeLayer){
+const streetLayer:DetailLayer={entries:survey,size:128,halfExtent:64,enter:84,leave:104,concurrency:1};
+export const architectureLayer:DetailLayer={...streetLayer,entries:[...relief,...voxel]};
+export function streamStreetDetails(world:World,assets:AssetRegistry,material:AssetHandle<'material'>,layer=streetLayer){
  const {size,halfExtent,enter,leave,concurrency}=layer;
  const reach=Math.ceil((leave+halfExtent)/size);
  const cells=new Map<string,Cell[]>();

@@ -25,7 +25,7 @@ export default async function(play,checkpoints=views){
     await play.reload();
     await play.waitFor(s=>s?.ready&&s.mode==='street'&&Math.hypot(s.position[0]-view.x,s.position[2]-view.z)<.5,{read,timeoutMs:150000});
     await page.locator('html[data-forgeax-input="open"]').waitFor();
-    await play.waitFor(s=>s.cityDetails?.street?.loaded>0&&s.cityDetails.street.loaded===s.cityDetails.street.wanted,{read,timeoutMs:30000});
+    await play.waitFor(s=>s.cityDetails?.architecture?.loaded>0&&s.cityDetails.architecture.loaded===s.cityDetails.architecture.wanted,{read,timeoutMs:30000});
     const rect=await page.locator('canvas#app').boundingBox();
     const cx=rect.x+rect.width*.5, cy=rect.y+rect.height*.53;
     for(let attempt=0;attempt<6;attempt++){

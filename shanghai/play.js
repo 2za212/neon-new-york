@@ -29,7 +29,16 @@ const position=(a)=>new Vec(...a), H=12000, skyOrigin=new Vec(20,468*.445+3.4,41
 const door=position(grid.door),gate=new Vec(20,.315,417),exit=new Vec(7.78,0,4.90);
 const insideGate=5.40,outsideGate=door.z-.20,gateHalfWidth=.45;
 function floor(x,z){if(x>=-5.95&&x<=6.04&&z>=-4.74&&z<=4.73||x>=5.92&&x<=7.18&&z>=-2.60&&z<=.98)return 3.06;if(x>=7.14&&x<=8.46&&z>=-2.60&&z<4.32)return z<-.90?3.06:3.06*(1-(Math.floor((z+.9)/.29)+1)/18);if(x>=6.04&&x<=8.46&&z>=4.32&&z<=5.56)return 0;return null;}
-function sign(line,sub){let c=document.createElement('canvas');c.width=512;c.height=192;let ctx=c.getContext('2d');ctx.fillStyle='#35585b';ctx.fillRect(0,0,512,192);ctx.strokeStyle='#9eaba0';ctx.lineWidth=5;ctx.strokeRect(8,8,496,176);ctx.fillStyle='#ede2c8';ctx.font='bold 72px Microsoft YaHei';ctx.fillText(line,25,91);ctx.font='36px Microsoft YaHei';ctx.fillText(sub,26,153);return c;}
+function sign(line,sub,width=512){
+ const canvas=document.createElement('canvas');canvas.width=width;canvas.height=192;
+ const ctx=canvas.getContext('2d'),wide=width>512;
+ ctx.fillStyle='#35585b';ctx.fillRect(0,0,width,192);
+ ctx.strokeStyle='#9eaba0';ctx.lineWidth=5;ctx.strokeRect(8,8,width-16,176);
+ ctx.fillStyle='#ede2c8';if(wide)ctx.textAlign='center';
+ ctx.font=`bold ${wide?84:72}px Microsoft YaHei`;ctx.fillText(line,wide?width/2:25,wide?100:91);
+ ctx.font=`${wide?40:36}px Microsoft YaHei`;ctx.fillText(sub,wide?width/2:26,153);
+ return canvas;
+}
 export function startGame(sim,r,{startEncounter}={}){
  const releaseScreen=mountLandscape();
  const requested=new URLSearchParams(location.search).get('view');

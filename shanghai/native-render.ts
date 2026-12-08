@@ -1,5 +1,5 @@
 import overlayAssets from './overlay-assets.json';
-import {streamStreetDetails} from './street-detail-stream.ts';
+import {architectureLayer,streamStreetDetails} from './street-detail-stream.ts';
 import walkableMeshes from './walkable.json';
 import groundSurvey from './walk-grid.json';
 import type {World,EntityHandle} from '@forgeax/engine/ecs';
@@ -191,6 +191,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
   return p[2]>near-130&&p[2]<far+130;
  }
  const streetDetails=streamStreetDetails(world,assets,facade);
+ const architecture=streamStreetDetails(world,assets,facade,architectureLayer);
  const detailEntries=cityMeshes.filter(t=>t.key.startsWith('detail_'));
  const nearDetails=streamStreetDetails(world,assets,facade,{
    entries:detailEntries,size:32,halfExtent:0,enter:105,leave:120,concurrency:1
@@ -421,7 +422,7 @@ let mode='';
   }
   spiritLit=strength>0;
  }
- return {view,get cameraPosition(){return cameraPosition;},get flightPrepared(){return cityLoadSettled&&flightPrepared;},get reducedEffects(){return reducedEffects;},lightSpiritSurfaces,spellPlane,spellBlock,worldLabel,windRibbon,wingMesh,wingFilm,wingJoint,wingMount,showWings,wingPoint,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded,visibleDistricts:districts.filter(t=>t.visible).length,groundDetailHidden,reflections:showMirrors};},
+ return {view,get cameraPosition(){return cameraPosition;},get flightPrepared(){return cityLoadSettled&&flightPrepared;},get reducedEffects(){return reducedEffects;},lightSpiritSurfaces,spellPlane,spellBlock,worldLabel,windRibbon,wingMesh,wingFilm,wingJoint,wingMount,showWings,wingPoint,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),architecture:architecture.stats(),total:detailEntries.length,active:nearDetails.stats().loaded,visibleDistricts:districts.filter(t=>t.visible).length,groundDetailHidden,reflections:showMirrors};},
  setReducedEffects(enabled:boolean){reducedEffects=enabled;view.setReducedEffects(enabled);},
  transit(time:number,actor?:{x:number,y:number,z:number}){if(!advanceTraffic||time>=lastTraffic&&time-lastTraffic<1/30)return;lastTraffic=time;advanceTraffic(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
  poseSample(){const joint=jointsByName.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},
@@ -441,7 +442,7 @@ let mode='';
    world.set(streetOverlay,Visibility,{state:overlayVisible?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();
   }
   streetDetails.suspend(groundDetailHidden);
-  nearDetails.suspend(groundDetailHidden);
+  nearDetails.suspend(groundDetailHidden&&(p[1]>22||flightPhase==='dash'));
   if(shift&&cutaway.length){
     const dx=p[0]-24000,dz=p[2],distance=Math.hypot(dx,dz);
     for(const part of cutaway){
@@ -454,12 +455,15 @@ let mode='';
   }
   if(mode==='home'&&entranceApproach&&!shift){
     streetDetails.update(entranceApproach[0],entranceApproach[2],true);
+    architecture.update(entranceApproach[0],entranceApproach[2],true);
     nearDetails.update(entranceApproach[0],entranceApproach[2],true);
   }else if((!shift&&mode!=='home')||performance.now()>=retainStreetUntil){
     // The home and instances sit outside the street camera range. Keep the last
     // neighbourhood through a short visit so returning reuses its meshes.
     entranceApproach=null;
     streetDetails.update(p[0],p[2],!shift&&mode!=="home"&&p[1]<135);
+    // Building mass stays visible through low and medium flight. Ground overlays have a separate budget.
+    architecture.update(p[0],p[2],!shift&&mode!=="home"&&p[1]<110);
     nearDetails.update(p[0],p[2],!shift&&mode!=="home"&&p[1]<100);
   }
   const visible=reflectionVisible(p,flightCamera);if(visible!==showMirrors){showMirrors=visible;for(const id of mirrors)world.set(id,Visibility,{state:visible?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();}
@@ -497,6 +501,6 @@ let mode='';
   if(shape==='foot-shadow')return projection('foot-shadow',[0,-800,0]);if(shape==='blade')return drawable(bladeMesh,bladeMat,[0,-800,0]);return drawable(shape==='ring'?ring:shape==='sphere'?sphere:cube,surface(color,lit),[0,-800,0]);},
  turnWing(joint:EntityHandle,quat:Q){world.set(joint,Transform,{quat}).unwrap();},
  pose(e:EntityHandle,pos:V,quat:Q,scale:V){world.set(e,Transform,{pos:project(pos),quat,scale}).unwrap();},
- dispose(){stopped=true;window.removeEventListener('forgeax:frame-completed',presented,true);releaseFrame?.();clearFlightWarmup();nearDetails.dispose();streetDetails.dispose();closeInstance();if(signage)worldDespawnScene(world,signage).unwrap();worldDespawnScene(world,instance).unwrap();for(const id of owned.reverse())world.despawn(id).unwrap();view.dispose();for(const r of resources.reverse())r.release();}
+ dispose(){stopped=true;window.removeEventListener('forgeax:frame-completed',presented,true);releaseFrame?.();clearFlightWarmup();nearDetails.dispose();streetDetails.dispose();architecture.dispose();closeInstance();if(signage)worldDespawnScene(world,signage).unwrap();worldDespawnScene(world,instance).unwrap();for(const id of owned.reverse())world.despawn(id).unwrap();view.dispose();for(const r of resources.reverse())r.release();}
  };
 }

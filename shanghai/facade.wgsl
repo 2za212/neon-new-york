@@ -6,8 +6,10 @@
 fn evaluate_surface(input:SurfaceInput)->SurfaceData {
 #ifdef RAY_SURFACE_CONTEXT
  let uvWidth=vec2<f32>(input.uvFootprint0.x);
+ let groundFootprint=max(input.uvFootprint0.x,input.uvFootprint0.y);
 #else
  let uvWidth=fwidth(input.uv0);
+ let groundFootprint=length(fwidth(input.positionWS.xz));
 #endif
  let base=input.vertexColor.rgb*input.vertexColor.rgb;
  let n=normalize(input.vertexNormalWS);
@@ -55,6 +57,10 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   c+=vec3<f32>(.006,.014,.021)*wet*(1.-clamp(normalize(input.viewDirectionWS).y,0.,1.));
  } else if(st<-.1){c=base*abs(st);}
  else if(st>89.){c=base*1.3;}
+ else if(st>81.5 && st<82.5){
+  // Under-canopy bounce is painted into the recessed bay's backing blocks.
+  c+=base*vec3<f32>(.15,.12,.095);
+ }
  else if(st>13.5 && st<44.5){c+=base*vec3<f32>(1.45,.21,.62)*(.27+.18*max(n.z,0.));}
  else if(st>.4 && st<4.5 && abs(n.y)<.6){
   let office=st>1.5 && st<2.5; let factory=st>2.5 && st<3.5;
@@ -91,6 +97,13 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  else if(st>6.5 && st<10.5 && abs(n.y)<.6){let courses=fract(input.uv0/vec2<f32>(.46,.21));c*=.91+.09*smoothstep(.01,.12,min(courses.x,courses.y));}
  // Sample in world metres so a large single road face still receives each shop's pool of light.
  let wp=input.positionWS;
+ if(abs(st)<.1 && n.y>.75 && abs(wp.y)<.9){
+  let grainCell=floor(wp.xz/.20);
+  let grain=fract(sin(dot(grainCell,vec2<f32>(83.2,141.7)))*19441.71);
+  let grainVisible=1.-smoothstep(.07,.24,groundFootprint);
+  let wear=.5+.5*sin(wp.x*.73+wp.z*.54+.80*sin(wp.z*.91));
+  c=c*(.96+.12*wear+.18*(grain-.5)*grainVisible)+vec3<f32>(.0014,.0020,.0025)*wear;
+ }
  // Material joints follow physical metres and fade out before they alias at distance.
  if((abs(st)<.1 || (st>=.9 && st<4.1) || (st>=6.9 && st<9.1)) && abs(n.y)<.35){
   let horizontal=wp.x*n.z-wp.z*n.x;

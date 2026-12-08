@@ -21,6 +21,12 @@ PALETTES = {
     'works': ('59696a', '637e81', '8c9690', '434c56', '9aac9c'),
     'office': ('576975', '697b87', '8b9ca2', '465563', 'a0b6ba'),
 }
+STREET_PALETTES = {
+    'residence': ('5f625d', '879087', 'ac9d80', '3e4848'),
+    'market': ('775949', '65574c', 'ac8262', '3d4949'),
+    'work': ('4e636d', '617d86', 'ae9972', '374a58'),
+    'exchange': ('4b5c59', '668681', 'b3ab8c', '3f514d'),
+}
 
 
 class Relief:
@@ -103,6 +109,181 @@ def shade(color, offset):
     return tuple(max(0, min(255, component+offset)) for component in rgba(color)[:3]) + (255,)
 
 
+class Blocks:
+    def __init__(self):
+        self.points, self.normals, self.colors, self.traits = [], [], [], []
+
+    def box(self, x, y, z, w, h, d, color, style=81):
+        l,r = x-w/2,x+w/2
+        b,t = y-h/2,y+h/2
+        back,front = z-d/2,z+d/2
+        faces = (
+            ((l,b,front),(r,b,front),(r,t,front),(l,t,front)),
+            ((r,b,back),(l,b,back),(l,t,back),(r,t,back)),
+            ((r,b,front),(r,b,back),(r,t,back),(r,t,front)),
+            ((l,b,back),(l,b,front),(l,t,front),(l,t,back)),
+            ((l,t,front),(r,t,front),(r,t,back),(l,t,back)),
+            ((l,b,back),(r,b,back),(r,b,front),(l,b,front)),
+        )
+        normals = ((0,0,1),(0,0,-1),(1,0,0),(-1,0,0),(0,1,0),(0,-1,0))
+        for face,normal in zip(faces,normals):
+            self.points.extend(face)
+            self.normals.extend((normal,)*4)
+        tint = rgba(color) if isinstance(color,str) else color
+        self.colors.extend((tint,)*24)
+        self.traits.extend(((style,0),)*24)
+
+    def mesh(self):
+        return mesh_arrays(self.points,self.normals,self.colors,self.traits)
+
+
+@lru_cache(maxsize=12)
+def street_entrance(use,variant):
+    wall,metal,trim,shadow = STREET_PALETTES[use]
+    blocks = Blocks()
+    box = blocks.box
+    # The survey supplies the working doorway. The two side bays establish the first storey around it.
+    for side in (-1,1):
+        x = side*1.28
+        box(x,1.34,.14,1.06,2.63,.26,wall)
+        box(x,.17,.27,1.02,.34,.33,shadow)
+        box(x,.40,.28,1.00,.09,.33,trim)
+        box(side*.79,1.41,.32,.19,2.66,.49,metal)
+        box(side*1.77,1.45,.28,.16,2.64,.38,metal)
+        box(side*1.77,2.55,.34,.21,.14,.48,trim)
+        for n in range(4):
+            box(x,.02,.53+n*.15,1.05,.04,.14,shade('727776',((n+variant+side)%3-1)*10))
+        if use=='market':
+            box(x,1.42,.29,.78,1.18,.14,shadow)
+            box(x,.92,.43,.80,.11,.35,trim)
+            for tray in range(3):
+                tint = ('849e88','c49f76','729799')[(tray+variant)%3]
+                box(x+(tray-1)*.21,1.05,.42,.19,.14,.19,tint)
+            box(x,1.98,.42,.76,.056,.22,'ecc39a',-.66)
+        elif use=='work':
+            box(x,1.46,.29,.82,1.21,.14,shadow)
+            for slat in range(6):
+                box(x,1.08+slat*.14,.41,.80,.08,.16,metal if slat%2 else wall)
+            box(x,.62,.41,.59,.25,.20,shadow)
+            box(x+side*.23,.66,.526,.09,.053,.031,'d7b369',-.52)
+        else:
+            box(x,1.56,.32,.74,1.12,.15,shadow)
+            box(x,1.55,.409,.61,.94,.060,'9ea991',-.38 if (variant+side)%3==0 else -.22)
+            box(x,1.55,.454,.041,.95,.054,metal)
+            box(x,1.35,.454,.62,.057,.053,metal)
+    box(0,2.70,.34,3.77,.16,.65,metal)
+    box(0,2.86,.38,3.56,.18,.76,wall)
+    box(0,3.00,.34,3.36,.10,.63,trim)
+    box(0,2.594,.49,.82,.047,.09,'dfd1ae',-.71)
+    return blocks.mesh()
+
+
+def shopfront(use,width,depth,height,roof):
+    wall,metal,trim,shadow = STREET_PALETTES[use]
+    count = 4 if use=='market' else 2
+    pitch = width/count
+    blocks = Blocks()
+    box = blocks.box
+    # The first storey has a real deep reveal with legible objects behind the columns.
+    lining = '71817a' if use=='market' else '718b8c'
+    coping = '9a7360' if use=='market' else '6f8386'
+    box(0,height*.5,.28,width,height,.53,wall)
+    box(0,.16,depth*.48,width,.32,depth*.87,shadow)
+    box(0,.355,depth*.50,width,.11,depth*.92,trim)
+    box(0,height-.12,depth*.5,width+.27,.24,depth*1.08,metal)
+    box(0,height+.05,depth*.52,width+.53,.12,depth*1.23,trim)
+    box(0,height+.18,depth*.46,width+.14,.14,depth,wall)
+    for column in range(count+1):
+        x=(column-count*.5)*pitch
+        box(x,height*.53,depth*.50,.29,height*.80,depth*.94,metal)
+        box(x,.68,depth*.61,.36,.53,depth*.82,shadow)
+        box(x,height-.40,depth*.60,.37,.19,depth*.87,trim)
+        # Each end turns back into the side wall so the rebuilt floor reads as a volume.
+        if column in (0,count):
+            for layer in range(6):
+                box(x,.54+layer*.42,depth*.33,.43,.38,depth*.72,shade(wall,((column+layer)%3-1)*11))
+    for bay in range(count):
+        x=(bay-(count-1)*.5)*pitch
+        w=pitch-.58
+        sill=.62 if use=='market' and bay!=1 else .40
+        clear=height-1.35-sill
+        box(x,sill+clear*.5,depth*.51,w,clear,.13,shadow)
+        # Block courses are set behind both the equipment and the lintel lights.
+        rows, columns = (5,9) if use=='market' else (7,4)
+        course = clear/rows
+        tile = w/columns
+        for row in range(rows):
+            for col in range(columns):
+                tint = shade(lining,((col*7+row*13+bay*3)%5-2)*5)
+                box(x+(col-(columns-1)*.5)*tile,sill+(row+.5)*course,depth*.573,
+                    tile-.019,course-.021,.071,tint,82)
+        box(x,height-.58,depth*.64,w,.53,.30,wall)
+        for col in range(columns):
+            tint = shade(coping,((col*5+bay*7)%7-3)*3)
+            box(x+(col-(columns-1)*.5)*tile,height-.44,depth*.79,tile-.017,.14,.095,tint)
+            box(x+(col-(columns-1)*.5)*tile,height-.66,depth*.78,tile-.022,.19,.071,shade(wall,((col+bay)%3-1)*6))
+        box(x,height-1.03,depth*.67,w*.67,.057,.10,'f1cea2',-.78)
+        box(x,sill,depth*.72,w,.14,.37,trim)
+        if use=='market':
+            # One glazed service passage and three market display / cold counter bays.
+            if bay==1:
+                box(x-.42,1.35,depth*.74,.73,1.79,.069,'5b7779',-.23)
+                box(x+.42,1.35,depth*.74,.73,1.79,.069,'819998',-.26)
+                for i in (-1,0,1):
+                    box(x+i*.80,1.39,depth*.81,.068,1.93,.11,metal)
+                box(x,1.30,depth*.88,.33,.065,.13,trim)
+            else:
+                box(x,.91,depth*.77,w*.83,.49,.25,'58767a')
+                box(x,1.18,depth*.79,w*.90,.11,.34,'c3b59c')
+                for crate in range(4):
+                    cx=x+(crate-1.5)*w*.195
+                    produce=('849884','c38461','b5a37d','82a0a0')[(bay+crate)%4]
+                    box(cx,1.30,depth*.83,w*.158,.12,.17,'a29171')
+                    box(cx,1.40,depth*.83,w*.132,.095,.14,produce)
+                box(x,1.84,depth*.61,w*.79,.08,.19,trim)
+                for jar in range(4):
+                    box(x+(jar-1.5)*w*.17,1.99,depth*.64,.13,.20,.14,'8fa6a5' if jar%2 else 'bb9e7d')
+        else:
+            # Open repair stations: bench and test equipment on one side, parts and a shutter on the other.
+            if bay==0:
+                for leg in (-1,1):
+                    box(x+leg*.60,.65,depth*.83,.11,.54,.18,metal)
+                box(x,.94,depth*.79,w*.94,.15,.36,trim)
+                box(x-.44,1.15,depth*.81,.51,.29,.23,'72888c')
+                box(x-.44,1.18,depth*.94,.31,.12,.030,'8ed5c1',-.61)
+                box(x+.48,1.11,depth*.83,.32,.17,.18,metal)
+                for step in range(4):
+                    box(x+.48,1.20+step*.072,depth*.83,.38-step*.052,.075,.24-step*.031,'ad9470')
+                for tool in range(3):
+                    box(x+(tool-1)*.43,1.78,depth*.61,.061,.38-tool*.043,.06,trim)
+            else:
+                box(x+.41,1.30,depth*.71,.64,1.80,.26,metal)
+                for shelf in range(4):
+                    box(x+.41,.65+shelf*.40,depth*.86,.61,.065,.057,trim)
+                box(x-.42,.82,depth*.79,.57,.76,.25,'64777c')
+                box(x-.42,.96,depth*.95,.37,.17,.029,'9bbda2',-.42)
+                for bar in range(5):
+                    box(x,2.65+bar*.13,depth*.68,w,.088,.14,metal)
+            for stripe in range(5):
+                box(x+(stripe-2)*w*.16,.42,depth*.91,.13,.06,.024,'ba9a62')
+    # A flush paved apron anchors the façade at pedestrian scale.
+    for col in range(int(width/.40)):
+        x=-width/2+(col+.5)*.40
+        for row in range(4):
+            shade_offset=(row*7+col*13)%21-10
+            base = 'a09a87' if row==3 else '7e8277'
+            box(x,.021,depth+.11+row*.195,.382,.042,.182,shade(base,shade_offset))
+    if roof is not None:
+        y=roof+.08
+        box(0,y,.10,width+.13,.23,.69,metal)
+        box(0,y+.16,.08,width-.18,.09,.62,trim)
+        box(width*.18,y+.48,-.63,1.30,.70,.85,wall)
+        box(width*.18,y+.88,-.63,1.42,.10,.94,metal)
+        for row in range(4):
+            box(width*.18,y+.28+row*.15,-.185,.96,.058,.072,shadow)
+    return blocks.mesh()
+
+
 @lru_cache(maxsize=48)
 def window_relief(role, variant, close):
     colors = PALETTES.get(role, PALETTES['residence'])
@@ -132,14 +313,22 @@ def window_relief(role, variant, close):
 
 @lru_cache(maxsize=8)
 def roof_relief(role):
-    body, face, cap, joint, edge = PALETTES.get(role, PALETTES['residence'])
-    relief = Relief()
-    for x in range(-5,5):
-        distance = abs(x+.5)
-        relief.panel(x,4,.20,.88 if distance<3 else .76,rgba(face))
-        if distance<4:
-            relief.panel(x,5,.18,.71 if distance<2 else .58,rgba(cap))
-    return relief.mesh()
+    body, face, cap, joint, _ = PALETTES.get(role, PALETTES['residence'])
+    blocks = Blocks()
+    box = blocks.box
+    box(0,.12,0,2.18,.24,1.42,joint)
+    box(0,.45,0,1.90,.58,1.19,body)
+    box(0,.77,0,2.02,.095,1.26,face)
+    box(0,.86,-.035,1.81,.085,1.15,cap)
+    if role=='works':
+        for slat in range(4):
+            box(0,.27+slat*.11,.617,1.47,.052,.082,joint)
+        box(-.60,1.02,-.19,.34,.31,.33,face)
+        box(-.60,1.21,-.19,.44,.09,.43,cap)
+    else:
+        box(0,.44,.618,.95,.36,.071,joint)
+        box(0,.44,.67,.047,.37,.046,face)
+    return blocks.mesh()
 
 
 def facade_sections(bays, door_clearance=0):
@@ -272,33 +461,61 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('mounts',type=Path)
     cli.add_argument('output',type=Path)
+    cli.add_argument('--fronts',type=Path,default=Path(__file__).with_name('city-fronts.json'))
     cli.add_argument('--pilot',action='store_true')
     args = cli.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
     sites = json.loads(args.mounts.read_bytes())
-    cells = defaultdict(list)
+    project = Path(__file__).resolve().parents[1]
+    repairs = [] if args.pilot else json.loads((project/'shanghai/shopfront-repairs.json').read_bytes())
+    by_id = {repair['id']:repair for repair in repairs}
+    mounts, entrances, shopfronts = defaultdict(list), defaultdict(list), defaultdict(list)
+
+    def cell(x,z):
+        return int(x//CELL_SIZE),int(z//CELL_SIZE)
+
     for site in sites:
         x,z = site['x'],site['z']
         close = (x-QIJIELI[0])**2+(z-QIJIELI[1])**2<=52**2
         if args.pilot and not close:
             continue
-        cells[int(x//CELL_SIZE),int(z//CELL_SIZE)].append((site,close))
+        repair = by_id.get(site['id'])
+        if repair and not site['role'].startswith('roof-'):
+            facing = site['nx']*repair['nx']+site['nz']*repair['nz']
+            if facing>.98 and site['y']<repair['ground']+repair['height']:
+                continue
+        mounts[cell(x,z)].append((site,close))
+    if not args.pilot:
+        for site in json.loads(args.fronts.read_bytes()):
+            if site['id'] not in by_id:
+                entrances[cell(site['x'],site['z'])].append(site)
+    for repair in repairs:
+        shopfronts[cell(repair['x'],repair['z'])].append(repair)
+
     local = (
         place(facade_sections(5,door_clearance=5),175.12,-.16,-681.11,0,-1),
         place(facade_sections(1),159.07,-.16,-681.08,-1,0),
         sidewalk(),
     )
+    local_cell = (1,-6)
+    cells = mounts.keys() | entrances.keys() | shopfronts.keys() | {local_cell}
     number = 0
     group = []
     vertices, triangles = 0,0
     for i,j in sorted(cells,key=lambda c:(c[0]//4,c[1]//4,c[0],c[1])):
-        placements = cells[i,j]
         parts = []
-        for mount,close in placements:
+        for mount,close in mounts[i,j]:
             role = mount['role']
             data = roof_relief(role[5:]) if role.startswith('roof-') else window_relief(role,mount['seed']%3,close)
             parts.append(place(data,mount['x'],mount['y'],mount['z'],mount['nx'],mount['nz'],mount['half']/1.38))
-        if (i,j)==(1,-6):
+        for entry in entrances[i,j]:
+            variant = sum(map(ord,entry['id']))%3
+            data = street_entrance(entry['use'],variant)
+            parts.append(place(data,entry['x'],entry['ground'],entry['z'],entry['nx'],entry['nz']))
+        for entry in shopfronts[i,j]:
+            data = shopfront(entry['use'],entry['width'],entry['depth'],entry['height'],entry.get('roof'))
+            parts.append(place(data,entry['x'],entry['ground'],entry['z'],entry['nx'],entry['nz']))
+        if (i,j)==local_cell:
             parts.extend(local)
         combined = join(parts)
         if group and vertices+len(combined[0])>MAX_BANK_VERTICES:
@@ -311,7 +528,8 @@ def main():
         triangles += len(combined[-1])//3
     if group:
         write_bank(args.output,group,number)
-    print(f'{sum(map(len,cells.values()))} frontage mounts, {len(cells)} cells, {number+1} banks, {triangles} triangles')
+    print(f'{sum(map(len,mounts.values()))} existing mounts, {sum(map(len,entrances.values()))} ground entrances, '
+          f'{len(repairs)} full shopfronts, {len(cells)} cells, {number+1} banks, {triangles} triangles')
 
 
 if __name__ == '__main__':

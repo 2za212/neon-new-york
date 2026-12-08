@@ -1,6 +1,12 @@
 import field from './street-walls.json';
+import shopfronts from './shopfront-repairs.json';
 const data=atob(field.bits),stride=field.width/8;
 export function streetWall(x,z){
+ for(const {x:cx,z:cz,nx,nz,width,depth} of shopfronts){
+  const dx=x-cx,dz=z-cz;
+  const across=dx*nz-dz*nx,outward=dx*nx+dz*nz;
+  if(Math.abs(across)<(width+.34)/2&&outward>0&&outward<depth)return true;
+ }
  const i=Math.round((x-field.x)/field.step),j=Math.round((z-field.z)/field.step);
  if(i<0||j<0||i>=field.width||j>=field.height)return false;
  return (data.charCodeAt(j*stride+(i>>3))&(1<<(i&7)))!==0;

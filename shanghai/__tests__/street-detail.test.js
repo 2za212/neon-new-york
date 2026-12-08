@@ -1,8 +1,9 @@
 import {describe,it,expect,vi} from 'vitest';
 import {onFreightDeck,landings,nearestLift} from '../freight-deck.js';
-import {streamStreetDetails} from '../street-detail-stream.ts';
+import {architectureLayer,streamStreetDetails} from '../street-detail-stream.ts';
 import cells from '../street-detail-map.json';
 import relief from '../facade-relief-map.json';
+import voxel from '../voxel-frontage-map.json';
 import {AssetGuid} from '@forgeax/engine/pack/guid';
 
 describe('freight bridge',()=>{
@@ -45,17 +46,24 @@ describe('streamed facade meshes',()=>{
  });
  it('renders both original architecture and new fitted bays in an overlapping cell',async()=>{
   const original=new Map(cells.map(c=>[c.key.slice(7),c.guid]));
-  const bay=relief.find(c=>original.has(c.key.slice(7)));
+  const fitted=new Map(voxel.map(c=>[c.key.slice(6),c.guid]));
+  const bay=relief.find(c=>original.has(c.key.slice(7))&&fitted.has(c.key.slice(7)));
   expect(bay).toBeDefined();
   const address=bay.key.slice(7),[ix,iz]=address.split('_').map(Number);
   const loaded=new Set();
   const assets={load:async id=>{loaded.add(AssetGuid.format(id));return {ok:true,value:7};},release:()=>({unwrap(){}})};
   const world={spawn:()=>({unwrap:()=>24}),despawn:()=>({unwrap(){}})};
-  const stream=streamStreetDetails(world,assets,1);
-  for(let i=0;i<24;i++){stream.update(ix*128+64,iz*128+64,true);await Promise.resolve();await Promise.resolve();}
+  const street=streamStreetDetails(world,assets,1);
+  const architecture=streamStreetDetails(world,assets,1,architectureLayer);
+  for(let i=0;i<24;i++){
+   street.update(ix*128+64,iz*128+64,true);
+   architecture.update(ix*128+64,iz*128+64,true);
+   await Promise.resolve();await Promise.resolve();
+  }
   expect(loaded.has(bay.guid)).toBe(true);
   expect(loaded.has(original.get(address))).toBe(true);
-  stream.dispose();
+  expect(loaded.has(fitted.get(address))).toBe(true);
+  street.dispose();architecture.dispose();
  });
  it('limits concurrent loads and releases arrivals after the player leaves',async()=>{
   const completions=[],release=vi.fn(()=>({unwrap(){}}));
