@@ -19,6 +19,9 @@ import {siteEncounter} from './site-encounter.js';
 import {encounterScene} from './encounter-scenes.js';
 import './street-journey.css';
 
+const flightHelp='W／摇杆前进，松开悬停，A/D 转向，S 刹车，Shift 加速。抬头爬升，低头俯冲。';
+const neutralAxes={x:0,z:0};
+
 export function streetJourney({r,ui,height,move,position,headingAngle,stopWalking,getJourney,returnToDoor,roofControls}){
  const stops=resolveStops(height,streetWall),sites=Object.values(stops),yards=new Map();let npc,visibleNpc=null;
  const gauge=createPierGauge(r),markers=entranceMarkers(r,height);
@@ -44,7 +47,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  const roof=rooftopScene({r,position,ground:height,data,...roofControls,axes:()=>roofControls.axes(stick.axis),
   command:(...args)=>j().command(...args),leave:()=>show(data().city.target,{restore:true})});
  const flightPanel=root.querySelector('.flight-controls'),flightButton=flightPanel.querySelector('[data-flight]');
- const boostButton=flightPanel.querySelector('[data-boost]');
+ const boostButton=flightPanel.querySelector('[data-boost]'),senseButton=root.querySelector('[data-action=explore]');
  const flightNotice=flightPanel.querySelector('.flight-notice');
  let noticeUntil=0,lastFlightControls='';
  const sound=kind=>j().effectSound(kind);
@@ -61,16 +64,18 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   flightPanel.hidden=!available||!!currentPanel;
   const label=flight.flying?'降落':'身法';
   if(flightButton.textContent!==label)flightButton.textContent=label;
-  flightButton.title=flight.flying?'降落': '起飞后自动滑翔，A/D 转向，按住 S 悬停，Shift 加速。拖动视角抬头爬升、低头俯冲。';
+  flightButton.title=flight.flying?'降落':flightHelp;
   flightButton.disabled=!r.flightPrepared||!!sense||flight.flying&&flight.phase!=='flight';
   boostButton.hidden=!flight.canBoost;
   boostButton.disabled=flight.phase!=='flight';
+  senseButton.disabled=flight.flying;
+  senseButton.title=flight.flying?'降落后施展神识':'';
   root.toggleAttribute('data-flying',flight.flying);
  }
  flightButton.onclick=()=>{
   if(flight.flying){flight.descend();return;}
   if(sense||currentPanel||!save(true))return;
-  if(flight.start())syncFlightControls();
+  if(flight.start()){streetHudElapsed=.1;syncFlightControls();}
  };
  boostButton.onclick=()=>flight.boost();
  const banner=document.createElement('output');banner.className='root-awakening';banner.textContent='灵根觉醒 · 炼气前期';banner.hidden=true;root.append(banner);
@@ -96,6 +101,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  }
  function hide(){flight.clear();markers.clear();stick.reset();enabled=false;root.hidden=true;delete ui.dataset.journey;dismiss(false);npc?.(0,-900,0);visibleNpc=null;gauge.hide();}
  function show(id,{restore=false,walk=false,facePier=false}={}){
+  if(flight.flying)return;
   stick.reset();delete root.dataset.rooftop;banner.hidden=true;
   const stop=stops[id]||stops.school,city=data().city;
   let seat=stop.arrival,angle=stop.yaw;
@@ -116,7 +122,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  function heading(title,detail){stick.reset();stopWalking();box.hidden=false;box.replaceChildren();const h=document.createElement('h2'),p=document.createElement('p');h.id='street-panel-title';h.textContent=title;p.textContent=detail;box.append(h,p);box.focus({preventScroll:true});}
  function button(label,cb,disabled=false){const b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=cb;box.append(b);return b;}
  function map(){
-  if(!data().city?.roofWalk){openMap(show);return;}
+  if(flight.flying||!data().city?.roofWalk){openMap(show);return;}
   currentPanel='map';
   heading('天台路线','');
   const canvas=document.createElement('canvas');
@@ -171,14 +177,15 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(data().flags.field)button('修行打算',plan);
   button('操作',()=>{
    currentPanel='controls';
-   heading('操作','WASD／方向键移动　Shift 奔跑　拖动转向　E 互动　M 地图');
+   heading('操作',flight.flying?flightHelp:'WASD／方向键移动　Shift 奔跑　拖动转向　E 互动　M 地图');
    button('返回菜单',menu);
   });
  }
  function plan(){
   currentPanel='plan';
   heading('修行打算','');
-  renderCultivationPlan(data(),{box,button,go:show,continueLabel:'继续行走',continueAction:dismiss});
+  renderCultivationPlan(data(),{box,button,go:show,canTravel:!flight.flying,
+   continueLabel:flight.flying?'返回飞行':'继续行走',continueAction:dismiss});
   button('关闭',dismiss);
  }
  function previewMap(navigate,back,initial){openMap(navigate,back,initial);}
@@ -197,8 +204,8 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(completed)postLine('本班已完成。休息、打坐或办理其他作业时，游戏时间会向前走。');
   else{
    postLine('投入 '+current.cost+'，报酬为'+current.reward+'。'+(current.blocked?'办理条件：'+current.blocked+'。':'换班前到场登记即可。'));
-   button('步行去'+site.label,()=>navigate(current.site,{walk:true}));
-   button('接驳去'+site.label,()=>navigate(current.site));
+   button('步行去'+site.label,()=>navigate(current.site,{walk:true}),flight.flying);
+   button('接驳去'+site.label,()=>navigate(current.site),flight.flying);
   }
   postLine('本境已做过 '+practiceCount(d)+' / 3 种城市委托。做过两种，大境突破时可选精修。');
  }
@@ -218,7 +225,8 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    select.replaceChildren(...matches.map(site=>new Option((known[site.id]?'✓ ':'')+site.label,site.id)));
    if(matches.some(site=>site.id===previous))select.value=previous;
    if(!matches.length)select.add(new Option('无匹配站点',''));
-   select.disabled=walk.disabled=ride.disabled=!matches.length;
+   select.disabled=!matches.length;
+   walk.disabled=ride.disabled=flight.flying||select.disabled;
   }
   search.addEventListener('input',filter);filter();
   const h=document.createElement('p');h.textContent=materials(data());box.append(h);
@@ -319,12 +327,34 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(['eastpier','westpier'].includes(s.id))button('搭东金渡线去对岸',()=>show(s.id==='eastpier'?'westpier':'eastpier'));
   button('查看全城线路',map);button('结束交谈',dismiss);
  }
+ function nearestStop(p){
+  let site=null,distance=Infinity;
+  for(const stop of sites){
+   const squared=(p.x-stop.x)**2+(p.z-stop.z)**2;
+   if(squared<distance){site=stop;distance=squared;}
+  }
+  return {site,distance};
+ }
+ function updateFlightHud(dt,p,d){
+  streetHudElapsed+=dt;
+  if(streetHudElapsed<.1||currentPanel)return;
+  streetHudElapsed=0;
+  const {site,distance}=nearestStop(p);
+  updateCorners(d,d,distance<65**2?site.label:'上海街道',p.x,p.z,flight.heading,walkingRoute?target:null,null);
+  const title=j().questTitle();
+  if(questName.textContent!==title)questName.textContent=title;
+  route.hidden=true;
+ }
  function tick(dt){
   if(!enabled)return;
   syncFlightControls();
   if(flight.flying){
-   if(flight.tick(dt,roofControls.axes(stick.axis))){
-    const p=position();markers.update(data().discoveredRifts,p.x,p.z);return true;
+   const axes=currentPanel?neutralAxes:roofControls.axes(stick.axis);
+   if(flight.tick(dt,axes)){
+    const p=position(),d=data();
+    markers.update(d.discoveredRifts,p.x,p.z);
+    updateFlightHud(dt,p,d);
+    return true;
    }
    if(data().city.mode==='rooftop')enterRoof(true);
    else{roof.end();show(data().city.target,{restore:true});}
@@ -351,8 +381,8 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   const distanceSquared=site=>(p.x-site.x)**2+(p.z-site.z)**2;
   if(distanceSquared(stops.westpier)<65**2)gauge.show(stops.westpier,pierTide(data().hours).low);
   else gauge.hide();
-  let nearestDistance=Infinity;
-  for(const site of sites){const squared=distanceSquared(site);if(squared<nearestDistance){nearest=site;nearestDistance=squared;}}
+  const {site,distance:nearestDistance}=nearestStop(p);
+  nearest=site;
   const s=stops[target],d=Math.sqrt(distanceSquared(s)),close=nearestDistance<=2.6**2;
   const commute=!!data().city?.roofWalk;
   const isDoor=commute&&(nearest.id==='home'||nearest.id==='terrace');
@@ -395,13 +425,20 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(page==='bag')renderInventory(box,d);
  }
  const pages={map,explore:()=>explore(),profile:()=>characterPage('profile'),skills:()=>characterPage('skills'),bag:()=>characterPage('bag'),pause:menu};
- for(const el of root.querySelectorAll('[data-action]'))el.onclick=pages[el.dataset.action];
- root.querySelector('.street-quest').onclick=()=>data().city?.roofWalk?map():plan();
+ const canUseHud=()=>!flight.flying||flight.phase==='flight';
+ for(const el of root.querySelectorAll('[data-action]'))el.onclick=()=>{if(canUseHud())pages[el.dataset.action]();};
+ root.querySelector('.street-quest').onclick=()=>{if(canUseHud())(data().city?.roofWalk?map:plan)();};
  talk.onclick=contact;route.onclick=()=>{if(data().city?.roofWalk){map();return;}walkingRoute=false;route.hidden=true;};
  function key(code,down,repeat){
   if(sense){if(code==='Escape'&&down&&!repeat)dismiss();return true;}
-  if(flight.flying)return !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code);
   if(currentPanel){if(code==='Escape'&&down&&!repeat)dismiss();return true;}
+  if(flight.flying){
+   if(down&&!repeat&&canUseHud()){
+    if(code==='KeyM')map();
+    if(code==='Escape')menu();
+   }
+   return !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code);
+  }
   if(!enabled)return false;
   if(roof.phase){if(code==='KeyE'&&down&&!repeat)roof.interact();return !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code);}
   const action={KeyM:map,KeyE:contact,Escape:menu}[code];

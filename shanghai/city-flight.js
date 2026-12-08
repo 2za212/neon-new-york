@@ -78,7 +78,7 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
   const dash=phase==='dash',flying=phase==='flight';
   const forward=dash?headingLocked:yaw+Math.PI;
   const brake=flying||phase==='launch'?clamp(Math.max(axes.z,Number(controls.braking())),0,1):0;
-  const throttle=dash?1:(flying?1:launchThrust)*(1-brake);
+  const throttle=dash?1:brake>0?0:clamp(-axes.z,0,1)*(flying?1:launchThrust);
   const fast=controls.sprinting()&&throttle>0;
   const speed=dash?134:fast?46:28;
   const thrust=speed*throttle;
@@ -86,14 +86,14 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
   const horizontal=thrust*Math.cos(incline);
   const wantedX=Math.sin(forward)*horizontal,wantedZ=Math.cos(forward)*horizontal;
   const wantedY=thrust*Math.sin(incline);
-  const coasting=throttle===0;
-  const response=dash?21:phase==='charge'?6:brake>0?4.25+brake*9:coasting?4.25:4.8;
+  const stopping=throttle===0;
+  const response=dash?21:phase==='charge'?6:brake>0?10.8+brake*2.45:stopping?10.8:4.8;
   velocity.x=smooth(velocity.x,wantedX,dt,response);
   velocity.z=smooth(velocity.z,wantedZ,dt,response);
-  if(coasting&&Math.hypot(velocity.x,velocity.z)<.26){velocity.x=velocity.z=0;}
+  if(stopping&&Math.hypot(velocity.x,velocity.z)<.26){velocity.x=velocity.z=0;}
 
-  velocity.y=smooth(velocity.y,wantedY,dt,dash?21:brake>0?response:7.6);
-  if(coasting&&Math.abs(velocity.y)<.05)velocity.y=0;
+  velocity.y=smooth(velocity.y,wantedY,dt,stopping||dash?response:7.6);
+  if(stopping&&Math.abs(velocity.y)<.05)velocity.y=0;
   const heightBefore=p.y;
   if(Math.abs(velocity.y)>.05){
    const block=overhead(p.x,p.z);
@@ -209,5 +209,5 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
   if(!phase)return;
   phase='';effects.clear();velocity.set(0,0,0);
  }
- return {start,descend,boost,tick,clear,get phase(){return phase;},get flying(){return !!phase;},get canBoost(){return inAir();}};
+ return {start,descend,boost,tick,clear,get phase(){return phase;},get heading(){return bearing;},get flying(){return !!phase;},get canBoost(){return inAir();}};
 }

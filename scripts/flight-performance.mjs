@@ -44,10 +44,12 @@ export default async function(play){
  await measure('takeoff','click',3200,()=>button('身法').click());
  await play.waitFor(s=>s.city.flight==='flight',{read,timeoutMs:20000});
  const before=(await state()).position;
+ await page.keyboard.down('ShiftLeft');
  try{
-  await measure('glide','keydown',3600,()=>page.keyboard.down('ShiftLeft'));
+  await measure('glide','keydown',3600,()=>page.keyboard.down('KeyW'));
   await play.screenshot('fast-flight');
  }finally{
+  await page.keyboard.up('KeyW');
   await page.keyboard.up('ShiftLeft');
  }
  assert.ok((await state()).position[0]-before[0]>25);

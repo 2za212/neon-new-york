@@ -71,8 +71,8 @@
 
 #city-journey.scroll-hud .street-quest {display:block;width:100%;text-align:left;border:none;background:none;padding:6px 12px;line-height:1.25;}
 #city-journey.scroll-hud .street-route {width:100%;border:0;border-radius:0;background:#102925;}
-#city-journey.scroll-hud[data-roof-walk] .street-quest,
-#city-journey.scroll-hud[data-roof-walk] .street-hud:has(.street-route[hidden]) {display:none;}
+#city-journey.scroll-hud[data-roof-walk]:not([data-flying]) .street-quest,
+#city-journey.scroll-hud[data-roof-walk]:not([data-flying]) .street-hud:has(.street-route[hidden]) {display:none;}
 :is(#cultivation,#city-journey).scroll-hud[data-awake=false] .journey-status {
   width:auto;min-height:0;gap:10px;padding:5px 14px 5px 5px;
 }

@@ -31,7 +31,8 @@ export function refinedChoice(d,{box,button,confirm,plan,ready}){
  button('确认精修'+p.realmLabel,confirm).disabled=!ready||!p.eligible;
  if(!ready||!p.eligible)button('继续备料与历练',plan);
 }
-export function renderCultivationPlan(d,{box,button,go,meditate,continueLabel,continueAction}){
+export function renderCultivationPlan(d,{box,button,go,meditate,canTravel=true,continueLabel,continueAction}){
+ const visit=(label,site)=>{button(label,()=>go(site)).disabled=!canTravel;};
  const cap=stats(d).cap, recipe=routeRecipe(d), practice=breakthroughPractice(d);
  const realmStart=d.stage<4?1:d.stage<7?4:7;
  addText(box,'h3',cultivationGoal(d));
@@ -47,20 +48,23 @@ export function renderCultivationPlan(d,{box,button,go,meditate,continueLabel,co
   addText(box,'p',`修为、材料和本境调查齐备后，普通${practice.realmLabel}用 ${hours} 小时。`+practiceTerms(d,practice));
  }
  addText(box,'h3','今天的打算');
- if(cap>0&&d.xp<cap)button(meditate?'在这里打坐至瓶颈':'回七街里住宅修炼',meditate||(()=>go('home')));
+ if(cap>0&&d.xp<cap){
+  if(meditate)button('在这里打坐至瓶颈',meditate);
+  else visit('回七街里住宅修炼','home');
+ }
  button(continueLabel,continueAction);
  const opportunity=currentCityOpportunity(d);
  if(opportunity){
   const site=SITES[opportunity.site];
   addText(box,'p',opportunity.detail+' 办理需'+opportunity.cost+'，可得'+opportunity.reward+'。'+(opportunity.blocked?'尚缺条件：'+opportunity.blocked+'。':''));
-  button('去'+site.label+' · '+opportunity.title,()=>go(site.id));
+  visit('去'+site.label+' · '+opportunity.title,site.id);
  }else{
   const shift=cityPracticeSchedule(d);
   if(shift)addText(box,'p',`本班已结清。下班由${SITES[shift.next.site].label}接办「${shift.next.title}」。`);
  }
  if(d.stage===3&&d.contract&&!d.wins.includes('boss')){
   addText(box,'p','陈岑在旧工业岛等候。可先备料补药，也可提前试战核心守兽，撤退后可以回来。');
-  button('去旧工业岛 · 争取稳定灵核',()=>go('island'));
+  visit('去旧工业岛 · 争取稳定灵核','island');
  }
  const recipes=neededCityRecipes(d);
  if(recipes.length){
@@ -68,7 +72,7 @@ export function renderCultivationPlan(d,{box,button,go,meditate,continueLabel,co
   for(const row of recipes){
    const hasProof=!!d.city?.proofs?.[row.id],site=hasProof?row.at:row.from;
    const action=hasProof?'制备'+NAMES[row.id]+'（2 小时，'+row.fee+' 信用点）':'为'+NAMES[row.id]+'取'+row.proof;
-   button(SITES[site].label+' · '+action,()=>go(site));
+   visit(SITES[site].label+' · '+action,site);
   }
  }
  const expeditions=openExpeditions(d);
@@ -77,7 +81,7 @@ export function renderCultivationPlan(d,{box,button,go,meditate,continueLabel,co
   for(const id of expeditions){
    const site=FIELD_SITES[id],e=EXPEDITIONS[id];
    const drops=[e.reward,e.keepsake,...(id==='g-viaduct'&&d.branch==='east'?['phaseLens']:[])].filter(Boolean);
-   button(`${SITES[site].label} · ${e.label}（建议${STAGES[e.stage]}${drops.length?'，可得'+drops.map(k=>NAMES[k]).join('、'):''}）`,()=>go(site));
+   visit(`${SITES[site].label} · ${e.label}（建议${STAGES[e.stage]}${drops.length?'，可得'+drops.map(k=>NAMES[k]).join('、'):''}）`,site);
   }
  }
 }
