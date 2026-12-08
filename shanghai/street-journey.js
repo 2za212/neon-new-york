@@ -20,6 +20,7 @@ import {createPierGauge} from './pier-gauge.js';
 import {pierTide,canVisitTide} from './pier-tide.js';
 import {figure} from './prologue-set.js';
 import {streetWall} from './street-walls.js';
+import {npcTasks,withinNpcReach} from './npc-tasks.js';
 import {siteEncounter} from './site-encounter.js';
 import {encounterScene} from './encounter-scenes.js';
 import './street-journey.css';
@@ -348,8 +349,8 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(!enabled)return;
   const portal=closestEntrance(data().discoveredRifts,position().x,position().z);
   if(portal&&data().stage>0){if(save(true)&&j().enterRift(portal.id))hide();return;}
-  if(!nearest||['terrace','home'].includes(nearest.id)||Math.hypot(position().x-nearest.x,position().z-nearest.z)>2.6)return;
-  const s=nearest;if(!save(true)||!j().command('cityVisit',s.id,{x:s.x,z:s.z}))return;
+  if(!nearest||['terrace','home'].includes(nearest.id)||!withinNpcReach(position(),nearest))return;
+  const s=nearest;if(!save(true)||!j().command('cityVisit',s.id,{x:s.x,y:s.y,z:s.z}))return;
   if(data().city?.roofWalk){
    currentPanel='contact';heading(s.label+' · '+s.person,s.line);button('结束交谈',dismiss);
    return;
@@ -360,6 +361,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   currentPanel='contact';const d=data();
   if(d.tasksSuspended){
    heading(s.person?s.label+' · '+s.person:s.label,'');
+   npcTaskOffers(s,d,feedback);
    serviceButtons(s);
    contactExit(s);
    return;
@@ -406,6 +408,21 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   const work=CITY_RECIPES.filter(v=>v.at===s.id&&d.city.made?.[v.id]).map(v=>NAMES[v.id]);
   const line=document.createElement('p');line.textContent=work.length?'已交付：'+work.join('、'):'';if(work.length)box.append(line);
   contactExit(s);
+ }
+ function npcTaskOffers(site,d,feedback){
+  if(feedback)postLine(feedback).setAttribute('role','status');
+  for(const task of npcTasks){
+   if(task.site!==site.id)continue;
+   postLine(task.title);
+   if(d.acceptedNpcTasks?.[task.id]===true){
+    postLine('已接取');
+    button('查看任务',()=>guide('tasks'));
+   }else button('接受',()=>{
+    if(!canTravel()||sense||!withinNpcReach(position(),site)){dismiss();return;}
+    const ok=j().command('acceptNpcTask',task.id);
+    renderContact(site,ok?'':j().commandError());
+   }).className='primary';
+  }
  }
  function serviceButtons(s){
   if(['repair','lab'].includes(s.id)){
@@ -494,7 +511,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   nearest=site;
   const player=data(),commute=!!player.city?.roofWalk;
   const tracking=commute?null:trackedPlace(player),s=tracking??stops[target];
-  const d=Math.sqrt(distanceSquared(s)),close=nearestDistance<=2.6**2;
+  const d=Math.sqrt(distanceSquared(s)),close=withinNpcReach(p,nearest);
   const isDoor=nearest.id==='home'||nearest.id==='terrace';
   const nextNpc=nearest.id!=='terrace'&&!isDoor&&nearestDistance<45**2?nearest:null;
   if(nextNpc!==visibleNpc){

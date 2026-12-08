@@ -1,4 +1,5 @@
 import {addBulletin,artifacts,atDesk,battleSupplies,freeItem,insightNames,jobs,offices,safeStudy,salePrices,studyTechniques,supplyPrices,workshopRecipes} from './field-guide-rules.js';
+import {npcTasks,withinNpcReach} from './npc-tasks.js';
 import {riftById,scanRifts,scanRadius,entranceReach,newRiftLoot} from './secret-realms.js';
 import {roofSite,onRoof,atCushion} from './rooftop-site.js';
 import {REALMS,GOLDEN_NAMES,BRANCHES,routeRecipe,EXPEDITIONS,goldenQuest,requireExpedition,areaOpenStage} from './golden-route.js';
@@ -103,13 +104,22 @@ export function evolve(input,event){
   const {x,z}=event;need(Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<=2200&&z>=-1350&&z<=1550,'街面位置无效');
   const {y}=event;
   need(y===undefined||Number.isFinite(y)&&y>=-2&&y<=274,'街面高度无效');
-  s.city={...s.city,mode:'street',contact:null,target:id,x,z,y};break;
+  s.city={...s.city,mode:'street',contact:null,target:id,x,z,y};delete s.city.contactPoint;break;
  }
  case 'cityVisit': {
   need(!s.active&&SITES[id]&&s.city?.mode==='street'&&Math.hypot(s.city.x-event.x,s.city.z-event.z)<3,'请走到现场');
   // The interaction supplies the resolved doorstep (survey coordinates may sit inside a wall).
   need(Math.hypot(SITES[id].x-event.x,SITES[id].z-event.z)<58,'不在现场');
-  s.city={...s.city,site:id,contact:id,known:{...s.city.known,[id]:true}};break;
+  s.city={...s.city,site:id,contact:id,contactPoint:{x:event.x,y:event.y,z:event.z},known:{...s.city.known,[id]:true}};break;
+ }
+ case 'acceptNpcTask':{
+  const task=npcTasks.find(task=>task.id===id);
+  need(task,'该任务未开放');
+  const city=s.city;
+  need(!s.active&&city?.mode==='street'&&city.contact===task.site&&city.site===task.site&&
+   city.contactPoint&&withinNpcReach(city,city.contactPoint),'请先走到任务发布人面前交谈');
+  need(s.acceptedNpcTasks?.[id]!==true,'已经接取');
+  s.acceptedNpcTasks={...s.acceptedNpcTasks,[id]:true};break;
  }
  case 'pierSample':case 'waitForPierTide': {
   need(!s.active && s.city?.mode==='street' && s.city.site==='westpier' && s.city.contact==='westpier','请先在七街水站与值班员交谈');

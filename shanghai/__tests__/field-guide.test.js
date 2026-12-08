@@ -88,3 +88,30 @@ it('retires active tasks on load and import while keeping the player and free ex
  assertRetired(store.data);
  expect(store.apply({type:'meditate',hours:'cap'}).xp).toBe(100);
 });
+
+it('records a new NPC task only after a nearby visit and explicit acceptance',()=>{
+ const id='school-task-placeholder';
+ const d=awakened({acceptedNpcTasks:undefined,city:{mode:'street',target:'school',x:115.35,y:0,z:-200.8}});
+ const accept={type:'acceptNpcTask',id};
+ const visit={type:'cityVisit',id:'school',x:115.35,y:0,z:-204.8};
+ expect(()=>evolve(d,accept)).toThrow('请先走到');
+ expect(()=>evolve(d,visit)).toThrow('请走到现场');
+ const close=evolve(d,{type:'cityMove',id:'school',x:115.35,y:0,z:-202.8});
+ expect(()=>evolve(close,accept)).toThrow('请先走到');
+ const dialogue=evolve(close,visit);
+ expect(dialogue.acceptedNpcTasks).toBeUndefined();
+ expect(()=>evolve({...dialogue,city:{...dialogue.city,y:8}},accept)).toThrow('请先走到');
+ const moved=evolve(dialogue,{type:'cityMove',id:'school',x:115.35,y:0,z:-200.8});
+ expect(()=>evolve(moved,accept)).toThrow('请先走到');
+ const records=new Map([[SAVE_KEY,JSON.stringify(dialogue)]]);
+ const storage={getItem:key=>records.get(key),setItem:(key,value)=>records.set(key,value)};
+ const load=()=>createStore(storage,SAVE_KEY,{suspendTasks:true});
+ const store=load();
+ expect(()=>store.apply({...accept,id:'unknown'})).toThrow('该任务未开放');
+ const accepted=store.apply(accept);
+ expect(accepted.acceptedNpcTasks).toEqual({[id]:true});
+ expect([accepted.xp,accepted.credits,accepted.items]).toEqual([d.xp,d.credits,d.items]);
+ expect(load().data.acceptedNpcTasks).toEqual({[id]:true});
+ expect(()=>store.apply(accept)).toThrow('已经接取');
+ expect(store.data.acceptedNpcTasks).toEqual({[id]:true});
+});

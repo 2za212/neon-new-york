@@ -1,3 +1,4 @@
+import {listAcceptedNpcTasks} from './npc-tasks.js';
 import {renderAdventureJournal} from './adventure-journal.js';
 import {NAMES,STAGES,stats,MATERIALS} from './cultivation-state.js';
 import {timeOfDay} from './journey-hud.js';
@@ -159,8 +160,15 @@ export function renderFieldGuide(box,tab,context){
   if(context.feedback)frame.append(node('output','guide-feedback',context.feedback));
   box.append(frame);
   if(d.tasksSuspended){
-   const empty=node('div','adventure-journal');
-   empty.append(node('p','','暂无任务'));frame.append(empty);
+   const journal=node('div','adventure-journal');
+   const tasks=listAcceptedNpcTasks(d);
+   if(!tasks.length)journal.append(node('p','','暂无任务'));
+   for(const task of tasks){
+    const card=node('section','journal-card');
+    card.append(node('h3','',task.title),node('p','',SITES[task.site].person));
+    journal.append(card);
+   }
+   frame.append(journal);
   }else renderAdventureJournal(frame,d,context);
   return;
  }
