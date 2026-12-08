@@ -8,7 +8,7 @@ export default async function(play){
  const button=name=>page.getByRole('button',{name,exact:typeof name==='string'});
  // Start on the street after awakening and descending from the rooftop.
  let save=fresh();
- for(const e of [...sitOnTerrace,{type:'awake'},{type:'roofMove',x:158,z:-671},{type:'descendRoof'}])save=evolve(save,e);
+ for(const e of [...sitOnTerrace,{type:'awake'},{type:'roofMove',x:158,z:-671},{type:'descendRoof',y:0},{type:'cityMove',id:'school',x:158,y:0,z:-674}])save=evolve(save,e);
  const slot='survey-'+randomUUID();
  await page.evaluate(({key,slot,save})=>{
   const url=new URL(location.href);url.searchParams.set('play','cultivation');url.searchParams.set('cultivation-slot',slot);
