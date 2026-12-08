@@ -161,8 +161,6 @@
 #city-journey .flight-controls [data-boost] {
  background:linear-gradient(145deg,#5a502f,#252942);border-color:#d4b36c;
 }
-#city-journey .flight-height { display:flex;gap:5px; }
-#city-journey .flight-height button { min-width:44px; }
 #city-journey .flight-notice {
  position:absolute;bottom:calc(100% + 9px);right:0;
  padding:3px 9px;background:#152b2deb;color:#f5db9a;white-space:nowrap;

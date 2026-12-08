@@ -18,6 +18,7 @@ export default async function(play){
  await wait(s=>s.ready&&s.city?.roof==='roof');
  await play.step('天台展翼、升降并落回屋顶',async()=>{
   assert.equal(await button('遁').isVisible(),false);
+  assert.equal(await page.locator('.flight-controls').getByRole('button',{name:/上升|下降/}).count(),0);
   await button('身法').click();
   await wait(s=>s.city?.flight==='launch'&&s.position[1]>32.1);
   await play.screenshot('wing-takeoff');
@@ -29,9 +30,6 @@ export default async function(play){
   const turned=await state();
   assert.ok(turned.yaw<hover.yaw-.13,'D 应改变飞行朝向');
   assert.ok(Math.hypot(turned.position[0]-hover.position[0],turned.position[2]-hover.position[2])<.12,'悬停转向不应横移');
-  await page.keyboard.down('KeyR');
-  try{await play.advance(.36);}finally{await page.keyboard.up('KeyR');}
-  assert.ok((await state()).position[1]>41);
   await button('降落').click();
   await wait(s=>s.city?.roof==='roof'&&!s.city.flight&&Math.abs(s.position[1]-31.14)<.12);
  });
@@ -40,9 +38,9 @@ export default async function(play){
   let flightHeight;
   const rect=await page.locator('canvas#app').boundingBox();
   const mx=rect.x+rect.width*.50,my=rect.y+rect.height*.60;
-  const turn=async pixels=>{
+  const turn=async (pixels,vertical=0)=>{
    await page.mouse.move(mx,my);await page.mouse.down();
-   await page.mouse.move(mx+pixels,my,{steps:5});await page.mouse.up();
+   await page.mouse.move(mx+pixels,my+vertical,{steps:5});await page.mouse.up();
   };
   await page.keyboard.down('KeyW');await page.keyboard.down('ShiftLeft');
   try{
@@ -52,7 +50,7 @@ export default async function(play){
    flightHeight=(await state()).position[1];
    await play.advance(.52);
    await wait(s=>s.nativePose?.clip==='Glide'&&s.nativePose.time>.65);
-   await play.screenshot('wingtip-airflow');
+   await play.screenshot('wing-airflow');
    await turn(125);
    await play.advance(.37);
    const turning=(await state()).position;
@@ -80,6 +78,16 @@ export default async function(play){
   assert.ok(after[0]-stopped[0]>26);
   assert.ok(Math.abs(after[1]-flightHeight)<1);
   await play.screenshot('dash-exit-wake');
+  await turn(0,-52);
+  await page.keyboard.down('KeyW');
+  try{
+   await play.advance(.68);
+   const climb=(await state()).position;
+   assert.ok(climb[1]>after[1]+1.4,'抬头前进应沿朝向爬升');
+   await turn(0,112);
+   await play.advance(.76);
+   assert.ok((await state()).position[1]<climb[1]-1.4,'低头前进应沿朝向俯冲');
+  }finally{await page.keyboard.up('KeyW');}
   await play.reload();await wait(s=>s.ready&&s.city?.roof==='roof'&&!s.city.flight);
  });
  await play.step('天台神识扫过并在场景标识入口',async()=>{

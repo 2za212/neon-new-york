@@ -128,7 +128,7 @@ export function startGame(sim,r,{startEncounter}={}){
   opening.atDoor();
   act.innerHTML='<kbd aria-hidden="true">E</kbd> 出门';
  }
- const city=streetJourney({r,ui,height,returnToDoor,move:(seat,angle)=>{travel('street',new Vec(...seat));yaw=angle;},position:()=>motor.position,headingAngle:()=>heading,stopWalking:()=>{held.clear();impulse={};},getJourney:()=>journey,roofControls:{yaw:()=>yaw,pitch:()=>pitch,turn:a=>{yaw=a;},axes:stick=>movementAxes(held,stick,true),sprinting:()=>held.has('ShiftLeft')||held.has('ShiftRight'),vertical:()=>Number(held.has('KeyR'))-Number(held.has('KeyF')),braking:()=>held.has('KeyS')||held.has('ArrowDown'),cameraQ,aspect:SCREEN_ASPECT}});
+ const city=streetJourney({r,ui,height,returnToDoor,move:(seat,angle)=>{travel('street',new Vec(...seat));yaw=angle;},position:()=>motor.position,headingAngle:()=>heading,stopWalking:()=>{held.clear();impulse={};},getJourney:()=>journey,roofControls:{yaw:()=>yaw,pitch:()=>pitch,turn:a=>{yaw=a;},axes:stick=>movementAxes(held,stick,true),sprinting:()=>held.has('ShiftLeft')||held.has('ShiftRight'),braking:()=>held.has('KeyS')||held.has('ArrowDown'),cameraQ,aspect:SCREEN_ASPECT}});
  const journey=cultivation({r,sim,ui,travel,cameraQ,city});ui.querySelector('[data-act=cultivation]').onclick=()=>{if(!openAtResidence())journey.resume();};
  function key(code,down,repeat=false){
   if(opening.phase&&opening.phase!=='leave'){
@@ -141,7 +141,7 @@ export function startGame(sim,r,{startEncounter}={}){
  const kd=e=>{if(e.repeat&&movementKeys.has(e.code))return;if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;if(e.code!=='Escape'&&e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;if(['Space','Enter'].includes(e.code)&&e.target.closest?.('button,a'))return;key(e.code,true,e.repeat);if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&!e.target.closest?.('[role=dialog]'))e.preventDefault();},ku=e=>key(e.code,false);
  function blur() {
   homeStick.reset();
-  city.stick.reset();city.releaseFlightInput();
+  city.stick.reset();
   drag=null;
   combat.clearInput();
   journey.blur();

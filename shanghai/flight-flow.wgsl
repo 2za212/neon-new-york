@@ -38,23 +38,25 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   return surfaceEmissionOnly(input,edge*ends*(corona+bolt),0.);
  }
  if(tile==19.){
-  // Soft wind filaments follow the wingtip. Their pale hue reads apart from lightning.
+  // A short broken sheet curls outward as the downstroke sheds it.
   let v=input.uv0.y;
-  let bend=.10*sin(v*5.+tm*3.)*(.25+v*.75);
-  let spine=ink(p.x-bend,.065);
-  let thread=ink(p.x-bend-.32-v*.13,.042)*.40;
-  let veil=exp(-abs(p.x-bend)*3.9)*.17;
-  let taper=smoothstep(0.,.19,v)*(1.-smoothstep(.59,1.,v));
-  return surfaceEmissionOnly(input,edge*taper*(spine*.66+thread+veil)*vec3<f32>(.32,.50,.76),0.);
+  let curl=.52*sin(v*4.8-.61)-.18+v*.16;
+  let peak=ink(p.x-curl,.072);
+  let peel=.24+.28*smoothstep(.43,1.,v);
+  let fork=ink(p.x-curl+peel,.048)*smoothstep(.29,.57,v);
+  let haze=exp(-abs(p.x-curl+.12)*4.9)*.16;
+  let breakup=.50+.50*smoothstep(-.25,.54,sin(v*19.+p.x*5.-tm*8.));
+  let taper=smoothstep(.04,.29,v)*(1.-smoothstep(.70,.99,v));
+  return surfaceEmissionOnly(input,edge*taper*(peak*.60+fork*.26+haze)*breakup*vec3<f32>(.31,.46,.60),0.);
  }
  if(tile==20.){
+  // Low spanwise ripples move over the feathers before shedding at the trailing edge.
   let v=input.uv0.y;
-  let path=p.x+.14*sin(v*4.+p.x*3.);
-  let spacing=fract(path*4.1+.14*sin(v*7.9));
-  let filament=ink(spacing-.50,.062);
-  let gust=.28+.72*pow(.5+.5*sin(v*28.+path*26.+tm*17.),2.);
-  let taper=smoothstep(.04,.29,v)*(1.-smoothstep(.78,1.,v));
-  return surfaceEmissionOnly(input,edge*taper*filament*gust*vec3<f32>(.16,.31,.42),0.);
+  let flow=v+.14*sin(p.x*4.7+v*3.)+.12*p.x;
+  let crest=ink(fract(flow*3.3+tm*1.45)-.52,.11);
+  let broken=smoothstep(-.42,.72,sin(p.x*13.+v*9.-tm*6.));
+  let taper=smoothstep(.07,.41,v)*(1.-smoothstep(.76,.99,v));
+  return surfaceEmissionOnly(input,edge*taper*crest*broken*vec3<f32>(.13,.23,.29),0.);
  }
  if(tile==21.){
   let v=input.uv0.y;

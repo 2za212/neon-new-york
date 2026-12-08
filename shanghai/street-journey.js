@@ -33,7 +33,6 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   <div class="street-pad" role="group" aria-label="街道摇杆"></div>
   <section class="flight-controls" aria-label="飞行" hidden>
    <output class="flight-notice" aria-live="polite" hidden></output>
-   <div class="flight-height" hidden><button type="button" title="上升 R" aria-label="上升">↑</button><button type="button" title="下降 F" aria-label="下降">↓</button></div>
    <button type="button" data-flight>身法</button><button type="button" data-boost title="风雷遁" hidden>遁</button>
   </section>`;
  ui.parentElement.append(root);
@@ -45,23 +44,14 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  const roof=rooftopScene({r,position,ground:height,data,...roofControls,axes:()=>roofControls.axes(stick.axis),
   command:(...args)=>j().command(...args),leave:()=>show(data().city.target,{restore:true})});
  const flightPanel=root.querySelector('.flight-controls'),flightButton=flightPanel.querySelector('[data-flight]');
- const boostButton=flightPanel.querySelector('[data-boost]'),flightHeight=flightPanel.querySelector('.flight-height');
- const flightNotice=flightPanel.querySelector('.flight-notice'),heightKeys=new Set();
+ const boostButton=flightPanel.querySelector('[data-boost]');
+ const flightNotice=flightPanel.querySelector('.flight-notice');
  let noticeUntil=0,lastFlightControls='';
  const sound=kind=>j().effectSound(kind);
  const flight=cityFlight({r,position,height,heading:()=>roof.phase==='roof'?roof.heading:headingAngle(),controls:roofControls,sound,
   notice(text){flightNotice.textContent=text;flightNotice.hidden=false;noticeUntil=performance.now()+2400;},
   land(p,floor){return j().command('flightLand',null,{x:p.x,z:p.z,roof:floor===roofSite.deckY&&onRoof(p.x,p.z)});}
  });
- function releaseFlightInput(){heightKeys.clear();}
- for(const [i,b] of [...flightHeight.children].entries()){
-  const direction=i===0?1:-1;
-  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);heightKeys.add(direction);};
-  b.onpointerup=b.onlostpointercapture=b.onpointercancel=()=>heightKeys.delete(direction);
-  b.onkeydown=e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();heightKeys.add(direction);}};
-  b.onkeyup=e=>{if(e.code==='Space'||e.code==='Enter')heightKeys.delete(direction);};
-  b.onblur=()=>heightKeys.delete(direction);
- }
  function syncFlightControls(){
   const available=enabled&&data().stage>0&&(!roof.phase||roof.phase==='roof');
   if(!flightNotice.hidden&&performance.now()>=noticeUntil)flightNotice.hidden=true;
@@ -71,11 +61,10 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   flightPanel.hidden=!available||!!currentPanel;
   const label=flight.flying?'降落':'身法';
   if(flightButton.textContent!==label)flightButton.textContent=label;
-  flightButton.title=flight.flying?'降落': '飞行时 W 前进，A/D 转向，S 刹车，Shift 加速，R/F 升降';
+  flightButton.title=flight.flying?'降落': 'W 前进，A/D 转向，S 刹车，Shift 加速。拖动视角抬头爬升、低头俯冲。';
   flightButton.disabled=!r.flightPrepared||!!sense||flight.flying&&flight.phase!=='flight';
   boostButton.hidden=!flight.canBoost;
   boostButton.disabled=flight.phase!=='flight';
-  flightHeight.hidden=flight.phase!=='flight';
   root.toggleAttribute('data-flying',flight.flying);
  }
  flightButton.onclick=()=>{
@@ -105,7 +94,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(!enabled)root.hidden=true;
   if(restore)back?.();
  }
- function hide(){flight.clear();releaseFlightInput();markers.clear();stick.reset();enabled=false;root.hidden=true;delete ui.dataset.journey;dismiss(false);npc?.(0,-900,0);visibleNpc=null;gauge.hide();}
+ function hide(){flight.clear();markers.clear();stick.reset();enabled=false;root.hidden=true;delete ui.dataset.journey;dismiss(false);npc?.(0,-900,0);visibleNpc=null;gauge.hide();}
  function show(id,{restore=false,walk=false,facePier=false}={}){
   stick.reset();delete root.dataset.rooftop;banner.hidden=true;
   const stop=stops[id]||stops.school,city=data().city;
@@ -334,11 +323,9 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(!enabled)return;
   syncFlightControls();
   if(flight.flying){
-   const vertical=roofControls.vertical()+Number(heightKeys.has(1))-Number(heightKeys.has(-1));
-   if(flight.tick(dt,roofControls.axes(stick.axis),Math.sign(vertical))){
+   if(flight.tick(dt,roofControls.axes(stick.axis))){
     const p=position();markers.update(data().discoveredRifts,p.x,p.z);return true;
    }
-   releaseFlightInput();
    if(data().city.mode==='rooftop')enterRoof(true);
    else{roof.end();show(data().city.target,{restore:true});}
    return true;
@@ -413,7 +400,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  talk.onclick=contact;route.onclick=()=>{if(data().city?.roofWalk){map();return;}walkingRoute=false;route.hidden=true;};
  function key(code,down,repeat){
   if(sense){if(code==='Escape'&&down&&!repeat)dismiss();return true;}
-  if(flight.flying)return !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyR','KeyF'].includes(code);
+  if(flight.flying)return !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code);
   if(currentPanel){if(code==='Escape'&&down&&!repeat)dismiss();return true;}
   if(!enabled)return false;
   if(roof.phase){if(code==='KeyE'&&down&&!repeat)roof.interact();return !['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(code);}
@@ -437,5 +424,5 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   }
   yards.set(id,null);return null;
  }
- return {stick,explore,advanceSense,releaseFlightInput,updateMarkers(p){if(p)markers.update(data().discoveredRifts,p.x,p.z);else markers.clear();},enterRoof,battleYard,show,hide,map,previewMap,materials,tick,key,save,active:()=>enabled,stops,root,inspect:()=>enabled?{target,flight:flight.phase||null,portal:closestEntrance(data().discoveredRifts,position().x,position().z)?.id,roof:roof.phase||null,nearest:nearest?.id,panel:currentPanel,senseRadius:sense?.radius??null,distance:nearest?Math.hypot(position().x-nearest.x,position().z-nearest.z):null}:null,dispose(){roof.dispose();hide();window.removeEventListener('pagehide',saveOnHide);root.remove();}};
+ return {stick,explore,advanceSense,updateMarkers(p){if(p)markers.update(data().discoveredRifts,p.x,p.z);else markers.clear();},enterRoof,battleYard,show,hide,map,previewMap,materials,tick,key,save,active:()=>enabled,stops,root,inspect:()=>enabled?{target,flight:flight.phase||null,portal:closestEntrance(data().discoveredRifts,position().x,position().z)?.id,roof:roof.phase||null,nearest:nearest?.id,panel:currentPanel,senseRadius:sense?.radius??null,distance:nearest?Math.hypot(position().x-nearest.x,position().z-nearest.z):null}:null,dispose(){roof.dispose();hide();window.removeEventListener('pagehide',saveOnHide);root.remove();}};
 }

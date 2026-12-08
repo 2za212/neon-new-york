@@ -4,9 +4,10 @@ import {flightWingMotion} from './flight-wing-motion.js';
 const identity=[0,0,0,1];
 const hidden=[0,-900,0];
 
-function alongFlight(yaw){
- const sin=Math.sin(yaw/2)*Math.SQRT1_2,cos=Math.cos(yaw/2)*Math.SQRT1_2;
- return [cos,sin,-sin,cos];
+function alongFlight(yaw,pitch){
+ const sy=Math.sin(yaw/2),cy=Math.cos(yaw/2);
+ const angle=(Math.PI/2-pitch)*.5,sx=Math.sin(angle),cx=Math.cos(angle);
+ return [cy*sx,sy*cx,-sy*sx,cy*cx];
 }
 
 export function flightEffects(r){
@@ -33,12 +34,12 @@ export function flightEffects(r){
   if(!shockVisible)return;
   park(storm.shock);shockVisible=false;
  }
- function drawCore(p,yaw,phase,age,t){
+ function drawCore(p,yaw,phase,age,t,pitch){
   coreVisible=true;
   const charge=phase==='charge',gather=clamp(age/.25,0,1);
   const thickness=charge?1.7-gather*.84:1.28;
   const y=p.y+1.02;
-  r.pose(storm.core,[p.x,y,p.z],quaternion(0,yaw,0),[thickness,thickness,1]);
+  r.pose(storm.core,[p.x,y,p.z],quaternion(-pitch,yaw,0),[thickness,thickness,1]);
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
   storm.fins.forEach((id,i)=>{
    const side=i===0?-1:1;
@@ -47,17 +48,18 @@ export function flightEffects(r){
    const apart=charge?(1-gather)*.69:.25;
    const back=charge?.25:1.32;
    const roll=charge?.23*Math.sin(t*24+i*2):0;
-   r.pose(id,[p.x+cos*apart*side-sin*back,y+roll,p.z-sin*apart*side-cos*back],
-    alongFlight(yaw+twist),[charge?.47:.52,charge?2.15-gather*.74:4.2,1]);
+   r.pose(id,[p.x+cos*apart*side-sin*back,y+roll-Math.sin(pitch)*back,p.z-sin*apart*side-cos*back],
+    alongFlight(yaw+twist,pitch),[charge?.47:.52,charge?2.15-gather*.74:4.2,1]);
   });
  }
  function drawTrail(trail,t){
   const {start,end}=trail;
-  const x=end.x-start.x,z=end.z-start.z,length=Math.hypot(x,z),yaw=Math.atan2(x,z);
+  const x=end.x-start.x,y=end.y-start.y,z=end.z-start.z;
+  const length=Math.hypot(x,y,z),yaw=Math.atan2(x,z),pitch=Math.atan2(y,Math.hypot(x,z));
   const age=t-trail.time,fade=1-MathUtils.smoothstep(age,0,.42);
   if(length>.45&&fade>0){
    trailVisible=true;
-   const flat=alongFlight(yaw),vertical=quaternion(0,yaw-Math.PI/2,-Math.PI/2);
+   const flat=alongFlight(yaw,pitch),vertical=quaternion(-pitch,yaw-Math.PI/2,-Math.PI/2);
    storm.branches.forEach(([light,echo],i)=>{
     const f=(i+.5)/3;
     const center=[start.x+x*f,start.y+(end.y-start.y)*f+1.02,start.z+z*f];
@@ -74,12 +76,12 @@ export function flightEffects(r){
    r.pose(storm.shock,[start.x,start.y+1.02,start.z],quaternion(0,yaw,0),[size,size,1]);
   }else clearShock();
  }
- function draw(p,yaw,spread,phase,age,t,dt,speed,trail,bank,lean,opening){
-  wings.draw(spread,phase,t,dt,speed,bank,lean,opening);
+ function draw(p,yaw,spread,phase,age,t,dt,speed,trail,bank,lean,opening,pitch,vertical){
+  wings.draw(spread,phase,t,dt,speed,bank,lean,opening,yaw,pitch,vertical);
   const striking=phase==='charge'||phase==='dash';
   if(striking){
    storm??=initStorm();
-   drawCore(p,yaw,phase,age,t);
+   drawCore(p,yaw,phase,age,t,pitch);
   }else clearCore();
   if(trail&&storm)drawTrail(trail,t);
   else{clearTrail();clearShock();}
