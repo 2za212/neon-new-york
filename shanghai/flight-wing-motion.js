@@ -46,12 +46,8 @@ export function flightWingMotion(r){
    const tip=r.wingJoint(wrist,[side*.83,-.025,-.35]);
    featherRow(r,shoulder,side,false);
    featherRow(r,wrist,side,true);
-   return {side,shoulder,wrist,tip,flow:[],wake:[],sampledAt:-Infinity,gust:null,gustAge:1,flowing:false};
+   return {side,shoulder,wrist,tip,flow:[],wake:[],sampledAt:-Infinity,flowing:false};
   });
- }
- function clearWind(pair){
-  fadeWake(pair);
-  if(pair.gustAge<.55){park(pair.gust);pair.gustAge=1;}
  }
  function fadeWake(pair){
   if(!pair.flowing)return;
@@ -74,25 +70,23 @@ export function flightWingMotion(r){
    const along=Math.hypot(x,z),length=Math.hypot(along,y);
    const fade=1-i*.21;
    if(length>.16){
-    const width=(.35+.29*clamp(speed/44,0,1))*fade;
+    const width=(.24+.23*clamp(speed/46,0,1))*fade;
     r.pose(strand,[tip[0]+x*.5,tip[1]+y*.5-.018,tip[2]+z*.5],
      airflowPlane(Math.atan2(-x,-z),Math.atan2(y,along)),[width,length*1.56,1]);
    }else park(strand);
    tip=end;
   }
  }
- function draw(yaw,spread,phase,t,dt,speed,bank){
+ function draw(spread,phase,t,dt,speed,bank){
   if(!mount)init();
   const drawn=phase!=='dash';
   if(visible!==drawn){r.showWings(mount,drawn);visible=drawn;}
-  if(!drawn){pairs.forEach(clearWind);return;}
+  if(!drawn){pairs.forEach(fadeWake);return;}
   const glide=clamp(speed/42,0,1);
-  const previous=cycle;
   cycle+=dt*(phase==='launch'?1.7:1.22-.60*glide);
   const drive=phase==='launch'?.86:phase==='charge'?.14:phase==='land'?.37:.66-.53*glide;
   const sweep=stroke(cycle),late=stroke(cycle-.12);
-  const downbeat=Math.floor(previous+.80)!==Math.floor(cycle+.80);
-  const fold=1-spread,orientation=airflowPlane(yaw),sin=Math.sin(yaw),cos=Math.cos(yaw);
+  const fold=1-spread;
   for(const pair of pairs){
    const {side,shoulder,wrist,tip}=pair;
    r.turnWing(shoulder,quaternion(0,side*(fold*1.18+.11+sweep*.13*drive),
@@ -102,29 +96,15 @@ export function flightWingMotion(r){
 
    const point=r.wingPoint(tip);
    if(!point)continue;
-   if(phase==='flight'&&speed>4.5)drawWake(pair,point,t,speed);
+   if(phase==='flight'&&speed>6)drawWake(pair,point,t,speed);
    else fadeWake(pair);
 
-   if(downbeat&&spread>.47&&drive>.25){
-    pair.gust??=r.spellPlane(20);
-    pair.gustOrigin=point;pair.gustAge=0;
-   }
-   if(pair.gustAge<.55){
-    pair.gustAge+=dt;
-    const f=pair.gustAge/.55,[x,y,z]=pair.gustOrigin;
-    if(f>=1)park(pair.gust);
-    else{
-     const outward=side*f*.77,back=f*(1.40+glide*2.4),size=(.54+1.6*f)*(1-.66*f*f);
-     r.pose(pair.gust,[x-sin*back+cos*outward,y-f*.75,z-cos*back-sin*outward],
-      orientation,[size,size*1.1,1]);
-    }
-   }
   }
  }
  function clear(){
   if(!mount)return;
   if(visible){r.showWings(mount,false);visible=false;}
-  pairs.forEach(clearWind);cycle=0;
+  pairs.forEach(fadeWake);cycle=0;
  }
  return {draw,clear};
 }

@@ -69,19 +69,12 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  if(tile==19.){
   // Soft wind filaments follow the wingtip. Their pale hue reads apart from lightning.
   let v=input.uv0.y;
-  let bend=.22*sin(v*5.+tm*3.)*(.25+v*.75);
+  let bend=.10*sin(v*5.+tm*3.)*(.25+v*.75);
   let spine=ink(p.x-bend,.065);
   let thread=ink(p.x-bend-.32-v*.13,.042)*.40;
   let veil=exp(-abs(p.x-bend)*3.9)*.17;
   let taper=smoothstep(0.,.19,v)*(1.-smoothstep(.59,1.,v));
-  return surfaceEmissionOnly(input,edge*taper*(spine*.66+thread+veil)*vec3<f32>(.53,.78,1.17),0.);
- }
- if(tile==20.){
-  let front=ink(r-.68+.077*sin(a*3.),.047);
-  let inside=ink(r-.47+.11*sin(a*2.+.36),.08)*.39;
-  let breakUp=.28+.72*smoothstep(-.65,.76,cos(a*2.+.7));
-  let plume=front*breakUp+inside;
-  return surfaceEmissionOnly(input,edge*plume*vec3<f32>(.51,.74,1.02),0.);
+  return surfaceEmissionOnly(input,edge*taper*(spine*.66+thread+veil)*vec3<f32>(.32,.50,.76),0.);
  }
  if(tile>=12.){
   let sweep=.25*sin(3.7*p.x+tm*.50)+.10*sin(7.*p.x-tm*.36);

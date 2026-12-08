@@ -71,6 +71,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   flightPanel.hidden=!available||!!currentPanel;
   const label=flight.flying?'降落':'身法';
   if(flightButton.textContent!==label)flightButton.textContent=label;
+  flightButton.title=flight.flying?'降落': '飞行时 W 前进，A/D 转向，S 刹车，Shift 加速，R/F 升降';
   flightButton.disabled=!!sense||flight.flying&&flight.phase!=='flight';
   boostButton.hidden=!flight.canBoost;
   boostButton.disabled=flight.phase!=='flight';

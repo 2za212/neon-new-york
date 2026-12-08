@@ -23,6 +23,12 @@ export default async function(play){
   await play.screenshot('wing-takeoff');
   await wait(s=>s.city?.flight==='flight'&&s.position[1]>36&&s.nativePose?.clip==='Glide');
   await play.screenshot('spread-wings');
+  const hover=await state();
+  await page.keyboard.down('KeyD');
+  try{await play.advance(.22);}finally{await page.keyboard.up('KeyD');}
+  const turned=await state();
+  assert.ok(turned.yaw<hover.yaw-.13,'D 应改变飞行朝向');
+  assert.ok(Math.hypot(turned.position[0]-hover.position[0],turned.position[2]-hover.position[2])<.12,'悬停转向不应横移');
   await page.keyboard.down('KeyR');
   try{await play.advance(.36);}finally{await page.keyboard.up('KeyR');}
   assert.ok((await state()).position[1]>41);
@@ -56,12 +62,18 @@ export default async function(play){
   assert.ok(Math.hypot(before[0]-x,before[2]-z)>8);
   assert.ok(Math.hypot(before[0]-release[0],before[2]-release[2])>2,'松开方向键后应短暂滑行');
   await play.screenshot('glide-after-release');
+  await page.keyboard.down('KeyS');
+  try{await play.advance(.38);}finally{await page.keyboard.up('KeyS');}
+  const braked=(await state()).position;
+  await play.advance(.28);
+  const stopped=(await state()).position;
+  assert.ok(Math.hypot(stopped[0]-braked[0],stopped[2]-braked[2])<.4,'按 S 刹车后应稳住悬停');
   await button('遁').click();
-  await wait(s=>s.city?.flight==='dash'&&s.position[0]>before[0]+4);
+  await wait(s=>s.city?.flight==='dash'&&s.position[0]>stopped[0]+4);
   await play.screenshot('wind-thunder-dash');
   await wait(s=>s.city?.flight==='flight');
   const after=(await state()).position;
-  assert.ok(after[0]-before[0]>26);
+  assert.ok(after[0]-stopped[0]>26);
   assert.ok(Math.abs(after[1]-y)<1);
   await play.reload();await wait(s=>s.ready&&s.city?.roof==='roof'&&!s.city.flight);
  });

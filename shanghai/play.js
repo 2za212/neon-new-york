@@ -127,7 +127,7 @@ export function startGame(sim,r,{startEncounter}={}){
   opening.atDoor();
   act.innerHTML='<kbd aria-hidden="true">E</kbd> 出门';
  }
- const city=streetJourney({r,ui,height,returnToDoor,move:(seat,angle)=>{travel('street',new Vec(...seat));yaw=angle;},position:()=>motor.position,headingAngle:()=>heading,stopWalking:()=>{held.clear();impulse={};},getJourney:()=>journey,roofControls:{yaw:()=>yaw,pitch:()=>pitch,turn:a=>{yaw=a;},axes:stick=>movementAxes(held,stick,true),sprinting:()=>held.has('ShiftLeft')||held.has('ShiftRight'),vertical:()=>Number(held.has('KeyR'))-Number(held.has('KeyF')),cameraQ,aspect:SCREEN_ASPECT}});
+ const city=streetJourney({r,ui,height,returnToDoor,move:(seat,angle)=>{travel('street',new Vec(...seat));yaw=angle;},position:()=>motor.position,headingAngle:()=>heading,stopWalking:()=>{held.clear();impulse={};},getJourney:()=>journey,roofControls:{yaw:()=>yaw,pitch:()=>pitch,turn:a=>{yaw=a;},axes:stick=>movementAxes(held,stick,true),sprinting:()=>held.has('ShiftLeft')||held.has('ShiftRight'),vertical:()=>Number(held.has('KeyR'))-Number(held.has('KeyF')),braking:()=>held.has('KeyS')||held.has('ArrowDown'),cameraQ,aspect:SCREEN_ASPECT}});
  const journey=cultivation({r,sim,ui,travel,cameraQ,city});ui.querySelector('[data-act=cultivation]').onclick=()=>{if(!openAtResidence())journey.resume();};
  function key(code,down,repeat=false){
   if(opening.phase&&opening.phase!=='leave'){

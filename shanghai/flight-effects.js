@@ -13,7 +13,7 @@ export function flightEffects(r){
   if(trailActive){park(ring);bolts.forEach(park);trailActive=false;}
  }
  function draw(p,yaw,spread,phase,age,t,dt,speed,trail,bank){
-  wings.draw(yaw,spread,phase,t,dt,speed,bank);
+  wings.draw(spread,phase,t,dt,speed,bank);
   const dash=phase==='dash';
   if((phase==='charge'||dash)&&orb===undefined){
    orb=r.spellPlane(15);

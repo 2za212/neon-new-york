@@ -61,28 +61,25 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
   }
   return true;
  }
- function airMove(p,dt,axes,vertical,yaw){
+ function airMove(p,dt,axes,vertical,yaw,steering){
   if(phase==='charge'&&age>=.25){
    enter('dash');lastBoost={start:p.clone(),end:p.clone(),time:clock};sound('thunder');
   }
   const dash=phase==='dash',flying=phase==='flight';
   const forward=dash?headingLocked:yaw+Math.PI;
-  const drive=dash?1:flying?-axes.z:0,side=flying?-axes.x:0;
-  const fast=flying&&controls.sprinting()&&drive>0;
-  const measure=Math.max(1,Math.hypot(drive,side));
-  const cruise=fast?46:32;
-  const speed=dash?134:cruise;
-  // Lateral thrust is weaker than forward thrust. Turning leaves a curved flight path.
-  const sin=Math.sin(forward),cos=Math.cos(forward);
-  const wantedX=speed*(sin*drive+cos*side*.72)/measure;
-  const wantedZ=speed*(cos*drive-sin*side*.72)/measure;
-  const coasting=drive===0&&side===0;
-  const response=dash?21:phase==='charge'?6:coasting?1.75:3.05;
+  const brake=flying?clamp(Math.max(axes.z,Number(controls.braking())),0,1):0;
+  const throttle=dash?1:flying&&brake===0?clamp(-axes.z,0,1):0;
+  const fast=flying&&controls.sprinting()&&throttle>0;
+  const speed=dash?134:fast?46:28;
+  const thrust=speed*throttle;
+  const wantedX=Math.sin(forward)*thrust,wantedZ=Math.cos(forward)*thrust;
+  const coasting=throttle===0;
+  const response=dash?21:phase==='charge'?6:brake>0?4.25+brake*9:coasting?4.25:4.8;
   velocity.x=smooth(velocity.x,wantedX,dt,response);
   velocity.z=smooth(velocity.z,wantedZ,dt,response);
-  if(coasting&&Math.hypot(velocity.x,velocity.z)<.18){velocity.x=velocity.z=0;}
+  if(coasting&&Math.hypot(velocity.x,velocity.z)<.26){velocity.x=velocity.z=0;}
 
-  velocity.y=smooth(velocity.y,flying?vertical*19:0,dt,vertical?4.8:6.0);
+  velocity.y=smooth(velocity.y,flying?vertical*15:0,dt,vertical?7.6:10.2);
   const heightBefore=p.y;
   if(Math.abs(velocity.y)>.05){
    const block=overhead(p.x,p.z);
@@ -102,7 +99,7 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
   const goal=pace>.6?Math.atan2(velocity.x,velocity.z):forward;
   const turn=angleDelta(bearing,goal),rate=dash?17:5.6;
   bearing+=turn*(1-Math.exp(-dt*rate));
-  const bankTarget=clamp(-turn*1.03-side*.24,-.61,.61)*clamp(pace/9,.16,1);
+  const bankTarget=clamp(-turn*1.03+steering*.38,-.61,.61)*clamp(pace/9,.16,1);
   bank=smooth(bank,bankTarget,dt,5.6);
   if(phase==='dash'){
    lastBoost.end.copy(p);lastBoost.time=clock;
@@ -122,13 +119,13 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
  }
  function followCamera(p,yaw,dt){
   const dash=phase==='dash',gain=clamp(pace/46,0,1),launch=phase==='launch';
-  camera.yaw+=angleDelta(camera.yaw,yaw)*(1-Math.exp(-dt*(dash?5.6:4.3)));
+  camera.yaw+=angleDelta(camera.yaw,yaw)*(1-Math.exp(-dt*(dash?6.8:7.6)));
   const eyePitch=clamp(controls.pitch()-.16,-.30,.56);
-  const elevation=launch?.38:.24+eyePitch+.07*clamp(-velocity.y/19,-1,1);
+  const elevation=launch?.38:.24+eyePitch+.07*clamp(-velocity.y/15,-1,1);
   camera.elevation=smooth(camera.elevation,elevation,dt,6.4);
   camera.distance=smooth(camera.distance,launch?4.5+4.0*age:dash?13.4:7.2+3.1*gain,dt,dash?7.5:4);
   camera.fov=smooth(camera.fov,Math.PI/3+gain*.14+(dash?.24:0),dt,7);
-  camera.roll=smooth(camera.roll,bank*(dash?.13:.31),dt,5.4);
+  camera.roll=smooth(camera.roll,bank*(dash?.13:.23),dt,5.4);
   const sy=Math.sin(camera.yaw),cy=Math.cos(camera.yaw),el=camera.elevation;
   const dx=sy*camera.distance,dz=cy*camera.distance,dy=Math.tan(el)*camera.distance;
   const clearance=cameraClearance(p,dx,dy,dz);
@@ -145,7 +142,10 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
  function tick(dt,axes,vertical){
   if(!phase)return false;
   clock+=dt;age+=dt;
-  const p=position(),yaw=controls.yaw();
+  const p=position();
+  const steering=phase==='flight'?clamp(axes.x,-1,1):0;
+  const yaw=controls.yaw()-steering*dt*(1.76-.38*clamp(pace/46,0,1));
+  if(steering)controls.turn(yaw);
   if(phase==='launch'){
    p.y=takeoffY+8.4*MathUtils.smoothstep(age,.16,1.15);
    if(age>=1.15)enter('flight');
@@ -156,7 +156,7 @@ export function cityFlight({r,position,height,controls,land,sound,notice}){
     else enter('flight');
     return !!phase;
    }
-  }else airMove(p,dt,axes,vertical,yaw);
+  }else airMove(p,dt,axes,vertical,yaw,steering);
   const dash=phase==='dash',launch=phase==='launch';
   const glide=MathUtils.smoothstep(pace,2,29);
   const pitchTarget=launch?-.24+.63*MathUtils.smoothstep(age,.28,1.14):
