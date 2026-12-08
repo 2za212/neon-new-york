@@ -1,6 +1,6 @@
 import {rooftopWalk} from '../shanghai/school-walk.js';
 
-export async function walkToRooftop(play){
+export async function walkToRooftop(play,{guided=true}={}){
  const page=play.page,read='shanghai.player',state=()=>play.state(read);
  const street=()=>play.waitFor(s=>s.ready&&s.mode==='street'&&s.city?.target==='terrace'&&!s.cultivation.active,{read,timeoutMs:150000});
  const frame=page.locator('canvas#app');
@@ -35,9 +35,11 @@ export async function walkToRooftop(play){
  const hud=page.locator('#city-journey');
  const prompt=name=>hud.getByRole('button',{name,exact:true});
  if(distance((await state()).position,rooftopWalk[0])>1.1)throw Error('出门位置与住宅不符');
- await prompt('全城线路').click();
- await page.getByRole('dialog',{name:'天台路线'}).waitFor();
- await prompt('收起地图').click();
+ if(guided){
+  await prompt('全城线路').click();
+  await page.getByRole('dialog',{name:'天台路线'}).waitFor();
+  await prompt('收起地图').click();
+ }
  await play.screenshot('apartment-street');
  await turn(Math.PI);
  await page.keyboard.down('KeyW');

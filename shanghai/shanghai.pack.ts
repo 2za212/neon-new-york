@@ -1,6 +1,7 @@
 import overlayAssets from './overlay-assets.json';
 import streetDetails from './street-detail-map.json';
 import facadeRelief from './facade-relief-map.json';
+import voxelFrontage from './voxel-frontage-map.json';
 import {definePack,definePackageId} from '@forgeax/engine/pack/source';
 import {ok} from '@forgeax/engine/types';
 import {tenantRelief} from './tenant-relief.ts';
@@ -29,6 +30,6 @@ export default definePack({schemaVersion:'2.0.0',plugins:true,packageId:definePa
 'environment/night':nightSky(),
 // Do not let the mirrored foundations rise above the river and occlude the actual street.
 'material/reflection':withClipping(Materials.standard({surfaceModule:'shanghai::reflection',parameters:[],values:{},renderState:{cullMode:'none'}}),{planes:[[0,-1,0,-1.025]]}),
-'plugin/world':{kind:'plugin',module:{specifier:'./runtime.ts',export:'city'},config:{assets:[...[overlayAssets.material,...Object.values(overlayAssets.meshes)].map(id=>({$asset:id})),...[...streetDetails,...facadeRelief].map(t=>({$asset:t.guid})),...dependencies,...surfaceRefs,{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/realm-spell'))},{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/flight-flow'))},{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/spirit-scan'))},...walkable.map(m=>({$asset:m.guid})),{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/walkable'))},{$asset:'01a23f75-b244-7207-9fc4-1d350f0ab252'},{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/residence'))},{$asset:'01a23725-30e7-788a-aed8-6661d176667e'},{$asset:'01a23725-30e7-788a-aed8-6662542f28f5'},{\u0024asset:AssetGuid.format(AssetGuid.derive(packageId,'environment/night'))},{\u0024asset:'01a23710-ae55-7fd8-9410-dd167c95b0fe'}]}},
+'plugin/world':{kind:'plugin',module:{specifier:'./runtime.ts',export:'city'},config:{assets:[...[overlayAssets.material,...Object.values(overlayAssets.meshes)].map(id=>({$asset:id})),...[...streetDetails,...facadeRelief,...voxelFrontage].map(t=>({$asset:t.guid})),...dependencies,...surfaceRefs,{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/realm-spell'))},{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/flight-flow'))},{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/spirit-scan'))},...walkable.map(m=>({$asset:m.guid})),{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/walkable'))},{$asset:'01a23f75-b244-7207-9fc4-1d350f0ab252'},{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/residence'))},{$asset:'01a23725-30e7-788a-aed8-6661d176667e'},{$asset:'01a23725-30e7-788a-aed8-6662542f28f5'},{\u0024asset:AssetGuid.format(AssetGuid.derive(packageId,'environment/night'))},{\u0024asset:'01a23710-ae55-7fd8-9410-dd167c95b0fe'}]}},
  'plugin/frontend':{kind:'plugin',module:{specifier:'./runtime.ts',export:'frontend'},config:{}}
 })});

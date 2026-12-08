@@ -1,6 +1,6 @@
 import {walkToRooftop} from './rooftop-walk-review.mjs';
 import {recordPlay} from './record-play.mjs';
-export default async function(play,{continueTour=false,opening=false,checkIntro=false}={}){
+export default async function(play,{continueTour=false,opening=false,checkIntro=false,guidedRoof=true}={}){
  const read='shanghai.player',p=play.page,state=()=>play.state(read),wait=(fn,timeoutMs=30000)=>play.waitFor(fn,{read,timeoutMs});
  await wait(s=>s?.mode==='home'&&s.ready,110000);
  const ui=p.locator('#native-shanghai'),canvas=p.locator('canvas#app');
@@ -85,7 +85,7 @@ export default async function(play,{continueTour=false,opening=false,checkIntro=
    await p.keyboard.down('KeyS');
    try{await wait(s=>s.mode==='street'&&!s.cultivation.active);}finally{await p.keyboard.up('KeyS');}
  });
- if(opening)await play.step('沿街走到大厦，乘梯上楼并在天台觉醒',()=>walkToRooftop(play));
+ if(opening)await play.step('沿街走到大厦，乘梯上楼并在天台觉醒',()=>walkToRooftop(play,{guided:guidedRoof}));
  if(continueTour)return {animated,exitReached:true};
  const tour=await finishRecording();
  await play.reload();await wait(s=>s.mode==='home'&&s.ready,110000);await captureLocation('reloaded');

@@ -6,12 +6,13 @@ import {Transform} from '@forgeax/engine/scene';
 import {MeshFilter,MeshRenderer,Visibility,VisibilityStateValue} from '@forgeax/engine/render';
 import survey from './street-detail-map.json';
 import relief from './facade-relief-map.json';
+import voxel from './voxel-frontage-map.json';
 
 type Cell = { key:string; guid:string; x:number; z:number; wanted:boolean; pending:boolean;
   entity?:EntityHandle; remove?:()=>void; retryAt:number };
 type DetailLayer = { entries:readonly {key:string;guid:string}[]; size:number; halfExtent:number;
   enter:number; leave:number; concurrency:number };
-const facadeLayer:DetailLayer={entries:[...survey,...relief],size:128,halfExtent:64,enter:84,leave:104,concurrency:1};
+const facadeLayer:DetailLayer={entries:[...survey,...relief,...voxel],size:128,halfExtent:64,enter:84,leave:104,concurrency:1};
 export function streamStreetDetails(world:World,assets:AssetRegistry,material:AssetHandle<'material'>,layer=facadeLayer){
  const {size,halfExtent,enter,leave,concurrency}=layer;
  const reach=Math.ceil((leave+halfExtent)/size);

@@ -100,6 +100,11 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let joint=(1.-smoothstep(.003,.012,min(seams.x,seams.y)))*nearby;
   let foot=(1.-smoothstep(.08,.42,abs(wp.y-.18)))*nearby;
   c=c*(1.-joint*.23-foot*.08)+nearby*vec3<f32>(.0022,.0025,.0028);
+  let course=floor(wp.y/.20);
+  let block=vec2<f32>(floor(horizontal/.40+.5*(course%2.)),course);
+  let mineral=fract(sin(dot(block,vec2<f32>(31.73,91.19)))*23142.39);
+  let textureFade=1.-smoothstep(.025,.14,max(uvWidth.x,uvWidth.y));
+  c*=1.+(mineral-.5)*.105*textureFade;
  }
  let mapUV=clamp((wp.xz+vec2<f32>(1920.,1140.))/vec2<f32>(3840.,2550.),vec2<f32>(.0005),vec2<f32>(.9995));
  let sampleLight=textureSampleLevel(quayLight,quayLight_sampler,mapUV,0.);
