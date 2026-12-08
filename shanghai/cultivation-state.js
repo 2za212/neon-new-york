@@ -1,5 +1,5 @@
 import {addBulletin,artifacts,atDesk,battleSupplies,freeItem,insightNames,jobs,offices,safeStudy,salePrices,studyTechniques,supplyPrices,workshopRecipes} from './field-guide-rules.js';
-import {riftById,scanRifts,scanRadius,entranceReach} from './secret-realms.js';
+import {riftById,scanRifts,scanRadius,entranceReach,newRiftLoot} from './secret-realms.js';
 import {roofSite,onRoof,atCushion} from './rooftop-site.js';
 import {REALMS,GOLDEN_NAMES,BRANCHES,routeRecipe,EXPEDITIONS,goldenQuest,requireExpedition,areaOpenStage} from './golden-route.js';
 import {SITES,CITY_RECIPES,cityRecipeAvailable} from './city-cultivation.js';
@@ -330,7 +330,16 @@ export function evolve(input,event){
   s.hp=Math.max(1,Math.min(stats(s).hp,event.hp));s.mp=Math.max(0,Math.min(stats(s).mp,event.mp));
   if(!s.wins.includes(run.id))s.wins.push(run.id);
   const rift=riftById[run.id];
-  if(rift)need(run.defeated===rift.enemyCount,'秘境中仍有妖兽');
+  if(rift){
+   need(run.defeated===rift.enemyCount,'秘境中仍有妖兽');
+   const loot=newRiftLoot(s,run.id);
+   if(loot){
+    s.credits+=loot.credits;
+    for(const [id,count] of Object.entries(loot.items))add(s,id,count);
+    s.riftLoot={...s.riftLoot,[run.id]:true};
+   }
+   if(s.trackedPlace===run.id)s.trackedPlace=null;
+  }
   if(run.id==='field')completeField(s);
   if(run.id.startsWith('job-'))s.flags['jobwin:'+run.id.slice(4)]=true;
   if(EXPEDITIONS[run.id]){const e=EXPEDITIONS[run.id];if(e.reward)add(s,e.reward);if(e.keepsake)add(s,e.keepsake);

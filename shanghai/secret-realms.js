@@ -10,6 +10,16 @@ const passages=[
  ['rift-port','潮眼',-1575.41,212.12,'island',[['spore','spore'],['armor']],120]
 ];
 export const rifts=passages.map(([id,name,x,z,room,waves,xp])=>({id,name,x,z,room,waves,xp,enemyCount:waves.flat().length}));
+const salvage={
+ 'rift-stair':{credits:30,items:{health:1,scrap:1}},
+ 'rift-well':{credits:40,items:{mana:1,scrap:1}},
+ 'rift-arch':{credits:55,items:{health:1,scrap:2}}
+};
+const standardSalvage={credits:45,items:{scrap:1}};
+export function newRiftLoot(d,id){
+ if(!Object.hasOwn(riftById,id)||d.riftLoot?.[id])return null;
+ return salvage[id]??standardSalvage;
+}
 export const riftById=Object.fromEntries(rifts.map(r=>[r.id,r]));
 export function scanRifts(x,z,radius=scanRadius){
  const hits=[];

@@ -1,13 +1,13 @@
-import {NAMES,STAGES,stats,quest,MATERIALS} from './cultivation-state.js';
+import {renderAdventureJournal} from './adventure-journal.js';
+import {NAMES,STAGES,stats,MATERIALS} from './cultivation-state.js';
 import {timeOfDay} from './journey-hud.js';
-import {FIELD_SITES,SITES,neededCityRecipes} from './city-cultivation.js';
-import {routeMissions,routeRecipe} from './golden-route.js';
+import {SITES,neededCityRecipes} from './city-cultivation.js';
+import {routeRecipe} from './golden-route.js';
 import {cityPracticeSchedule} from './city-opportunities.js';
 import {riftById} from './secret-realms.js';
-import {artifacts,atDesk,bulletin,freeItem,guideTabs,jobs,offices,salePrices,supplyPrices,unreadCount,workshopRecipes} from './field-guide-rules.js';
+import {artifacts,bulletin,freeItem,guideTabs,jobs,offices,salePrices,supplyPrices,unreadCount,workshopRecipes} from './field-guide-rules.js';
 import './field-guide.css';
 
-const earlySites={1:'terrace',2:'school',3:'cargo',4:'home',6:'home',7:'cargo',8:'island',9:'island',10:'lab',11:'lab',12:'lab',13:'eastport'};
 const workbenches=['repair','lab'],collectors=['cargo','westfreight'];
 
 function node(tag,cls,text){
@@ -41,33 +41,6 @@ export function renderRiftDirectory(parent,d,track){
   const actions=row(list,rift.name,rift.enemyCount+' 只妖兽',d.wins.includes(rift.id)?'已清理':'可探索');
   control(actions,d.trackedPlace===rift.id?'正在追踪':'追踪',()=>track(rift.id),d.trackedPlace===rift.id);
  }
-}
-
-function renderTasks(body,context,d){
- const {title,track,apply,plan,at}=context,q=quest(d),main=group(body,'主线');
- const mainSite=earlySites[q]??(q===5?jobs[d.flags.accepted]?.site??'dojo':
-  routeMissions(d,q).map(id=>FIELD_SITES[id]).find(Boolean)??'lab');
- const acts=row(main,title,SITES[mainSite]?.label);
- control(acts,'查看进度',plan);
- control(acts,d.trackedPlace===mainSite?'正在追踪':'追踪',()=>track(mainSite),d.trackedPlace===mainSite);
- if(d.trackedPlace)control(acts,'取消追踪',()=>apply('trackPlace',null));
- const pending=group(body,'本地委托');
- for(const [id,job] of Object.entries(jobs)){
-  const accepted=d.flags.accepted===id,won=d.flags['jobwin:'+id],today=d.daily[id]===Math.floor(d.hours/24);
-  const state=accepted?won?'待交付':'进行中':!d.flags.field?'完成货场见习开放':today?'今日已结算':'可接取';
-  const dest=accepted&&won?job.office:job.site;
-  const actions=row(pending,job.title,SITES[dest].label,state);
-  if(d.flags.field&&!today&&!d.flags.accepted)control(actions,'接取',()=>apply('accept',id));
-  if(accepted&&won&&at([job.office]))control(actions,'交付',()=>apply('job',id));
-  else if(accepted)control(actions,d.trackedPlace===dest?'正在追踪':'追踪',()=>track(dest),d.trackedPlace===dest);
- }
- const shift=cityPracticeSchedule(d);
- if(shift){
-  const shifts=group(body,'当班委托'),current=shift.current;
-  const actions=row(shifts,current.title,SITES[current.site].label+' · '+timeOfDay(shift.endsAt)+' 换班',shift.completed?'已结算':current.blocked||current.reward);
-  if(!shift.completed)control(actions,'追踪',()=>track(current.site));
- }
- renderRiftDirectory(body,d,track);
 }
 
 function renderMessages(body,{apply},d,inbox){
@@ -180,7 +153,12 @@ function renderOffices(body,{apply,track,at},d){
 
 export function renderFieldGuide(box,tab,context){
  const {d,open}=context;
- const frame=node('div','field-guide'),tabs=node('nav','guide-tabs');
+ const frame=node('div','field-guide');
+ if(tab==='tasks'){
+  if(context.feedback)frame.append(node('output','guide-feedback',context.feedback));
+  box.append(frame);renderAdventureJournal(frame,d,context);return;
+ }
+ const tabs=node('nav','guide-tabs');
  tabs.setAttribute('aria-label','修行手册分类');
  for(const [id,label] of Object.entries(guideTabs)){
   const count=id==='inbox'?unreadCount(d):0;
@@ -190,7 +168,7 @@ export function renderFieldGuide(box,tab,context){
  const body=node('div','guide-body');
  if(context.feedback)body.append(node('output','guide-feedback',context.feedback));
  frame.append(tabs,body);box.append(frame);
- const render={tasks:renderTasks,inbox:(...args)=>renderMessages(...args,true),
+ const render={inbox:(...args)=>renderMessages(...args,true),
   events:(...args)=>renderMessages(...args,false),realm:renderRealm,craft:renderCraft,gear:renderGear,trade:renderTrade,offices:renderOffices};
  render[tab](body,context,d);
 }

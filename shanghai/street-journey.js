@@ -1,3 +1,4 @@
+import {mainObjective} from './journey-objectives.js';
 import {renderFieldGuide,renderRiftDirectory} from './field-guide.js';
 import {atDesk,goldenTraits,jobs,offices,realmTraits,safeStudy,trackedPlace} from './field-guide-rules.js';
 import {citySupport,isRiverWater,waterLevel} from './city-surfaces.js';
@@ -74,6 +75,8 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   boostButton.hidden=!flight.canBoost;
   boostButton.disabled=!!sense||flight.phase!=='flight';
   senseButton.disabled=!r.flightPrepared||!!sense||(flight.flying&&flight.phase!=='flight');
+  const journalScan=box.querySelector('[data-journal-scan]');
+  if(journalScan)journalScan.disabled=senseButton.disabled||transporting();
   root.toggleAttribute('data-flying',flight.flying);
  }
  flightButton.onclick=()=>{
@@ -143,7 +146,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   const {x,z}=position();drawWalkMap(canvas,approachPath(x,z),x,z);
   button('收起地图',dismiss);
  }
- function explore(fromActivity=null){
+ function explore(fromActivity=null,trackFirst=false){
   const airborne=flight.flying;
   if(sense||currentPanel||(airborne?flight.phase!=='flight':roof.phase&&roof.phase!=='roof'))return false;
   if(!fromActivity&&!airborne&&!save(true))return false;
@@ -153,7 +156,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   const surfaceOrigin=airborne?[x,Math.min(p.y,height(x,z)??p.y),z]:origin;
   const hits=scanRifts(x,z);
   stick.reset();stopWalking();
-  sense={fromActivity,airborne,x,z,origin,surfaceOrigin,hits,next:0,age:0,radius:0};
+  sense={fromActivity,airborne,x,z,origin,surfaceOrigin,hits,trackFirst,next:0,age:0,radius:0};
   root.dataset.sensing='';
   sound('sense');
   wave.update(origin,0,0,surfaceOrigin);
@@ -179,6 +182,10 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
     dismiss();return;
    }
    for(const {rift} of cast.hits.slice(cast.next,next))markers.reveal(rift.id);
+   if(cast.trackFirst&&!data().trackedPlace){
+    const nearest=cast.hits.slice(cast.next,next).find(({rift})=>!data().wins.includes(rift.id));
+    if(nearest&&j().command('trackPlace',nearest.rift.id))cast.trackFirst=false;
+   }
    sound('found');
    cast.next=next;
   }
@@ -194,11 +201,14 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  }
  function guide(tab='tasks',feedback=''){
   currentPanel='guide';
-  heading('修行手册','');
+  heading(tab==='tasks'?'任务':'修行手册','');
   const header=document.createElement('header'),close=button('关闭',dismiss);
   header.className='sheet-heading';close.className='dialog-close';
   header.append(box.querySelector('h2'),close);box.replaceChildren(header);
   renderFieldGuide(box,tab,{d:data(),title:j().questTitle(),feedback,open:guide,track,plan,traits:realmTraits,golden:goldenTraits,
+   position:position(),
+   scan:data().stage>0&&!transporting()&&canUseHud()?()=>{if(r.flightPrepared){dismiss(false);explore(null,true);}}:null,
+   scanReady:r.flightPrepared,
    at:atGuideDesk,
    apply(type,id,extra){
     const locationAction=['job','waitForShift','workshopCraft','reclaimScrap','tradeSupply','registerOffice','officeReward'].includes(type);
@@ -402,7 +412,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   streetHudElapsed=0;
   const {site,distance}=nearestStop(p);
   updateCorners(d,d,distance<65**2?site.label:'上海街道',p.x,p.z,flight.heading,walkingRoute?target:null,null);
-  const title=j().questTitle();
+  const title=mainObjective(d,j().questTitle()).title;
   if(questName.textContent!==title)questName.textContent=title;
   const tracking=trackedPlace(d);
   route.hidden=!tracking;
@@ -431,8 +441,14 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    root.dataset.roofPhase=roof.phase;markers.update(d.discoveredRifts,p.x,p.z);
    root.dataset.ritual=quiet?'true':'false';banner.hidden=roof.phase!=='awakened';
    updateCorners(d,d,'七街大厦 · 天台',p.x,p.z,headingAngle(),null,null);
-   const title=d.stage?j().questTitle():'到天台坐垫处';
-   route.hidden=true;if(questName.textContent!==title)questName.textContent=title;
+   const title=d.stage?mainObjective(d,j().questTitle()).title:'到天台坐垫处';
+   const tracking=roof.phase==='roof'&&trackedPlace(d);
+   route.hidden=!tracking;
+   if(tracking){
+    const step='走西侧外梯下楼 · '+tracking.label;
+    if(route.textContent!==step)route.textContent=step;
+   }
+   if(questName.textContent!==title)questName.textContent=title;
    talk.hidden=!action;if(action&&talkLabel.textContent!==action)talkLabel.textContent=action;
    return true;
   }
@@ -472,7 +488,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   }
   const name=nearestDistance<65**2?nearest.label:'上海街道';
   updateCorners(player,player,name,p.x,p.z,headingAngle(),walkingRoute?target:null,commute?approachPath(p.x,p.z):null);
-  const title=commute?'去七街大厦天台':j().questTitle();if(questName.textContent!==title)questName.textContent=title;
+  const title=commute?'去七街大厦天台':mainObjective(player,j().questTitle()).title;if(questName.textContent!==title)questName.textContent=title;
   if(commute)walkingRoute=d>2.6;
   else if(d<=2.6)walkingRoute=false;
   if(walkingRoute||tracking&&d>2.6){
@@ -502,7 +518,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  const canUseHud=()=>!flight.flying||flight.phase==='flight';
  for(const el of root.querySelectorAll('[data-action]'))el.onclick=()=>{if(canUseHud())pages[el.dataset.action]();};
  root.querySelector('.street-quest').onclick=()=>{if(canUseHud())(data().city?.roofWalk?map:pages.tasks)();};
- talk.onclick=contact;route.onclick=()=>{if(data().city?.roofWalk){map();return;}if(data().trackedPlace)j().command('trackPlace',null);walkingRoute=false;route.hidden=true;};
+ talk.onclick=contact;route.onclick=()=>{if(data().city?.roofWalk){map();return;}if(data().trackedPlace){guide('tasks');return;}walkingRoute=false;route.hidden=true;};
  function key(code,down,repeat){
   if(sense){if(code==='Escape'&&down&&!repeat)dismiss();return true;}
   if(currentPanel){if(code==='Escape'&&down&&!repeat)dismiss();return true;}
@@ -521,6 +537,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
     if(code==='KeyE')roof.interact();
     if(roof.phase==='roof'){
      if(code==='KeyM')map();
+     if(code==='KeyL')guide('tasks');
      if(code==='Escape')menu();
     }
    }

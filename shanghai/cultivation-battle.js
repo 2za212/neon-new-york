@@ -83,7 +83,10 @@ export function createBattle(save,id,{coop=false,training=false}={}){
  const branchHits={returningBlade:0,weakness:0};
  function exposed(e){return e.phase==='recover'&&(mappedBoss||save.coreForm==='定相金丹');}
  let nextStrike=-Infinity,clearedEnemies=0;
- function spawn(){nextStrike=-Infinity;enemies=groups[wave].map((entry,i)=>{const kind=typeof entry==='string'?entry:entry.kind,config={...ENEMIES[kind],...(typeof entry==='object'?entry:{})};return ({...config,recover:config.recover+(mappedBoss?(save.stage>=7?1.1:.8):0),kind,rank,born:time,id:++serial,x:(i-(groups[wave].length-1)/2)*3.2,z:-3-i%2*1.6,yaw:0,time:0,phase:'approach',hp:config.hp,max:config.hp,mark:0,markTTL:0,phaseTwo:false,turns:0,attack:'strike',locked:false});});}
+ function spawn(){nextStrike=-Infinity;enemies=groups[wave].map((entry,i)=>{const kind=typeof entry==='string'?entry:entry.kind;
+  const firstCave=id==='rift-stair'&&!save.wins.includes(id)&&save.stage===1;
+  const tuning=firstCave?(wave===0?{hp:42,atk:10,wind:1.15,recover:1.20}:{hp:60,atk:14,wind:1.05,recover:1.12}):{};
+  const config={...ENEMIES[kind],...tuning,...(typeof entry==='object'?entry:{})};return ({...config,recover:config.recover+(mappedBoss?(save.stage>=7?1.1:.8):0),kind,rank,born:time,id:++serial,x:(i-(groups[wave].length-1)/2)*3.2,z:-3-i%2*1.6,yaw:0,time:0,phase:'approach',hp:config.hp,max:config.hp,mark:0,markTTL:0,phaseTwo:false,turns:0,attack:'strike',locked:false});});}
  if(training){enemies=['machine','rat','rat'].map((kind,i)=>({...ENEMIES[kind],kind,id:++serial,x:(i-1)*2.5,z:-3,yaw:0,time:0,phase:'approach',hp:10000,max:10000,mark:0,markTTL:0,turns:0,attack:'strike',speed:0,wind:1.6,range:kind==='machine'?6:0}));}else spawn();
  function feedback(text){noticed=text;events.push({at:time,text});if(events.length>80)events.shift();}
  function flash(target,source,color,amount,incoming=false){

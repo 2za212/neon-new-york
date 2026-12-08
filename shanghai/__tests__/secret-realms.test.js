@@ -43,7 +43,7 @@ it('requires discovery and a physical entrance, rewards each clear once and carr
  s=evolve(s,move);
  const finish=(tx,outcome)=>({type:'finish',instance:tx,outcome,hp:70,mp:20,tx:tx+'-finish'});
  for(const outcome of ['lost','withdrawn']){
-  s=evolve(evolve(s,{...enter,tx:outcome}),finish(outcome,outcome));expect(s.xp).toBe(0);
+  s=evolve(evolve(s,{...enter,tx:outcome}),finish(outcome,outcome));expect(s.xp).toBe(0);expect(s.riftLoot).toBeUndefined();
  }
  for(const tx of ['a','b']){
   s=evolve(s,{...enter,tx});expect(()=>evolve(s,finish(tx,'won'))).toThrow();
@@ -52,6 +52,8 @@ it('requires discovery and a physical entrance, rewards each clear once and carr
   expect(evolve(s,defeat(1)).xp).toBe(xp);expect(()=>evolve(s,defeat(3))).toThrow();
   s=evolve(s,defeat(2));const done=finish(tx,'won');
   s=evolve(s,done);expect(evolve(s,done)).toEqual(s);
+  expect(s.riftLoot[first.id]).toBe(true);expect(s.credits).toBe(230);
+  expect([s.items.health,s.items.scrap]).toEqual([2,1]);
  }
  const partial=evolve(evolve(evolve(s,{...enter,tx:'partial'}),{type:'riftDefeats',instance:'partial',count:1}),finish('partial','withdrawn'));
  expect(partial.xp).toBe(s.xp+27);

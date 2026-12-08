@@ -6,7 +6,7 @@ const read='shanghai.player';
 export default async function(play){
  const page=play.page,state=()=>play.state(read),wait=(fn)=>play.waitFor(fn,{read,timeoutMs:120000});
  const button=name=>page.getByRole('button',{name,exact:typeof name==='string'});
- // Start with the ordinary save produced when a newly awakened player takes the lift down.
+ // Start on the street after awakening and descending from the rooftop.
  let save=fresh();
  for(const e of [...sitOnTerrace,{type:'awake'},{type:'roofMove',x:158,z:-671},{type:'descendRoof'}])save=evolve(save,e);
  const slot='survey-'+randomUUID();
@@ -17,7 +17,13 @@ export default async function(play){
  await play.reload();await wait(s=>s.ready&&s.city?.target==='school'&&!s.cultivation.active);
  await play.step('神识扫过四周并走到入口',async()=>{
   await play.screenshot('street-before-spirit-wave');
-  await button('神识').click();
+  await button('任务').click();
+  const journal=page.getByRole('dialog',{name:'任务'});
+  await journal.getByText('去学校练剑',{exact:true}).waitFor();
+  assert.equal(await journal.getByText('本地委托',{exact:true}).count(),0);
+  assert.equal(await journal.locator('.guide-tabs').count(),0);
+  await play.screenshot('new-awakening-journal');
+  await journal.getByRole('button',{name:'施展神识',exact:true}).click();
   await wait(s=>s.city?.senseRadius>5&&s.city.senseRadius<16);
   await play.screenshot('spirit-wave');
   await wait(s=>s.city?.senseRadius>35&&s.city.senseRadius<80);
@@ -26,6 +32,7 @@ export default async function(play){
   const discovery=(await state()).cultivation.discoveredRifts;
   assert.deepEqual([...discovery].sort(),['rift-arch','rift-stair','rift-well']);
   assert.equal(await page.getByRole('dialog',{name:'神识'}).count(),0);
+  await page.getByRole('button',{name:/石阶洞/}).first().waitFor();
   await play.screenshot('world-rift-markers');
   assert.equal(await button('进入石阶洞').isVisible(),false);
   const canvas=page.locator('canvas#app'),rect=await canvas.boundingBox();
@@ -63,6 +70,24 @@ export default async function(play){
    throw Error('未能击败秘境守怪');
   }finally{await set([]);}
  }
+ async function walkOut(){
+  let keys=[];
+  try{
+   for(let i=0;i<90;i++){
+    const {cultivation:c}=await state();
+    if(!c.active)return;
+    const dx=-c.battle.player.x,dz=6.55-c.battle.player.z,a=c.orbit;
+    const x=dx*Math.cos(a)-dz*Math.sin(a),z=dx*Math.sin(a)+dz*Math.cos(a),next=[];
+    if(Math.abs(x)>.27)next.push(x>0?'KeyD':'KeyA');
+    if(Math.abs(z)>.27)next.push(z>0?'KeyS':'KeyW');
+    for(const k of keys)if(!next.includes(k))await page.keyboard.up(k);
+    for(const k of next)if(!keys.includes(k))await page.keyboard.down(k);
+    keys=next;
+    await play.advance(.12);
+   }
+   throw Error('未能走到秘境出口');
+  }finally{for(const k of keys)await page.keyboard.up(k);}
+ }
  for(let run=1;run<=2;run++)await play.step('进入石阶洞并完成第 '+run+' 次清场',async()=>{
   await button('进入石阶洞').click();await wait(s=>s.cultivation.battle?.id==='rift-stair');
   assert.ok((await state()).cultivation.battle.enemies.some(e=>e.kind==='rat'&&e.hp>0));
@@ -71,7 +96,9 @@ export default async function(play){
   const c=(await state()).cultivation;
   assert.deepEqual([c.stage,c.xp],run===1?[1,55]:[2,10]);
   await play.screenshot(run===1?'realm-cultivation':'realm-promotion');
-  await play.keyboard.press('KeyE');await wait(s=>s.city?.portal==='rift-stair'&&!s.cultivation.active);
+  assert.deepEqual([c.credits,c.items.health,c.items.scrap],[230,2,1]);
+  assert.equal(await button('返回秘境入口').isVisible(),false);
+  await walkOut();await wait(s=>s.city?.portal==='rift-stair'&&!s.cultivation.active);
  });
  await play.reload();await wait(s=>s.ready&&s.city?.portal==='rift-stair'&&!s.cultivation.active);
  const c=(await state()).cultivation;assert.deepEqual([c.stage,c.xp],[2,10]);

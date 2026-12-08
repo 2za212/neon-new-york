@@ -1,0 +1,51 @@
+#city-journey article:has(.field-guide) > .sheet-heading,
+#cultivation .modal:has(.field-guide) > .sheet-heading {
+ display:flex;align-items:center;justify-content:space-between;gap:14px;
+ margin:0 0 13px;padding:0;border:0;background:transparent;
+}
+#city-journey article:has(.field-guide) > .sheet-heading > h2,
+#cultivation .modal:has(.field-guide) > .sheet-heading > h2 {margin:0;padding:0;}
+#city-journey article:has(.field-guide) > .sheet-heading > button,
+#cultivation .modal:has(.field-guide) > .sheet-heading > button {margin:0;min-width:52px;min-height:37px;}
+:is(#city-journey,#cultivation).scroll-hud :is(article,.modal):has(.adventure-journal) {
+ width:min(724px,calc(100cqw - 24px));padding:clamp(14px,2.2cqw,24px);
+ background:linear-gradient(145deg,#223a34 0%,#142b28 54%,#102420 100%);
+ border-color:#ae9c6cbc;box-shadow:0 18px 45px #030b0dd1;
+}
+.adventure-journal {min-width:0;}
+.adventure-journal .journal-split {display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:12px;align-items:start;}
+.adventure-journal .journal-column {display:grid;gap:7px;min-width:0;}
+#city-journey .adventure-journal .journal-label,
+#cultivation .adventure-journal .journal-label {
+ font:600 12px/1.2 system-ui,sans-serif;letter-spacing:.11em;color:#cfc5a4;margin:2px 0 0;
+}
+.adventure-journal .journal-card {
+ padding:10px 12px;border:1px solid #96916d55;border-radius:5px;background:#10251f63;
+ min-width:0;
+}
+.adventure-journal .journal-main {
+ padding:14px;border-color:#b59d6599;background:linear-gradient(135deg,#52614c50,#263f34 48%,#19302b);
+}
+#city-journey .adventure-journal .journal-card>h3,
+#cultivation .adventure-journal .journal-card>h3 {font:600 16px/1.25 var(--serif);color:#f8e8c1;margin:0 0 4px;}
+#city-journey .adventure-journal .journal-main>h3,
+#cultivation .adventure-journal .journal-main>h3 {font-size:clamp(20px,2.8cqw,30px);margin-bottom:6px;}
+#city-journey .adventure-journal .journal-card>p,
+#cultivation .adventure-journal .journal-card>p {font-size:13px;line-height:1.35;color:#cfdbd3;margin:0 0 6px;}
+#city-journey .adventure-journal .journal-card>p.journal-location,
+#cultivation .adventure-journal .journal-card>p.journal-location {color:#f0d8aa;font-weight:600;}
+#city-journey .adventure-journal .journal-card>p.journal-reward,
+#cultivation .adventure-journal .journal-card>p.journal-reward {color:#e3c791;font-size:12px;}
+.adventure-journal .journal-actions {display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+#city-journey .adventure-journal button,#cultivation .adventure-journal button {
+ min-height:35px;width:fit-content;max-width:100%;font-size:13px;
+ padding:6px 10px;margin:0;border-radius:4px;
+}
+#city-journey .adventure-journal .journal-primary,#cultivation .adventure-journal .journal-primary {
+ color:#25291c;border-color:#e6d09d;background:#ddc48b;font-weight:700;
+}
+#city-journey .adventure-journal .journal-primary:hover,#cultivation .adventure-journal .journal-primary:hover {background:#f0d7a4;}
+.adventure-journal .journal-footer {margin-top:12px;padding-top:9px;border-top:1px solid #b3a16b40;}
+@container game-screen (max-width:600px){
+ .adventure-journal .journal-split {grid-template-columns:1fr;}
+}
