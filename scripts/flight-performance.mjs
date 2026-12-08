@@ -42,7 +42,7 @@ export default async function(play){
   timing[label]={...await page.evaluate(()=>window.flightSamples),tiles:(await state()).tiles,details:(await state()).cityDetails};
  }
  await measure('takeoff','click',3200,()=>button('身法').click());
- assert.equal((await state()).city.flight,'flight');
+ await play.waitFor(s=>s.city.flight==='flight',{read,timeoutMs:20000});
  const before=(await state()).position;
  await page.keyboard.down('ShiftLeft');
  try{

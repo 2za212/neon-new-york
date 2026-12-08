@@ -34,7 +34,8 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  owned.push(id);return id;}
  const [spellMaterial,flightMaterial]=await Promise.all(['realm-spell','flight-flow'].map(async key=>
   keep((await assets.load(AssetGuid.derive(packageId,'material/'+key),'material')).unwrap(),h=>assets.release(h).unwrap())));
- const isFlightTile=(tile:number)=>tile===15||tile===16||tile>=19&&tile<=22;
+ const flightWarmupTile=23;
+ const isFlightTile=(tile:number)=>tile===15||tile===16||tile>=19&&tile<=flightWarmupTile;
  const spellQuads=new Map<number,typeof cube>();
  type WingFilm={parent:EntityHandle;pos:V;quat:Q;scale:V};
  function spellShape(tile:number,cylinder=false,film?:WingFilm){
@@ -195,11 +196,26 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const loadedCore=new Set<string>();
  let releaseFrame:(()=>void)|undefined;
  let lastFrame=0,lastSlowFrame=0;
+ let flightPrepared=false,flightWarmup:{plane:EntityHandle;frames:number}|undefined;
+ function warmFlightSurface(p:V,q:Q){
+   if(flightPrepared||flightWarmup)return;
+   const [x,y,z,w]=q;
+   const forward:V=[-2*(x*z+w*y),2*(w*x-y*z),2*(x*x+y*y)-1];
+   // A transparent atlas cell submits the flight pipeline without leaving an effect on screen.
+   const point=p.map((value,axis)=>value+.42*forward[axis]!) as V;
+   const plane=spellPlane(flightWarmupTile);
+   world.set(plane,Transform,{pos:point,quat:q,scale:[.02,.02,1]}).unwrap();
+   flightWarmup={plane,frames:0};
+ }
  function presented(event:Event){
    if((event as CustomEvent).detail?.presentation!=='ready')return;
    const now=performance.now();
    if(lastFrame&&now-lastFrame>40)lastSlowFrame=now;
    lastFrame=now;releaseFrame?.();
+   if(flightWarmup&&++flightWarmup.frames>=3){
+     world.set(flightWarmup.plane,Transform,{pos:[0,-900,0]}).unwrap();
+     flightWarmup=undefined;flightPrepared=true;
+   }
  }
  window.addEventListener('forgeax:frame-completed',presented,true);
  function nextCityFrame(){
@@ -364,7 +380,7 @@ let mode='';
   }
   spiritLit=strength>0;
  }
- return {view,lightSpiritSurfaces,spellPlane,spellCylinder,worldLabel,wingMesh,wingFilm,wingJoint,wingMount,showWings,wingPoint,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded,visibleDistricts:districts.filter(t=>t.visible).length,groundDetailHidden:flightCamera,reflections:showMirrors};},
+ return {view,get flightPrepared(){return flightPrepared;},lightSpiritSurfaces,spellPlane,spellCylinder,worldLabel,wingMesh,wingFilm,wingJoint,wingMount,showWings,wingPoint,openInstance,closeInstance,ensureCity,prepareDoorstep,clipNames,durations,get tileCount(){return readyTiles+nearDetails.stats().loaded;},get jointCount(){return joints.length;},get detailStats(){return {street:streetDetails.stats(),total:detailEntries.length,active:nearDetails.stats().loaded,visibleDistricts:districts.filter(t=>t.visible).length,groundDetailHidden:flightCamera,reflections:showMirrors};},
  setReducedEffects(enabled:boolean){reducedEffects=enabled;view.setReducedEffects(enabled);},
  transit(time:number,actor?:{x:number,y:number,z:number}){if(!advanceTraffic||time>=lastTraffic&&time-lastTraffic<1/30)return;lastTraffic=time;advanceTraffic(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
  poseSample(){const joint=jointsByName.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},
@@ -372,6 +388,7 @@ let mode='';
  region(next:string){if(mode===next)return;if(next==='home'&&mode==='street')retainStreetUntil=performance.now()+45000;mode=next;view.lighting(next==="home",next==="sky");world.set(fog,Fog,{density:next==='home'?0:.00063}).unwrap();},
  camera(p:V,q:Q,a:number,fov?:number,flightPhase?:string,speed=0){
   p=project(p);
+  if(mode==='street'&&!shift)warmFlightSurface(p,q);
   flightCamera=!!flightPhase;flightSpeed=speed;
   holdDistricts=flightPhase==='launch'||flightPhase==='charge'||flightPhase==='dash';
   updateDistricts(p,q);

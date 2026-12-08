@@ -99,7 +99,7 @@ export function flightWingMotion(r){
   const drawn=phase!=='dash';
   if(visible!==drawn){r.showWings(mount,drawn);visible=drawn;}
   const flowing=phase==='flight'&&speed>6;
-  showFilms(phase==='launch'||flowing&&speed>10);
+  showFilms(flowing&&speed>10);
   if(!drawn){clearWake();return;}
   const glide=clamp(speed/42,0,1);
   // Cancel body pitch at the wing hinge while keeping roll around the airflow.

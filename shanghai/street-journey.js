@@ -65,14 +65,14 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  function syncFlightControls(){
   const available=enabled&&data().stage>0&&(!roof.phase||roof.phase==='roof');
   if(!flightNotice.hidden&&performance.now()>=noticeUntil)flightNotice.hidden=true;
-  const key=[available,flight.phase,!!currentPanel,!!sense].join('/');
+  const key=[available,r.flightPrepared,flight.phase,!!currentPanel,!!sense].join('/');
   if(key===lastFlightControls)return;
   lastFlightControls=key;
   flightPanel.hidden=!available||!!currentPanel;
   const label=flight.flying?'降落':'身法';
   if(flightButton.textContent!==label)flightButton.textContent=label;
   flightButton.title=flight.flying?'降落': '飞行时 W 前进，A/D 转向，S 刹车，Shift 加速，R/F 升降';
-  flightButton.disabled=!!sense||flight.flying&&flight.phase!=='flight';
+  flightButton.disabled=!r.flightPrepared||!!sense||flight.flying&&flight.phase!=='flight';
   boostButton.hidden=!flight.canBoost;
   boostButton.disabled=flight.phase!=='flight';
   flightHeight.hidden=flight.phase!=='flight';
