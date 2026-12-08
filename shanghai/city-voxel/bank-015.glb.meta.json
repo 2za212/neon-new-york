@@ -4,26 +4,34 @@
     "diagnostics": {
       "matrixTrsCoexistNodes": [],
       "nodeNames": [
-        "voxel_5_-5",
-        "voxel_6_-8",
-        "voxel_6_-7",
-        "voxel_6_-6",
-        "voxel_6_-5",
-        "voxel_7_-8",
-        "voxel_7_-7",
-        "voxel_7_-6",
-        "voxel_7_-5",
-        "voxel_4_-4",
-        "voxel_4_-3",
-        "voxel_4_-2",
-        "voxel_4_-1",
         "voxel_5_-4",
         "voxel_5_-3",
         "voxel_5_-2",
         "voxel_5_-1",
         "voxel_6_-4",
         "voxel_6_-3",
-        "voxel_6_-2"
+        "voxel_6_-2",
+        "voxel_6_-1",
+        "voxel_7_-4",
+        "voxel_7_-3",
+        "voxel_7_-2",
+        "voxel_7_-1",
+        "voxel_4_0",
+        "voxel_4_1",
+        "voxel_5_0",
+        "voxel_5_1",
+        "voxel_6_0",
+        "voxel_7_0",
+        "voxel_7_3",
+        "voxel_4_4",
+        "voxel_4_5",
+        "voxel_4_6",
+        "voxel_4_7",
+        "voxel_5_4",
+        "voxel_5_5",
+        "voxel_5_6",
+        "voxel_5_7",
+        "voxel_6_4"
       ],
       "unsupportedExtensions": []
     }
@@ -71,526 +79,6 @@
         "type": "object"
       },
       "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:voxel_5_-5"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:voxel_6_-8"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:voxel_6_-7"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:voxel_6_-6"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:voxel_6_-5"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:voxel_7_-8"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:voxel_7_-7"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:voxel_7_-6"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:voxel_7_-5"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:voxel_4_-4"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:voxel_4_-3"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:voxel_4_-2"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:voxel_4_-1"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
       "sourceKey": "mesh:voxel_5_-4"
     },
     {
@@ -832,10 +320,850 @@
       },
       "semantic": "mesh-material-slot-defaults",
       "sourceKey": "mesh:voxel_6_-2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_6_-1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_7_-4"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_7_-3"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_7_-2"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_7_-1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_4_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_4_1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_5_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_5_1"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_6_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_7_0"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_7_3"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_4_4"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_4_5"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_4_6"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_4_7"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_5_4"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_5_5"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_5_6"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_5_7"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:voxel_6_4"
     }
   ],
   "sourceOverrides": {
-    "mesh:voxel_4_-1": {
+    "mesh:voxel_4_0": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -843,7 +1171,7 @@
         }
       ]
     },
-    "mesh:voxel_4_-2": {
+    "mesh:voxel_4_1": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -851,7 +1179,7 @@
         }
       ]
     },
-    "mesh:voxel_4_-3": {
+    "mesh:voxel_4_4": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -859,7 +1187,23 @@
         }
       ]
     },
-    "mesh:voxel_4_-4": {
+    "mesh:voxel_4_5": {
+      "materialSlots": [
+        {
+          "slotName": "Default",
+          "sourceKey": "gltf:default"
+        }
+      ]
+    },
+    "mesh:voxel_4_6": {
+      "materialSlots": [
+        {
+          "slotName": "Default",
+          "sourceKey": "gltf:default"
+        }
+      ]
+    },
+    "mesh:voxel_4_7": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -899,7 +1243,55 @@
         }
       ]
     },
-    "mesh:voxel_5_-5": {
+    "mesh:voxel_5_0": {
+      "materialSlots": [
+        {
+          "slotName": "Default",
+          "sourceKey": "gltf:default"
+        }
+      ]
+    },
+    "mesh:voxel_5_1": {
+      "materialSlots": [
+        {
+          "slotName": "Default",
+          "sourceKey": "gltf:default"
+        }
+      ]
+    },
+    "mesh:voxel_5_4": {
+      "materialSlots": [
+        {
+          "slotName": "Default",
+          "sourceKey": "gltf:default"
+        }
+      ]
+    },
+    "mesh:voxel_5_5": {
+      "materialSlots": [
+        {
+          "slotName": "Default",
+          "sourceKey": "gltf:default"
+        }
+      ]
+    },
+    "mesh:voxel_5_6": {
+      "materialSlots": [
+        {
+          "slotName": "Default",
+          "sourceKey": "gltf:default"
+        }
+      ]
+    },
+    "mesh:voxel_5_7": {
+      "materialSlots": [
+        {
+          "slotName": "Default",
+          "sourceKey": "gltf:default"
+        }
+      ]
+    },
+    "mesh:voxel_6_-1": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -931,7 +1323,7 @@
         }
       ]
     },
-    "mesh:voxel_6_-5": {
+    "mesh:voxel_6_0": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -939,7 +1331,7 @@
         }
       ]
     },
-    "mesh:voxel_6_-6": {
+    "mesh:voxel_6_4": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -947,7 +1339,7 @@
         }
       ]
     },
-    "mesh:voxel_6_-7": {
+    "mesh:voxel_7_-1": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -955,7 +1347,7 @@
         }
       ]
     },
-    "mesh:voxel_6_-8": {
+    "mesh:voxel_7_-2": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -963,7 +1355,7 @@
         }
       ]
     },
-    "mesh:voxel_7_-5": {
+    "mesh:voxel_7_-3": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -971,7 +1363,7 @@
         }
       ]
     },
-    "mesh:voxel_7_-6": {
+    "mesh:voxel_7_-4": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -979,7 +1371,7 @@
         }
       ]
     },
-    "mesh:voxel_7_-7": {
+    "mesh:voxel_7_0": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -987,7 +1379,7 @@
         }
       ]
     },
-    "mesh:voxel_7_-8": {
+    "mesh:voxel_7_3": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -998,144 +1390,200 @@
   },
   "subAssets": [
     {
-      "guid": "4c5f7184-a18b-590a-b084-82381c85118b",
-      "kind": "mesh",
-      "name": "voxel_5_-5",
-      "sourceIndex": 0,
-      "sourceKey": "mesh:voxel_5_-5"
-    },
-    {
-      "guid": "f6284177-bd0f-51f6-9ccc-fa5c95e1924c",
-      "kind": "mesh",
-      "name": "voxel_6_-8",
-      "sourceIndex": 1,
-      "sourceKey": "mesh:voxel_6_-8"
-    },
-    {
-      "guid": "6ac2b2a7-e6db-5e7f-8d71-ad311540f01b",
-      "kind": "mesh",
-      "name": "voxel_6_-7",
-      "sourceIndex": 2,
-      "sourceKey": "mesh:voxel_6_-7"
-    },
-    {
-      "guid": "c327e1c0-c947-5278-b6e3-0160cb65ce65",
-      "kind": "mesh",
-      "name": "voxel_6_-6",
-      "sourceIndex": 3,
-      "sourceKey": "mesh:voxel_6_-6"
-    },
-    {
-      "guid": "5006b057-213a-5802-824c-53eda60dcade",
-      "kind": "mesh",
-      "name": "voxel_6_-5",
-      "sourceIndex": 4,
-      "sourceKey": "mesh:voxel_6_-5"
-    },
-    {
-      "guid": "43b4b895-2005-5157-8e0f-f06328def158",
-      "kind": "mesh",
-      "name": "voxel_7_-8",
-      "sourceIndex": 5,
-      "sourceKey": "mesh:voxel_7_-8"
-    },
-    {
-      "guid": "48e4d312-e419-51f7-91ab-32367690c92b",
-      "kind": "mesh",
-      "name": "voxel_7_-7",
-      "sourceIndex": 6,
-      "sourceKey": "mesh:voxel_7_-7"
-    },
-    {
-      "guid": "c8c7ca91-76f6-5164-9d30-48931d8038bd",
-      "kind": "mesh",
-      "name": "voxel_7_-6",
-      "sourceIndex": 7,
-      "sourceKey": "mesh:voxel_7_-6"
-    },
-    {
-      "guid": "dbb1421b-7b52-5e51-a9e3-01bdd7faac52",
-      "kind": "mesh",
-      "name": "voxel_7_-5",
-      "sourceIndex": 8,
-      "sourceKey": "mesh:voxel_7_-5"
-    },
-    {
-      "guid": "78a7cba8-8b3e-55f7-95ab-02028772bf40",
-      "kind": "mesh",
-      "name": "voxel_4_-4",
-      "sourceIndex": 9,
-      "sourceKey": "mesh:voxel_4_-4"
-    },
-    {
-      "guid": "c1e52465-bb57-598c-ab3b-ce4819effce7",
-      "kind": "mesh",
-      "name": "voxel_4_-3",
-      "sourceIndex": 10,
-      "sourceKey": "mesh:voxel_4_-3"
-    },
-    {
-      "guid": "f82651ca-9723-57d9-8983-0a75b13959bb",
-      "kind": "mesh",
-      "name": "voxel_4_-2",
-      "sourceIndex": 11,
-      "sourceKey": "mesh:voxel_4_-2"
-    },
-    {
-      "guid": "b1e6d0d5-5aa2-5e9f-a23e-009d4a9fc72b",
-      "kind": "mesh",
-      "name": "voxel_4_-1",
-      "sourceIndex": 12,
-      "sourceKey": "mesh:voxel_4_-1"
-    },
-    {
       "guid": "240b11e2-0f94-572d-bd2c-600e8a40c133",
       "kind": "mesh",
       "name": "voxel_5_-4",
-      "sourceIndex": 13,
+      "sourceIndex": 0,
       "sourceKey": "mesh:voxel_5_-4"
     },
     {
       "guid": "3249bbe9-3155-5525-befc-48ee188f3700",
       "kind": "mesh",
       "name": "voxel_5_-3",
-      "sourceIndex": 14,
+      "sourceIndex": 1,
       "sourceKey": "mesh:voxel_5_-3"
     },
     {
       "guid": "8974c557-2b88-5cda-9114-cfb6c4723c0a",
       "kind": "mesh",
       "name": "voxel_5_-2",
-      "sourceIndex": 15,
+      "sourceIndex": 2,
       "sourceKey": "mesh:voxel_5_-2"
     },
     {
       "guid": "aa9bf4b2-b5eb-5ed9-a706-ab5469cb01ac",
       "kind": "mesh",
       "name": "voxel_5_-1",
-      "sourceIndex": 16,
+      "sourceIndex": 3,
       "sourceKey": "mesh:voxel_5_-1"
     },
     {
       "guid": "452e2291-4129-5a2e-9539-f55e28a30ac6",
       "kind": "mesh",
       "name": "voxel_6_-4",
-      "sourceIndex": 17,
+      "sourceIndex": 4,
       "sourceKey": "mesh:voxel_6_-4"
     },
     {
       "guid": "645a551e-643e-5675-b842-0e2d7ef82b98",
       "kind": "mesh",
       "name": "voxel_6_-3",
-      "sourceIndex": 18,
+      "sourceIndex": 5,
       "sourceKey": "mesh:voxel_6_-3"
     },
     {
       "guid": "67c037a2-235b-5e9e-86d4-05ab1f25e092",
       "kind": "mesh",
       "name": "voxel_6_-2",
-      "sourceIndex": 19,
+      "sourceIndex": 6,
       "sourceKey": "mesh:voxel_6_-2"
+    },
+    {
+      "guid": "77f27cb8-a3c4-59cf-8b3d-0f3f199b86a8",
+      "kind": "mesh",
+      "name": "voxel_6_-1",
+      "sourceIndex": 7,
+      "sourceKey": "mesh:voxel_6_-1"
+    },
+    {
+      "guid": "27b31c28-a29a-5a0d-b932-d6446b1d16f9",
+      "kind": "mesh",
+      "name": "voxel_7_-4",
+      "sourceIndex": 8,
+      "sourceKey": "mesh:voxel_7_-4"
+    },
+    {
+      "guid": "34647448-3549-57ed-8c5c-93c36695b465",
+      "kind": "mesh",
+      "name": "voxel_7_-3",
+      "sourceIndex": 9,
+      "sourceKey": "mesh:voxel_7_-3"
+    },
+    {
+      "guid": "5554e98d-5874-513b-9def-9db8de0341da",
+      "kind": "mesh",
+      "name": "voxel_7_-2",
+      "sourceIndex": 10,
+      "sourceKey": "mesh:voxel_7_-2"
+    },
+    {
+      "guid": "874b1031-1515-5e12-9629-bb8b3bb48457",
+      "kind": "mesh",
+      "name": "voxel_7_-1",
+      "sourceIndex": 11,
+      "sourceKey": "mesh:voxel_7_-1"
+    },
+    {
+      "guid": "8caaba27-7465-5630-892f-363cd9686459",
+      "kind": "mesh",
+      "name": "voxel_4_0",
+      "sourceIndex": 12,
+      "sourceKey": "mesh:voxel_4_0"
+    },
+    {
+      "guid": "b18ec8ce-bca3-5735-93ed-99d030c97018",
+      "kind": "mesh",
+      "name": "voxel_4_1",
+      "sourceIndex": 13,
+      "sourceKey": "mesh:voxel_4_1"
+    },
+    {
+      "guid": "8ad27fa8-0857-59d5-8482-09fe4fff3b88",
+      "kind": "mesh",
+      "name": "voxel_5_0",
+      "sourceIndex": 14,
+      "sourceKey": "mesh:voxel_5_0"
+    },
+    {
+      "guid": "c3fd0338-156b-54b1-a969-dec3134984a0",
+      "kind": "mesh",
+      "name": "voxel_5_1",
+      "sourceIndex": 15,
+      "sourceKey": "mesh:voxel_5_1"
+    },
+    {
+      "guid": "6c897478-1aa9-5cf3-95c9-1cbb23b74c58",
+      "kind": "mesh",
+      "name": "voxel_6_0",
+      "sourceIndex": 16,
+      "sourceKey": "mesh:voxel_6_0"
+    },
+    {
+      "guid": "acd74951-6238-5c41-9230-ca8d35af96d7",
+      "kind": "mesh",
+      "name": "voxel_7_0",
+      "sourceIndex": 17,
+      "sourceKey": "mesh:voxel_7_0"
+    },
+    {
+      "guid": "745e134c-e9ae-5bd7-bdf2-5dd4d02f4796",
+      "kind": "mesh",
+      "name": "voxel_7_3",
+      "sourceIndex": 18,
+      "sourceKey": "mesh:voxel_7_3"
+    },
+    {
+      "guid": "47495cfa-8d57-5847-89e8-3c03e8b43313",
+      "kind": "mesh",
+      "name": "voxel_4_4",
+      "sourceIndex": 19,
+      "sourceKey": "mesh:voxel_4_4"
+    },
+    {
+      "guid": "c4e8b2a0-b1fc-52b8-91f2-3f070e2a212f",
+      "kind": "mesh",
+      "name": "voxel_4_5",
+      "sourceIndex": 20,
+      "sourceKey": "mesh:voxel_4_5"
+    },
+    {
+      "guid": "4db3fa69-c2cf-5bea-b29c-657de75ae485",
+      "kind": "mesh",
+      "name": "voxel_4_6",
+      "sourceIndex": 21,
+      "sourceKey": "mesh:voxel_4_6"
+    },
+    {
+      "guid": "0f685193-e10b-5752-9495-96c4b3ed88f4",
+      "kind": "mesh",
+      "name": "voxel_4_7",
+      "sourceIndex": 22,
+      "sourceKey": "mesh:voxel_4_7"
+    },
+    {
+      "guid": "5aaeb057-626b-59b0-8e63-9d1e6d0836fd",
+      "kind": "mesh",
+      "name": "voxel_5_4",
+      "sourceIndex": 23,
+      "sourceKey": "mesh:voxel_5_4"
+    },
+    {
+      "guid": "4178432a-77ee-56c9-a6f8-816fc1df8f8c",
+      "kind": "mesh",
+      "name": "voxel_5_5",
+      "sourceIndex": 24,
+      "sourceKey": "mesh:voxel_5_5"
+    },
+    {
+      "guid": "e93bb4d4-4391-5414-9abf-d48712215651",
+      "kind": "mesh",
+      "name": "voxel_5_6",
+      "sourceIndex": 25,
+      "sourceKey": "mesh:voxel_5_6"
+    },
+    {
+      "guid": "31ce937f-e00a-5ee4-856e-d42a92fa6d07",
+      "kind": "mesh",
+      "name": "voxel_5_7",
+      "sourceIndex": 26,
+      "sourceKey": "mesh:voxel_5_7"
+    },
+    {
+      "guid": "c85a06fb-909d-5d7e-93d0-a1f50956ba5a",
+      "kind": "mesh",
+      "name": "voxel_6_4",
+      "sourceIndex": 27,
+      "sourceKey": "mesh:voxel_6_4"
     },
     {
       "guid": "01a25576-cea3-76a8-bca0-733e2458f281",

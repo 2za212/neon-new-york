@@ -8,6 +8,9 @@ import struct
 
 import numpy as np
 
+from terrace_apartments import layouts, replaces_mount
+from voxel_mesh import Blocks, mesh_arrays, rgba, shade
+
 
 GRID = .20
 CELL_SIZE = 128
@@ -91,50 +94,6 @@ class Relief:
                 quad(corners,FACE_NORMALS[side],color,style)
 
         return mesh_arrays(points, normals, colors, traits)
-
-
-def mesh_arrays(points, normals, colors, traits):
-    count = len(points)
-    indices = np.arange(0,count,4,dtype='<u4')[:,None] + np.asarray([0,1,2,0,2,3],dtype='<u4')
-    return (np.asarray(points,dtype='<f4'),np.asarray(normals,dtype='<f4'),
-            np.asarray(colors,dtype='u1'),np.asarray(traits,dtype='<f4'),indices.ravel())
-
-
-@lru_cache(maxsize=128)
-def rgba(color):
-    return tuple(bytes.fromhex(color)) + (255,)
-
-
-def shade(color, offset):
-    return tuple(max(0, min(255, component+offset)) for component in rgba(color)[:3]) + (255,)
-
-
-class Blocks:
-    def __init__(self):
-        self.points, self.normals, self.colors, self.traits = [], [], [], []
-
-    def box(self, x, y, z, w, h, d, color, style=81):
-        l,r = x-w/2,x+w/2
-        b,t = y-h/2,y+h/2
-        back,front = z-d/2,z+d/2
-        faces = (
-            ((l,b,front),(r,b,front),(r,t,front),(l,t,front)),
-            ((r,b,back),(l,b,back),(l,t,back),(r,t,back)),
-            ((r,b,front),(r,b,back),(r,t,back),(r,t,front)),
-            ((l,b,back),(l,b,front),(l,t,front),(l,t,back)),
-            ((l,t,front),(r,t,front),(r,t,back),(l,t,back)),
-            ((l,b,back),(r,b,back),(r,b,front),(l,b,front)),
-        )
-        normals = ((0,0,1),(0,0,-1),(1,0,0),(-1,0,0),(0,1,0),(0,-1,0))
-        for face,normal in zip(faces,normals):
-            self.points.extend(face)
-            self.normals.extend((normal,)*4)
-        tint = rgba(color) if isinstance(color,str) else color
-        self.colors.extend((tint,)*24)
-        self.traits.extend(((style,0),)*24)
-
-    def mesh(self):
-        return mesh_arrays(self.points,self.normals,self.colors,self.traits)
 
 
 @lru_cache(maxsize=12)
@@ -393,21 +352,12 @@ def apartment_wall(bays, storeys, palette, podium=False, openings=()):
 
 def apartment_facades():
     house = ('937266','9d7565','ada18d','536b6a','676361')
-    tower = ('866d65','977365','ac9d86','506a6c','596469')
-    terrace = ('82918a','829386','abb19f','516867','596868')
     row = ('796a69','8e7165','a79785','536566','626265')
-    # Each row fits an exposed plane of the stepped building from the surveyed city mesh.
-    # The original unit door, wall sign and lift stay in their measured openings.
+    # The shared upper-storey model meets the starter building's fitted doorway and lift.
     faces = (
         (191.27,-.19,-680.986,-.002,-.999998,32.22,4.85,9,1,house,True,((54,74,13),)),
         (159.05,-.19,-680.921,-.999998,.002,19.22,4.85,6,1,house,True,((38,55,20),)),
         (191.31,-.19,-661.762,.999998,-.002,19.22,4.85,6,1,house,True,()),
-        (189.39,4.82,-680.300,-.002,-.999998,28.45,14.19,8,4,tower,False,()),
-        (160.94,4.82,-680.247,-.999998,.002,16.29,14.19,5,4,tower,False,()),
-        (189.42,4.82,-664.017,.999998,-.002,16.28,14.19,5,4,tower,False,()),
-        (179.42,19.17,-678.140,-.002,-.999998,17.48,9.44,5,3,terrace,False,()),
-        (161.94,19.17,-678.102,-.999998,.002,13.80,9.44,4,3,terrace,False,()),
-        (179.45,19.17,-664.341,.999998,-.002,13.80,9.44,4,3,terrace,False,()),
         (156.74,3.22,-698.95,-.753135,.657866,15.68,8.93,4,3,row,False,()),
         (167.06,3.22,-687.15,.657866,.753135,5.10,8.93,2,3,row,False,()),
     )
@@ -510,6 +460,7 @@ def main():
     project = Path(__file__).resolve().parents[1]
     repairs = [] if args.pilot else json.loads((project/'shanghai/shopfront-repairs.json').read_bytes())
     by_id = {repair['id']:repair for repair in repairs}
+    apartments = {building['id']: building for building in layouts()}
     mounts, entrances, shopfronts = defaultdict(list), defaultdict(list), defaultdict(list)
 
     def cell(x,z):
@@ -519,6 +470,8 @@ def main():
         x,z = site['x'],site['z']
         close = (x-APARTMENT_DOOR[0])**2+(z-APARTMENT_DOOR[1])**2<=52**2
         if args.pilot and not close:
+            continue
+        if replaces_mount(site,apartments):
             continue
         repair = by_id.get(site['id'])
         if repair and not site['role'].startswith('roof-'):

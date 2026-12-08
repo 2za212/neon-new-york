@@ -6,6 +6,7 @@ import sys
 import json
 import struct
 import numpy as np
+from terrace_apartments import layouts, replaces_mount
 
 mounts, output = map(Path, sys.argv[1:])
 output.mkdir(parents=True, exist_ok=True)
@@ -110,7 +111,10 @@ def design(role,variant):
 
 cells=defaultdict(list)
 items=json.loads(mounts.read_bytes())
-for p in items:cells[int(p['x']//128),int(p['z']//128)].append(p)
+apartments={building['id']:building for building in layouts()}
+for p in items:
+    if not replaces_mount(p,apartments):
+        cells[int(p['x']//128),int(p['z']//128)].append(p)
 bank=[];vertices=0;serial=0;total=0
 def save(group,serial):
     buf=bytearray();views=[];acc=[];meshes=[]

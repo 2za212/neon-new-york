@@ -38,6 +38,12 @@ export default async function(play,checkpoints=views){
       await page.mouse.move(cx+dx,cy);
       await page.mouse.up();
     }
+    if(view.lookUp){
+      await page.mouse.move(cx,cy);
+      await page.mouse.down();
+      await page.mouse.move(cx,cy-view.lookUp);
+      await page.mouse.up();
+    }
     await play.advance(1.15);
     const before=await state();
     assert.equal(before.eyeLevel,false);

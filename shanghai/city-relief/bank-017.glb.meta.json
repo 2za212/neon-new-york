@@ -4,12 +4,6 @@
     "diagnostics": {
       "matrixTrsCoexistNodes": [],
       "nodeNames": [
-        "relief_9_-2",
-        "relief_9_-1",
-        "relief_9_0",
-        "relief_9_3",
-        "relief_9_4",
-        "relief_9_5",
         "relief_9_6",
         "relief_9_7",
         "relief_9_8",
@@ -26,7 +20,11 @@
         "relief_10_4",
         "relief_10_5",
         "relief_10_6",
-        "relief_10_7"
+        "relief_10_7",
+        "relief_10_8",
+        "relief_10_9",
+        "relief_11_-7",
+        "relief_11_-6"
       ],
       "unsupportedExtensions": []
     }
@@ -36,246 +34,6 @@
   "schemaVersion": 1,
   "source": "bank-017.glb",
   "sourceOverrideDescriptors": [
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:relief_9_-2"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:relief_9_-1"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:relief_9_0"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:relief_9_3"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:relief_9_4"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:relief_9_5"
-    },
     {
       "payloadSchema": {
         "additionalProperties": true,
@@ -955,6 +713,166 @@
       },
       "semantic": "mesh-material-slot-defaults",
       "sourceKey": "mesh:relief_10_7"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:relief_10_8"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:relief_10_9"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:relief_11_-7"
+    },
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:relief_11_-6"
     }
   ],
   "sourceOverrides": {
@@ -1062,7 +980,7 @@
         }
       ]
     },
-    "mesh:relief_9_-1": {
+    "mesh:relief_10_8": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -1070,7 +988,7 @@
         }
       ]
     },
-    "mesh:relief_9_-2": {
+    "mesh:relief_10_9": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -1078,7 +996,7 @@
         }
       ]
     },
-    "mesh:relief_9_0": {
+    "mesh:relief_11_-6": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -1086,23 +1004,7 @@
         }
       ]
     },
-    "mesh:relief_9_3": {
-      "materialSlots": [
-        {
-          "slotName": "Default",
-          "sourceKey": "gltf:default"
-        }
-      ]
-    },
-    "mesh:relief_9_4": {
-      "materialSlots": [
-        {
-          "slotName": "Default",
-          "sourceKey": "gltf:default"
-        }
-      ]
-    },
-    "mesh:relief_9_5": {
+    "mesh:relief_11_-7": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -1145,165 +1047,151 @@
   },
   "subAssets": [
     {
-      "guid": "8de6a58d-fbbc-5a17-a095-8952539da087",
-      "kind": "mesh",
-      "name": "relief_9_-2",
-      "sourceIndex": 0,
-      "sourceKey": "mesh:relief_9_-2"
-    },
-    {
-      "guid": "f61cdea0-1d77-5dba-b63a-89d8582ab622",
-      "kind": "mesh",
-      "name": "relief_9_-1",
-      "sourceIndex": 1,
-      "sourceKey": "mesh:relief_9_-1"
-    },
-    {
-      "guid": "3919e137-db2e-5ae3-8147-e67c6770f0ba",
-      "kind": "mesh",
-      "name": "relief_9_0",
-      "sourceIndex": 2,
-      "sourceKey": "mesh:relief_9_0"
-    },
-    {
-      "guid": "1d168ac7-1d95-5029-a908-6bbd7e3048ff",
-      "kind": "mesh",
-      "name": "relief_9_3",
-      "sourceIndex": 3,
-      "sourceKey": "mesh:relief_9_3"
-    },
-    {
-      "guid": "fc7a4653-020a-5aee-8a92-8803ac36204b",
-      "kind": "mesh",
-      "name": "relief_9_4",
-      "sourceIndex": 4,
-      "sourceKey": "mesh:relief_9_4"
-    },
-    {
-      "guid": "5fe60a7b-8074-5a5f-8de8-c5086f782adc",
-      "kind": "mesh",
-      "name": "relief_9_5",
-      "sourceIndex": 5,
-      "sourceKey": "mesh:relief_9_5"
-    },
-    {
       "guid": "8da5bb1a-2639-555c-bc12-9e7e39c6fc1d",
       "kind": "mesh",
       "name": "relief_9_6",
-      "sourceIndex": 6,
+      "sourceIndex": 0,
       "sourceKey": "mesh:relief_9_6"
     },
     {
       "guid": "6a180360-394e-5f0e-955f-88eb6667a07a",
       "kind": "mesh",
       "name": "relief_9_7",
-      "sourceIndex": 7,
+      "sourceIndex": 1,
       "sourceKey": "mesh:relief_9_7"
     },
     {
       "guid": "2959c3d9-fb48-5c64-b3ea-a2bb4868d5ff",
       "kind": "mesh",
       "name": "relief_9_8",
-      "sourceIndex": 8,
+      "sourceIndex": 2,
       "sourceKey": "mesh:relief_9_8"
     },
     {
       "guid": "c0f4d147-2761-5a4a-8168-36ccd9cc1f87",
       "kind": "mesh",
       "name": "relief_9_9",
-      "sourceIndex": 9,
+      "sourceIndex": 3,
       "sourceKey": "mesh:relief_9_9"
     },
     {
       "guid": "7ecacc40-4e6a-582c-9122-88f1a1b47e9b",
       "kind": "mesh",
       "name": "relief_10_-8",
-      "sourceIndex": 10,
+      "sourceIndex": 4,
       "sourceKey": "mesh:relief_10_-8"
     },
     {
       "guid": "deb20614-240e-5ee8-a425-91bdbfa58dd5",
       "kind": "mesh",
       "name": "relief_10_-7",
-      "sourceIndex": 11,
+      "sourceIndex": 5,
       "sourceKey": "mesh:relief_10_-7"
     },
     {
       "guid": "2f7578b6-c043-566e-85da-ccab1a3a037c",
       "kind": "mesh",
       "name": "relief_10_-6",
-      "sourceIndex": 12,
+      "sourceIndex": 6,
       "sourceKey": "mesh:relief_10_-6"
     },
     {
       "guid": "17df0409-eac6-5395-8bd4-6cb09ff36558",
       "kind": "mesh",
       "name": "relief_10_-5",
-      "sourceIndex": 13,
+      "sourceIndex": 7,
       "sourceKey": "mesh:relief_10_-5"
     },
     {
       "guid": "0ab948f8-d4c8-502c-baa7-afc83a640ab7",
       "kind": "mesh",
       "name": "relief_10_-4",
-      "sourceIndex": 14,
+      "sourceIndex": 8,
       "sourceKey": "mesh:relief_10_-4"
     },
     {
       "guid": "347a95e5-5bed-5edb-810a-d734a3ef3609",
       "kind": "mesh",
       "name": "relief_10_-3",
-      "sourceIndex": 15,
+      "sourceIndex": 9,
       "sourceKey": "mesh:relief_10_-3"
     },
     {
       "guid": "7fc2a10e-6ee7-56c2-8d82-cf0bcc1d6380",
       "kind": "mesh",
       "name": "relief_10_-2",
-      "sourceIndex": 16,
+      "sourceIndex": 10,
       "sourceKey": "mesh:relief_10_-2"
     },
     {
       "guid": "4b64b8e9-aa36-553d-8bc0-92c985858b6d",
       "kind": "mesh",
       "name": "relief_10_-1",
-      "sourceIndex": 17,
+      "sourceIndex": 11,
       "sourceKey": "mesh:relief_10_-1"
     },
     {
       "guid": "575fdb64-d3d5-5ae7-aefd-5f4cb26b94eb",
       "kind": "mesh",
       "name": "relief_10_3",
-      "sourceIndex": 18,
+      "sourceIndex": 12,
       "sourceKey": "mesh:relief_10_3"
     },
     {
       "guid": "aab79d4d-667b-5b90-b1cd-fb03cb8d8155",
       "kind": "mesh",
       "name": "relief_10_4",
-      "sourceIndex": 19,
+      "sourceIndex": 13,
       "sourceKey": "mesh:relief_10_4"
     },
     {
       "guid": "ead71562-b263-58b4-af57-73ed7280d63f",
       "kind": "mesh",
       "name": "relief_10_5",
-      "sourceIndex": 20,
+      "sourceIndex": 14,
       "sourceKey": "mesh:relief_10_5"
     },
     {
       "guid": "6f0df03e-bdc5-5a9c-8358-6eb469399b87",
       "kind": "mesh",
       "name": "relief_10_6",
-      "sourceIndex": 21,
+      "sourceIndex": 15,
       "sourceKey": "mesh:relief_10_6"
     },
     {
       "guid": "76299697-37be-56bc-a7af-9e8bfdf06780",
       "kind": "mesh",
       "name": "relief_10_7",
-      "sourceIndex": 22,
+      "sourceIndex": 16,
       "sourceKey": "mesh:relief_10_7"
+    },
+    {
+      "guid": "76bb6554-966d-5fca-a58f-d34caa289eb7",
+      "kind": "mesh",
+      "name": "relief_10_8",
+      "sourceIndex": 17,
+      "sourceKey": "mesh:relief_10_8"
+    },
+    {
+      "guid": "3a7f249b-7d39-5071-88ce-ce83682ac175",
+      "kind": "mesh",
+      "name": "relief_10_9",
+      "sourceIndex": 18,
+      "sourceKey": "mesh:relief_10_9"
+    },
+    {
+      "guid": "df255581-4061-5db4-9c2d-c681aaee5672",
+      "kind": "mesh",
+      "name": "relief_11_-7",
+      "sourceIndex": 19,
+      "sourceKey": "mesh:relief_11_-7"
+    },
+    {
+      "guid": "97925d0f-1f0f-5595-bf11-af8a82777d26",
+      "kind": "mesh",
+      "name": "relief_11_-6",
+      "sourceIndex": 20,
+      "sourceKey": "mesh:relief_11_-6"
     },
     {
       "guid": "01a2401a-e1a2-7c05-aaee-a3842af0a5e1",

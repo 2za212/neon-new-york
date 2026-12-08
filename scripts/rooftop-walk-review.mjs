@@ -1,6 +1,6 @@
 import {rooftopWalk} from '../shanghai/school-walk.js';
 
-export async function walkToRooftop(play,{guided=true}={}){
+export async function walkToRooftop(play,{guided=true,awakening=true}={}){
  const page=play.page,read='shanghai.player',state=()=>play.state(read);
  const street=()=>play.waitFor(s=>s.ready&&s.mode==='street'&&s.city?.target==='terrace'&&!s.cultivation.active,{read,timeoutMs:150000});
  const frame=page.locator('canvas#app');
@@ -59,6 +59,7 @@ export async function walkToRooftop(play,{guided=true}={}){
  await play.reload();await play.waitFor(s=>s.ready&&s.city?.roof==='roof',{read,timeoutMs:180000});
  if((await state()).position[1]<30)throw Error('读档没有回到天台');
  await play.screenshot('rooftop-deck');
+ if(!awakening)return {position:(await state()).position};
  await turn(-Math.PI/2);
  await page.keyboard.down('KeyW');
  try{for(let i=0;i<26&&(await state()).city?.roof==='roof';i++)await play.advance(.35);}
