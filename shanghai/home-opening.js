@@ -42,7 +42,7 @@ export function createHomeOpening(ui) {
  const world=overlay.querySelector('.home-world');
  const rise=world.querySelector('button');
  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
- let phase=null,age=0;
+ let phase=null,age=0,thoughtLine='';
 
  function drawLids(left,right) {
   upper.setAttribute('d',lidContour(left,right,63,-78,-20));
@@ -63,7 +63,7 @@ export function createHomeOpening(ui) {
    lids.style.opacity='1';
    shade.setAttribute('opacity','.19');
   }
-  if(next==='thought')thought.textContent='去七街大厦的天台，静下心来练一会儿。';
+  if(next==='thought')thought.textContent=thoughtLine;
   if(next==='world')rise.focus({preventScroll:true});
   if(next==='leave')rise.blur();
  }
@@ -89,5 +89,8 @@ export function createHomeOpening(ui) {
   }
  }
 
- return {get phase(){return phase;},start:()=>change('wake'),atDoor:()=>change('leave'),tick,confirm,finish:()=>change(null)};
+ function start(line='去七街大厦的天台，静下心来练一会儿。'){
+  thoughtLine=line;change('wake');
+ }
+ return {get phase(){return phase;},start,atDoor:()=>change('leave'),tick,confirm,finish:()=>change(null)};
 }

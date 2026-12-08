@@ -12,7 +12,7 @@ import numpy as np
 GRID = .20
 CELL_SIZE = 128
 MAX_BANK_VERTICES = 240_000
-QIJIELI = (175.16, -684.64)
+APARTMENT_DOOR = (175.16, -684.64)
 FACE_NORMALS = ((0, 0, 1), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0))
 PALETTES = {
     'shikumen': ('945e4d', 'a87359', 'b99270', '6d554c', 'd0ad83'),
@@ -331,50 +331,91 @@ def roof_relief(role):
     return blocks.mesh()
 
 
-def facade_sections(bays, door_clearance=0):
+def apartment_wall(bays, storeys, palette, podium=False, openings=()):
+    brick, pier, stone, metal, dark = palette
     relief = Relief()
-    for x in range(door_clearance,bays*16):
-        col = x % 16
-        jamb = col in (0,1,14,15)
-        has_window = door_clearance == 0 or x>=16
-        for y in range(22):
-            stagger = (x + y%2*2)//3
-            offset = (stagger*23+y*17+x//16*5)%25-11
-            brick = shade('996050',offset)
-            # The window is set back through three actual steps in the surround.
-            if has_window and 4<=col<=11 and 5<=y<=13:
-                inner = 5<=col<=10 and 6<=y<=12
-                if not inner:
-                    relief.panel(x,y,.025,.18,shade('af8666',offset))
-                else:
-                    muntin = col in (7,8) or y==9
-                    if muntin:
-                        relief.panel(x,y,.09,.23,rgba('586c68'))
-                    else:
-                        lit = (x//16)%4 in (1,3)
-                        relief.panel(x,y,.025,.09,shade('ba9a70' if lit else '47666e',offset),
-                                     -.50 if lit else -.30)
+    pitch, bay_columns = .24, 15
+    level_rows = 20 if podium else 15
+    columns, rows = bays*bay_columns, storeys*level_rows
+    for y in range(rows):
+        floor, course = divmod(y,level_rows)
+        for x in range(columns):
+            if any(left<=x<right and y<top for left,right,top in openings):
                 continue
-            if y<3:
-                relief.panel(x,y,.025,.33+(.10 if y==0 else 0),shade('747672',offset))
-            elif has_window and y==4 and 3<=col<=12:
-                relief.panel(x,y,.12,.64 if 4<=col<=11 else .52,rgba('bba583'))
-            elif has_window and y==3 and 4<=col<=11:
-                relief.panel(x,y,.12,.46,shade('98775d',offset))
-            elif has_window and 14<=y<=16 and 3<=col<=12:
-                arch_x = abs(col-7.5)
-                if y==14 or (y==15 and arch_x<4) or (y==16 and arch_x<2.5):
-                    relief.panel(x,y,.10,.53 if arch_x<2.5 else .43,shade('ba8562',offset))
+            bay, col = divmod(x,bay_columns)
+            offset = (((x+(y%2)*2)//3)*23+y*17+floor*5)%27-13
+            opening = 4<=col<=10
+            corner = x<3 or x>=columns-3
+            post = col<2 or col>12
+            if podium and course<3:
+                relief.panel(x,y,.04,.43+(.13 if course<2 else 0),shade(dark,offset))
+            elif course>=level_rows-2:
+                depth = .88 if course==level_rows-2 else .65
+                relief.panel(x,y,.04,depth,shade(stone if col%5 else pier,offset))
+            elif opening and 5<=course<=10:
+                if col in (4,10) or course==10:
+                    relief.panel(x,y,.08,.59,shade(stone,offset))
+                elif col==7 or course==7:
+                    relief.panel(x,y,.07,.37,rgba(metal))
                 else:
-                    relief.panel(x,y,.04,.24,brick)
-            elif y>=19:
-                profile = (.55,.70,.44)
-                relief.panel(x,y,.03,profile[y-19]-(.10 if jamb else 0),
-                             shade(('a18d73','b3a084','766e65')[y-19],offset))
+                    lit = (bay*5+floor*3)%7 in (1,3,4)
+                    color = 'ac835f' if lit else '496971'
+                    relief.panel(x,y,.06,.24,shade(color,offset//2),-.54 if lit else 81)
+            elif opening and course in (3,4,11):
+                relief.panel(x,y,.08,.86 if course==4 else .65,shade(stone,offset))
             else:
-                depth = .36 if jamb else (.28 if (stagger+y)%4==0 else .23)
-                relief.panel(x,y,.03,depth,shade('ab765d',offset) if jamb else brick)
-    return relief.mesh()
+                depth = .83 if corner else .66 if post else .37
+                depth += .06 if (x//3+y)%3==0 else 0
+                tint = pier if (post or corner) else brick
+                relief.panel(x,y,.03,depth,shade(tint,offset))
+    parts = [relief.mesh(pitch)]
+    if not podium:
+        rooms = Blocks()
+        for floor in range(storeys):
+            for bay in range(bays):
+                if (bay+floor//2)%3 != 1:
+                    continue
+                # The split levels form real rooms and railed balconies in the silhouette.
+                x = (bay+.50)*bay_columns*pitch
+                y = (floor*level_rows+2)*pitch
+                rooms.box(x,y,.73,2.66,.27,1.18,stone)
+                rooms.box(x,y-.18,.64,2.32,.17,.91,pier)
+                for side in (-1,1):
+                    rooms.box(x+side*1.18,y+.47,.77,.25,.67,.99,pier)
+                    rooms.box(x+side*1.24,y+.60,1.25,.22,.82,.23,metal)
+                rooms.box(x,y+.87,1.27,2.62,.11,.20,metal)
+                for post in range(7):
+                    rooms.box(x+(post-3)*.32,y+.52,1.23,.072,.63,.092,metal)
+        if rooms.points:
+            parts.append(rooms.mesh())
+    return join(parts),columns*pitch,rows*pitch
+
+
+def apartment_facades():
+    house = ('937266','9d7565','ada18d','536b6a','676361')
+    tower = ('866d65','977365','ac9d86','506a6c','596469')
+    terrace = ('82918a','829386','abb19f','516867','596868')
+    row = ('796a69','8e7165','a79785','536566','626265')
+    # Each row fits an exposed plane of the stepped building from the surveyed city mesh.
+    # The original unit door, wall sign and lift stay in their measured openings.
+    faces = (
+        (191.27,-.19,-680.986,-.002,-.999998,32.22,4.85,9,1,house,True,((54,74,13),)),
+        (159.05,-.19,-680.921,-.999998,.002,19.22,4.85,6,1,house,True,((38,55,20),)),
+        (191.31,-.19,-661.762,.999998,-.002,19.22,4.85,6,1,house,True,()),
+        (189.39,4.82,-680.300,-.002,-.999998,28.45,14.19,8,4,tower,False,()),
+        (160.94,4.82,-680.247,-.999998,.002,16.29,14.19,5,4,tower,False,()),
+        (189.42,4.82,-664.017,.999998,-.002,16.28,14.19,5,4,tower,False,()),
+        (179.42,19.17,-678.140,-.002,-.999998,17.48,9.44,5,3,terrace,False,()),
+        (161.94,19.17,-678.102,-.999998,.002,13.80,9.44,4,3,terrace,False,()),
+        (179.45,19.17,-664.341,.999998,-.002,13.80,9.44,4,3,terrace,False,()),
+        (156.74,3.22,-698.95,-.753135,.657866,15.68,8.93,4,3,row,False,()),
+        (167.06,3.22,-687.15,.657866,.753135,5.10,8.93,2,3,row,False,()),
+    )
+    result = []
+    for x,y,z,nx,nz,width,height,bays,levels,palette,podium,openings in faces:
+        mesh,span,rise = apartment_wall(bays,levels,palette,podium,openings)
+        result.append(place(mesh,x,y,z,nx,nz,width/span,height/rise))
+    return result
 
 
 def sidewalk():
@@ -409,10 +450,10 @@ def sidewalk():
     return mesh_arrays(points,normals,colors,traits)
 
 
-def place(data, x, y, z, nx, nz, width=1):
+def place(data, x, y, z, nx, nz, width=1, height=1):
     points,normals,colors,traits,indices = data
     rot = np.asarray([[nz,0,-nx],[0,1,0],[nx,0,nz]],dtype='<f4')
-    return ((points*np.asarray([width,1,1],dtype='<f4'))@rot+np.asarray([x,y,z],dtype='<f4'),
+    return ((points*np.asarray([width,height,1],dtype='<f4'))@rot+np.asarray([x,y,z],dtype='<f4'),
             normals@rot,colors,traits,indices)
 
 
@@ -476,7 +517,7 @@ def main():
 
     for site in sites:
         x,z = site['x'],site['z']
-        close = (x-QIJIELI[0])**2+(z-QIJIELI[1])**2<=52**2
+        close = (x-APARTMENT_DOOR[0])**2+(z-APARTMENT_DOOR[1])**2<=52**2
         if args.pilot and not close:
             continue
         repair = by_id.get(site['id'])
@@ -484,6 +525,9 @@ def main():
             facing = site['nx']*repair['nx']+site['nz']*repair['nz']
             if facing>.98 and site['y']<repair['ground']+repair['height']:
                 continue
+        if (site['id']=='TOWER-0039' and site['nz']<.9 or
+            site['id']=='ROW-1609' and site['nz']>0):
+            continue
         mounts[cell(x,z)].append((site,close))
     if not args.pilot:
         for site in json.loads(args.fronts.read_bytes()):
@@ -492,11 +536,7 @@ def main():
     for repair in repairs:
         shopfronts[cell(repair['x'],repair['z'])].append(repair)
 
-    local = (
-        place(facade_sections(5,door_clearance=5),175.12,-.16,-681.11,0,-1),
-        place(facade_sections(1),159.07,-.16,-681.08,-1,0),
-        sidewalk(),
-    )
+    local = [*apartment_facades(),sidewalk()]
     local_cell = (1,-6)
     cells = mounts.keys() | entrances.keys() | shopfronts.keys() | {local_cell}
     number = 0

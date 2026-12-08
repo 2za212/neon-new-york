@@ -114,7 +114,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   const data=new Map([[SAVE_KEY,JSON.stringify(checkpoint)]]);
   storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
  }
- const store=createStore(storage,SAVE_KEY+(!gridPreview&&slot?'.'+slot:''),{suspendTasks:!gridPreview});
+ const store=createStore(storage,SAVE_KEY+(!gridPreview&&slot?'.'+slot:''),{suspendTasks:!gridPreview,startAtEarlyQi:!gridPreview});
  let active=false,paused=false,ceremony=null,modal='',battle=null,settled=false,last='',lastSignature='',clock=0,hold=0,fx=0,actionTime=0;
  let p={x:0,z:4,yaw:Math.PI},keys=new Set(),figures=null,tells=[],projectiles=[],teacher,crew=[],gate,barrierLight,drawSword,target,ring,glow,aimLane,modelArea='',islandSite=0;
  let lessonSwing=null,postHit=null,queuedStep=false;

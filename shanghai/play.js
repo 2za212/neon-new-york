@@ -221,10 +221,10 @@ export function startGame(sim,r,{startEncounter}={}){
   if(saved.city?.mode==='doorway'){
    returnToDoor();prepareExit();return true;
   }
-  if(saved.stage||saved.flags.leftHome||saved.city)return false;
+  if(saved.stage>1||saved.area!=='home'||saved.flags.leftHome||saved.city)return false;
   if(mode!=='home')travel('home',spawn);
   act.hidden=true;
-  opening.start();
+  opening.start(saved.stage?'先出门看看，找个地方练练基础剑诀。':undefined);
   return true;
  }
  let enterJourney=startsJourney&&!openAtResidence();

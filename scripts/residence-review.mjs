@@ -19,7 +19,9 @@ export default async function(play,{continueTour=false,opening=false,checkIntro=
    });
    if(await world.isVisible()||await ui.locator('.place').isVisible()||await ui.locator('.actions').isVisible())throw Error('睁眼时出现了额外界面');
    await captureLocation('opening-eyes');
-   const thought=p.getByText('去七街大厦的天台，静下心来练一会儿。',{exact:true});
+   const thoughtLine=(await state()).cultivation.stage
+    ?'先出门看看，找个地方练练基础剑诀。':'去七街大厦的天台，静下心来练一会儿。';
+   const thought=p.getByText(thoughtLine,{exact:true});
    await thought.waitFor();
    if(await lids.isVisible()||await world.isVisible())throw Error('独白没有接在睁眼之后');
    await captureLocation('bedroom-monologue');
@@ -85,7 +87,9 @@ export default async function(play,{continueTour=false,opening=false,checkIntro=
    await p.keyboard.down('KeyS');
    try{await wait(s=>s.mode==='street'&&!s.cultivation.active);}finally{await p.keyboard.up('KeyS');}
  });
- if(opening)await play.step('沿街走到大厦，乘梯上楼并在天台觉醒',()=>walkToRooftop(play,{guided:guidedRoof}));
+ if(opening&&(await state()).cultivation.stage===0){
+  await play.step('沿街走到大厦，乘梯上楼并在天台觉醒',()=>walkToRooftop(play,{guided:guidedRoof}));
+ }
  if(continueTour)return {animated,exitReached:true};
  const tour=await finishRecording();
  await play.reload();await wait(s=>s.mode==='home'&&s.ready,110000);await captureLocation('reloaded');

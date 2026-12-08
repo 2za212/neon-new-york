@@ -56,3 +56,30 @@ it('redirects an unfinished school commute at the saved location and lets old gy
  expect(gym.stage).toBe(0);
  expect(gym.city).toMatchObject({mode:'street',target:'terrace',roofWalk:true,x:SITES.school.x,z:SITES.school.z});
 });
+
+it('starts open-world recruits as early Qi cultivators and persists the first exit',()=>{
+ const map=new Map(),storage={getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value)};
+ const open=()=>createStore(storage,SAVE_KEY,{suspendTasks:true,startAtEarlyQi:true});
+ const store=open();
+ expect(store.data).toMatchObject({stage:1,hp:100,mp:30,xp:0,credits:200,
+  flags:{spiritRoot:true,awake:true},learned:['sword'],items:{health:1,mana:1}});
+ expect(store.apply({type:'leaveHome'}).city).toMatchObject({mode:'street',target:'home'});
+ expect(open().data).toEqual(store.data);
+});
+
+it('upgrades a pre-awakening rooftop save once and leaves later realms as saved',()=>{
+ const old={...fresh(),revision:20,credits:12,flags:{leftHome:true},
+  city:{mode:'rooftop',site:'terrace',target:'terrace',x:170,z:-671,meditating:true,roofWalk:true}};
+ const map=new Map([[SAVE_KEY,JSON.stringify(old)]]);
+ const open=()=>createStore({getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value)},
+  SAVE_KEY,{suspendTasks:true,startAtEarlyQi:true});
+ let loaded=open();
+ expect(loaded.data).toMatchObject({stage:1,credits:212,revision:20,city:{mode:'rooftop',x:170,z:-671}});
+ expect(loaded.data.city.meditating).toBeUndefined();
+ loaded.apply({type:'roofMove',x:169,z:-671});
+ expect(open().data.credits).toBe(212);
+ const advanced={...loaded.data,stage:2,mp:15,xp:47};
+ map.set(SAVE_KEY,JSON.stringify(advanced));
+ loaded=open();
+ expect(loaded.data).toEqual(advanced);
+});

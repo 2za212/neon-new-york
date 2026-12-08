@@ -26,7 +26,7 @@ export default async function(play){
   }
 
   await residence(play,{continueTour:true,opening:true,guidedRoof:false});
-  await play.step('从天台返回街面，走到石阶洞',async()=>{
+  await play.step('从住宅出门，探索附近的石阶洞',async()=>{
     await wait(s=>s.ready&&s.city&&!s.city.roof&&s.cultivation.stage===1);
     await button('神识').click();
     await wait(s=>s.cultivation.discoveredRifts.includes('rift-stair')&&s.city?.senseRadius===null);
@@ -51,5 +51,5 @@ export default async function(play){
     {name:'voxel-east-works',site:'station',x:937.9,z:1116.31,yaw:-.15},
     {name:'voxel-west-market',site:'fish',x:-363.6,z:102.63,yaw:-2.097},
   ]);
-  return {openedFromHome:true,rodeLift:true,awakened:true,entered:'rift-stair',city,regions};
+  return {openedFromHome:true,startingRealm:1,entered:'rift-stair',city,regions};
 }

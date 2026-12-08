@@ -41,6 +41,10 @@ const add=(s,id,n=1)=>s.items[id]=(s.items[id]||0)+n;
 const consume=(s,id,n=1)=>{need((s.items[id]||0)>=n,'缺少'+NAMES[id]);s.items[id]-=n;};
 const learn=(s,id)=>{if(!s.learned.includes(id))s.learned.push(id);};
 const refill=s=>{const a=stats(s);s.hp=a.hp;s.mp=a.mp;};
+function beginCultivation(s){
+ s.stage=1;s.flags.awake=true;s.flags.spiritRoot=true;
+ s.credits+=200;learn(s,'sword');add(s,'health');add(s,'mana');refill(s);
+}
 function atActivitySite(s,site){
  return s.area===site && s.city?.mode!=='street' && (!s.city?.site || s.city.site===site);
 }
@@ -155,12 +159,12 @@ export function evolve(input,event){
  }
  case 'film':s.film=true;break;
  case 'leaveHome':{
-  need(!s.active&&(s.city?.mode==='doorway'||!s.city&&s.stage===0),'请从住宅单元门出发');
+  need(!s.active&&(s.city?.mode==='doorway'||!s.city&&s.area==='home'&&!s.flags.leftHome),'请从住宅单元门出发');
   const {x=SITES.home.x,z=SITES.home.z,y}=event;
   need(Number.isFinite(x)&&Number.isFinite(z)&&Math.hypot(x-SITES.home.x,z-SITES.home.z)<2&&
    (y===undefined||Number.isFinite(y)&&Math.abs(y)<2),'单元门位置无效');
   s.flags.leftHome=true;
-  s.city={...s.city,mode:'street',roofWalk:!freeRoam&&!s.stage||undefined,site:'home',target:s.stage?s.city.target:'terrace',contact:null,x,y,z};
+  s.city={...s.city,mode:'street',roofWalk:!freeRoam&&!s.stage||undefined,site:'home',target:s.stage?(s.city?.target??'home'):'terrace',contact:null,x,y,z};
   break;
  }
  case 'returnHome':{
@@ -201,7 +205,7 @@ export function evolve(input,event){
  case 'awake':need(!s.flags.awake&&s.stage===0,'已经觉醒');
   need(s.city?.mode==='rooftop'&&s.city.meditating&&atCushion(s.city.x,s.city.z),'请在楼顶入定');
   delete s.city.roofWalk;delete s.city.meditating;
-  s.stage=1;s.flags.awake=true;s.flags.spiritRoot=true;s.credits+=200;learn(s,'sword');add(s,'health');add(s,'mana');refill(s);break;
+  beginCultivation(s);break;
  case 'schoolSignoff':{
   need(!s.active&&atActivitySite(s,'school'),'请在学校现场向周岚登记');
   need(s.stage>0&&s.flags.awake&&s.flags.attackLesson&&s.flags.dodgeLesson,'先完成觉醒、基础攻击和身法练习');
@@ -419,10 +423,18 @@ function suspendLegacyTasks(data){
  if(data.bulletin)data.bulletin=data.bulletin.filter(row=>!retiredBulletins.has(row.title));
  return data;
 }
-export function createStore(storage,key=SAVE_KEY,{suspendTasks=false}={}){
+export function createStore(storage,key=SAVE_KEY,{suspendTasks=false,startAtEarlyQi=false}={}){
  function readSave(save){
   const migrated=migrateOpening(save);
-  return suspendTasks?suspendLegacyTasks(migrated):migrated;
+  if(suspendTasks)suspendLegacyTasks(migrated);
+  if(startAtEarlyQi&&migrated.stage===0&&!migrated.active){
+   beginCultivation(migrated);
+   if(migrated.city){
+    delete migrated.city.meditating;
+    delete migrated.city.roofWalk;
+   }
+  }
+  return migrated;
  }
  let data=readSave(fresh()),error='';
  function valid(x){return x?.version===1&&Number.isInteger(x.stage)&&BASE[x.stage]&&x.items&&x.flags&&x.equipped&&Array.isArray(x.settled);}

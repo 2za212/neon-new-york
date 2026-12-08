@@ -21,8 +21,7 @@
         "voxel_0_-6",
         "voxel_0_-5",
         "voxel_1_-8",
-        "voxel_1_-7",
-        "voxel_1_-6"
+        "voxel_1_-7"
       ],
       "unsupportedExtensions": []
     }
@@ -751,46 +750,6 @@
       },
       "semantic": "mesh-material-slot-defaults",
       "sourceKey": "mesh:voxel_1_-7"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:voxel_1_-6"
     }
   ],
   "sourceOverrides": {
@@ -907,14 +866,6 @@
       ]
     },
     "mesh:voxel_0_-9": {
-      "materialSlots": [
-        {
-          "slotName": "Default",
-          "sourceKey": "gltf:default"
-        }
-      ]
-    },
-    "mesh:voxel_1_-6": {
       "materialSlots": [
         {
           "slotName": "Default",
@@ -1073,13 +1024,6 @@
       "name": "voxel_1_-7",
       "sourceIndex": 17,
       "sourceKey": "mesh:voxel_1_-7"
-    },
-    {
-      "guid": "04824e11-3ce7-553f-9fb4-b39f2552abf5",
-      "kind": "mesh",
-      "name": "voxel_1_-6",
-      "sourceIndex": 18,
-      "sourceKey": "mesh:voxel_1_-6"
     },
     {
       "guid": "01a25540-58c7-7210-8971-9c7cd72600ca",
