@@ -4,7 +4,7 @@ const tiles={current:24,fringe:25,downwash:26} as const;
 export type FlightWindShape=keyof typeof tiles;
 
 export function flightWindMesh(shape:FlightWindShape){
- const rows=24,columns=4;
+ const rows=18,columns=4;
  const vertices=new Float32Array((rows+1)*(columns+1)*8);
  const indices=new Uint32Array(rows*columns*6);
  const downwash=shape==='downwash',fringe=shape==='fringe';
@@ -12,11 +12,11 @@ export function flightWindMesh(shape:FlightWindShape){
  for(let row=0;row<=rows;row++){
   const t=row/rows;
   const arch=Math.sin(t*Math.PI);
-  const x=downwash?.24+2.95*t:.40+2.37*t+.46*arch+(fringe?.47*arch:0);
-  const y=downwash?.16-.91*t+.19*arch:.53*Math.cos(t*3.9)-.22*t+(fringe?.28*arch:0);
-  const z=downwash?.52-.96*t-1.07*t*t:2.48-7.05*t;
-  const roll=downwash?.30+1.22*t:.42+1.2*Math.sin(t*2.7);
-  const width=(.17+.48*arch)*(downwash?1.30:fringe?.82:1);
+  const x=downwash?.24+1.66*t:.13+.74*t+.30*arch+(fringe?.28*arch:0);
+  const y=downwash?.11-.56*t+.16*arch:.24*Math.cos(t*3.7)-.14*t+(fringe?.12*arch:0);
+  const z=downwash?.27-.42*t-.62*t*t:.53-3.15*t;
+  const roll=downwash?.34+1.06*t:.38+.93*Math.sin(t*2.7);
+  const width=(.12+.34*arch)*(downwash?1.04:fringe?.82:1);
   const spanX=downwash?.19:Math.cos(roll);
   const spanY=Math.sin(roll);
   const spanZ=downwash?.84*Math.cos(roll)-.32:.19+.21*t;

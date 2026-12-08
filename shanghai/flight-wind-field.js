@@ -1,68 +1,93 @@
 import {clamp,MathUtils} from './spatial.js';
 
 const identity=[0,0,0,1];
+const parked=[0,-900,0];
 const sides=[-1,1];
 
 export function flightWindField(r,orient){
- let currents,fringes,downwash;
- let power=0,fringeVisible=false,currentVisible=false,burst=null;
- const park=nodes=>nodes.forEach(id=>r.pose(id,[0,-900,0],identity,[.001,.001,.001]));
+ let emitters,downwash,burst=null;
+ const park=id=>r.pose(id,parked,identity,[.001,.001,.001]);
  function prepare(){
-  currents=sides.map(()=>r.windRibbon('current'));
-  fringes=sides.map(()=>r.windRibbon('fringe'));
+  emitters=sides.map(side=>({side,next:null,index:0,
+   wisps:['current','fringe'].map(shape=>({id:r.windRibbon(shape),puff:null}))}));
   downwash=sides.map(()=>r.windRibbon('downwash'));
+ }
+ function clearWisp(wisp){
+  if(!wisp.puff)return;
+  park(wisp.id);wisp.puff=null;
  }
  function clearBurst(){
   if(!burst)return;
-  park(downwash);burst=null;
+  downwash.forEach(park);burst=null;
  }
  function clear(){
-  if(currentVisible)park(currents);
-  if(fringeVisible)park(fringes);
+  for(const emitter of emitters){
+   emitter.wisps.forEach(clearWisp);
+   emitter.next=null;
+  }
   clearBurst();
-  currentVisible=fringeVisible=false;power=0;
  }
- function draw(p,yaw,phase,t,dt,speed,pitch,bank,vertical,beat){
+ function shed(emitter,p,yaw,t,speed,pitch,bank,vertical,load,reduced){
+  const {side,wisps,index}=emitter;
+  const sin=Math.sin(yaw),cos=Math.cos(yaw);
+  const variation=.5+.5*Math.sin(t*9.1+side*2.3);
+  const carry=speed*(.77+.06*variation);
+  const flank=side*(.77+.26*load+.12*variation),back=.43+.26*variation;
+  const spread=side*(.45+.56*variation);
+  wisps[index].puff={
+   x:p.x+cos*flank-sin*back,y:p.y+.82+side*bank*.18,z:p.z-sin*flank-cos*back,
+   dx:sin*carry+cos*spread,dy:vertical*.75-.37,dz:cos*carry-sin*spread,
+   t,life:.27+.07*load+.055*variation,yaw,pitch,bank,variation,
+   load:load*clamp(.87+side*bank*.43,.63,1.21)
+  };
+  emitter.index=1-index;
+  emitter.next=t+(reduced?.34:.19)+.075*(1-load)+.05*variation;
+ }
+ function drawWisp(wisp,side,t){
+  const f=wisp.puff;
+  if(!f)return;
+  const age=t-f.t,progress=age/f.life;
+  if(progress>=1){clearWisp(wisp);return;}
+  const build=MathUtils.smoothstep(progress,0,.20);
+  const fade=1-MathUtils.smoothstep(progress,.38,1);
+  const breadth=Math.max(.001,Math.sqrt(build*fade));
+  const width=(.44+.39*f.load+.14*progress)*breadth;
+  const curl=side*(.05+(.16+.10*f.variation)*progress);
+  r.pose(wisp.id,[f.x+f.dx*age,f.y+f.dy*age-.22*progress*progress,f.z+f.dz*age],
+   orient(f.yaw+curl,f.pitch*.70-.10*progress,f.bank*.51+side*(.14+.28*progress)),
+   [side*width,width*(.93+.18*f.variation),.56+.25*f.load+.12*progress]);
+ }
+ function drawDownwash(t){
+  if(!burst)return;
+  const age=t-burst.t;
+  if(age>=.35){clearBurst();return;}
+  for(const [i,side] of sides.entries()){
+   const progress=clamp((age-i*.025)/.32,0,1);
+   const strength=MathUtils.smoothstep(progress,0,.23)*(1-MathUtils.smoothstep(progress,.32,1));
+   const reach=Math.max(.001,Math.sqrt(strength));
+   const drift=side*progress*.43;
+   const point=[burst.x+burst.dx*age+burst.cos*drift,burst.y+burst.dy*age-progress*.47,
+    burst.z+burst.dz*age-burst.sin*drift];
+   r.pose(downwash[i],point,orient(burst.yaw+side*.22*progress,burst.pitch*.43,burst.bank*.64),
+    [side*(.61+progress*.33)*reach,(.49+progress*.37)*reach,reach*.87]);
+  }
+ }
+ function draw(p,yaw,phase,t,speed,pitch,bank,vertical,beat){
   if(phase==='dash'){clear();return;}
   const inFlow=phase==='flight'||phase==='launch';
-  const target=inFlow?MathUtils.smoothstep(speed,3,43):0;
-  power+=(target-power)*(1-Math.exp(-dt*(target>power?6.5:8.7)));
-  const solid=power>.045,outer=power>.30&&!r.reducedEffects;
-  const center=[p.x,p.y+.89,p.z];
-  const sin=Math.sin(yaw),cos=Math.cos(yaw);
-  for(const [i,side] of sides.entries()){
-   const pressure=clamp(.90+side*bank*.63,.58,1.28);
-   if(solid){
-    const angle=orient(yaw+side*(.03+.065*power),pitch*.79,bank*.78);
-    r.pose(currents[i],center,angle,[side*(.36+.71*power)*pressure,.56+.49*power,.39+.74*power]);
-   }
-   if(outer){
-    const fade=MathUtils.smoothstep(power,.30,.82);
-    const span=side*(.62+.81*fade)*pressure;
-    const distant=[p.x+cos*side*.48-sin*.36,p.y+.74+side*bank*.42,p.z-sin*side*.48-cos*.36];
-    r.pose(fringes[i],distant,orient(yaw+side*(.11+.12*fade),pitch*.64,bank*.92),
-     [span,.65+.74*fade,.46+.73*fade]);
-   }
+  const load=inFlow?MathUtils.smoothstep(speed,4,43):0;
+  for(const emitter of emitters){
+   if(load>.045){
+    emitter.next??=t+(emitter.side>0?.07:0);
+    if(t>=emitter.next)shed(emitter,p,yaw,t,speed,pitch,bank,vertical,load,r.reducedEffects);
+   }else emitter.next=null;
+   for(const wisp of emitter.wisps)drawWisp(wisp,emitter.side,t);
   }
-  if(!solid&&currentVisible)park(currents);
-  if(!outer&&fringeVisible)park(fringes);
-  currentVisible=solid;fringeVisible=outer;
   if(beat){
-   const carry=speed*.54;
-   burst={center,t,yaw,pitch,bank,x:sin*carry,y:vertical*.54,z:cos*carry};
+   const sin=Math.sin(yaw),cos=Math.cos(yaw),carry=speed*.65;
+   burst={x:p.x,y:p.y+.68,z:p.z,t,yaw,pitch,bank,sin,cos,dx:sin*carry,dy:vertical*.57,dz:cos*carry};
   }
-  if(!burst)return;
-  const age=t-burst.t,progress=age/.39;
-  if(progress>=1){clearBurst();return;}
-  const strength=MathUtils.smoothstep(progress,0,.21)*(1-MathUtils.smoothstep(progress,.42,1));
-  const reach=Math.max(.001,Math.sqrt(strength));
-  const [x,y,z]=burst.center;
-  for(const [i,side] of sides.entries()){
-   const drift=side*progress*.66;
-   const point=[x+burst.x*age+Math.cos(burst.yaw)*drift,y+burst.y*age-progress*.77,z+burst.z*age-Math.sin(burst.yaw)*drift];
-   r.pose(downwash[i],point,orient(burst.yaw+side*.15*progress,burst.pitch*.46,burst.bank*.69),
-    [side*(.68+progress*.68)*reach,(.52+progress*.57)*reach,reach*1.18]);
-  }
+  drawDownwash(t);
  }
  return {prepare,draw,clear};
 }

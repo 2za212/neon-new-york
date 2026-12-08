@@ -79,7 +79,7 @@ export function flightEffects(r,orient){
  }
  function draw(p,yaw,spread,phase,age,t,dt,speed,trail,bank,lean,opening,pitch,vertical){
   const downstroke=wings.draw(spread,phase,t,dt,speed,bank,lean,opening,yaw,pitch,vertical);
-  wind.draw(p,yaw,phase,t,dt,speed,pitch,bank,vertical,downstroke);
+  wind.draw(p,yaw,phase,t,speed,pitch,bank,vertical,downstroke);
   const striking=phase==='charge'||phase==='dash';
   if(striking){
    storm??=initStorm();
