@@ -14,11 +14,13 @@ import walkable from './walkable.json';
 import {dependencies} from './asset-ids.ts';
 const spiritParameters=[{name:'spiritPulse',type:'vec4'},{name:'spiritStrength',type:'f32'}] as const;
 const spiritValues={spiritPulse:[0,0,0,0] as [number,number,number,number],spiritStrength:0};
+const spellSurface=(surfaceModule:string)=>Materials.standard({surfaceModule,parameters:[],values:{},queue:3050,
+ renderState:{cullMode:'none',depthWriteEnabled:false,blend:{color:{srcFactor:'one',dstFactor:'one'},alpha:{srcFactor:'zero',dstFactor:'one'}}}});
 export default definePack({schemaVersion:'2.0.0',plugins:true,packageId:definePackageId('8f477248-b669-4a9c-ada8-bfb5a49ecd32'),build:()=>ok({
  'texture/quay-light':quayIrradiance(),
  'texture/tenant-relief':tenantRelief(),
- 'material/realm-spell':Materials.standard({surfaceModule:'shanghai::realm_spell',parameters:[],values:{},queue:3050,
-  renderState:{cullMode:'none',depthWriteEnabled:false,blend:{color:{srcFactor:'one',dstFactor:'one'},alpha:{srcFactor:'zero',dstFactor:'one'}}}}),
+ 'material/realm-spell':spellSurface('shanghai::realm_spell'),
+ 'material/flight-flow':spellSurface('shanghai::flight_flow'),
  'material/walkable':Materials.standard({surfaceModule:'shanghai::walkable',parameters:spiritParameters,values:spiritValues}),
  'material/residence':Materials.standard({surfaceModule:'shanghai::residence',parameters:spiritParameters,values:spiritValues}),
  'material/facades':Materials.standard({surfaceModule:'shanghai::facades',parameters:[{name:'quayLight',type:'texture'},{name:'tenantRelief',type:'texture'},...spiritParameters],values:{...spiritValues,quayLight:AssetGuid.format(AssetGuid.derive(packageId,'texture/quay-light')),tenantRelief:AssetGuid.format(AssetGuid.derive(packageId,'texture/tenant-relief'))}}),
@@ -26,6 +28,6 @@ export default definePack({schemaVersion:'2.0.0',plugins:true,packageId:definePa
 'environment/night':nightSky(),
 // Do not let the mirrored foundations rise above the river and occlude the actual street.
 'material/reflection':withClipping(Materials.standard({surfaceModule:'shanghai::reflection',parameters:[],values:{},renderState:{cullMode:'none'}}),{planes:[[0,-1,0,-1.025]]}),
-'plugin/world':{kind:'plugin',module:{specifier:'./runtime.ts',export:'city'},config:{assets:[...[overlayAssets.material,...Object.values(overlayAssets.meshes)].map(id=>({$asset:id})),...[...streetDetails,...facadeRelief].map(t=>({$asset:t.guid})),...dependencies,...surfaceRefs,{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/realm-spell'))},...walkable.map(m=>({$asset:m.guid})),{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/walkable'))},{$asset:'01a23f75-b244-7207-9fc4-1d350f0ab252'},{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/residence'))},{$asset:'01a23725-30e7-788a-aed8-6661d176667e'},{$asset:'01a23725-30e7-788a-aed8-6662542f28f5'},{\u0024asset:AssetGuid.format(AssetGuid.derive(packageId,'environment/night'))},{\u0024asset:'01a23710-ae55-7fd8-9410-dd167c95b0fe'}]}},
+'plugin/world':{kind:'plugin',module:{specifier:'./runtime.ts',export:'city'},config:{assets:[...[overlayAssets.material,...Object.values(overlayAssets.meshes)].map(id=>({$asset:id})),...[...streetDetails,...facadeRelief].map(t=>({$asset:t.guid})),...dependencies,...surfaceRefs,{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/realm-spell'))},{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/flight-flow'))},...walkable.map(m=>({$asset:m.guid})),{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/walkable'))},{$asset:'01a23f75-b244-7207-9fc4-1d350f0ab252'},{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/residence'))},{$asset:'01a23725-30e7-788a-aed8-6661d176667e'},{$asset:'01a23725-30e7-788a-aed8-6662542f28f5'},{\u0024asset:AssetGuid.format(AssetGuid.derive(packageId,'environment/night'))},{\u0024asset:'01a23710-ae55-7fd8-9410-dd167c95b0fe'}]}},
  'plugin/frontend':{kind:'plugin',module:{specifier:'./runtime.ts',export:'frontend'},config:{}}
 })});

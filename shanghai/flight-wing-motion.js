@@ -57,7 +57,7 @@ export function flightWingMotion(r){
     {node:r.wingJoint(shoulder,[side*.30,.063,-.43]),segments:2,width:.55},
     {node:r.wingJoint(wrist,[side*.37,.061,-.48]),segments:3,width:.77},
     {node:r.wingJoint(wrist,[side*.80,.018,-.34]),segments:4,width:1}
-   ].map(s=>({...s,flow:[],wake:[],sampledAt:-Infinity,flowing:false}));
+   ].map(s=>({...s,flow:Array.from({length:s.segments},()=>r.spellPlane(19)),wake:[],sampledAt:-Infinity,flowing:false}));
    return {side,shoulder,wrist,wakes,films};
   });
  }
@@ -73,7 +73,6 @@ export function flightWingMotion(r){
   pair.flowing=false;pair.wake.length=0;pair.sampledAt=-Infinity;
  }
  function drawWake(pair,point,t,speed){
-  if(!pair.flow.length)pair.flow=Array.from({length:pair.segments},()=>r.spellPlane(19));
   if(t-pair.sampledAt>=.082){
    pair.wake.unshift(point);
    pair.sampledAt=t;
@@ -100,7 +99,7 @@ export function flightWingMotion(r){
   const drawn=phase!=='dash';
   if(visible!==drawn){r.showWings(mount,drawn);visible=drawn;}
   const flowing=phase==='flight'&&speed>6;
-  showFilms(flowing&&speed>10);
+  showFilms(phase==='launch'||flowing&&speed>10);
   if(!drawn){clearWake();return;}
   const glide=clamp(speed/42,0,1);
   // Cancel body pitch at the wing hinge while keeping roll around the airflow.

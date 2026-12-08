@@ -32,7 +32,9 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  function drawable(geom:typeof cube,m:typeof facade,pos:V,scale:V=[1,1,1]){
  const id=world.spawn({component:Transform,data:{pos,scale}},{component:MeshFilter,data:{assetHandle:geom}},{component:MeshRenderer,data:{materials:[m]}}).unwrap();
  owned.push(id);return id;}
- const spellMaterial=keep((await assets.load(AssetGuid.derive(packageId,'material/realm-spell'),'material')).unwrap(),h=>assets.release(h).unwrap());
+ const [spellMaterial,flightMaterial]=await Promise.all(['realm-spell','flight-flow'].map(async key=>
+  keep((await assets.load(AssetGuid.derive(packageId,'material/'+key),'material')).unwrap(),h=>assets.release(h).unwrap())));
+ const isFlightTile=(tile:number)=>tile===15||tile===16||tile>=19&&tile<=22;
  const spellQuads=new Map<number,typeof cube>();
  type WingFilm={parent:EntityHandle;pos:V;quat:Q;scale:V};
  function spellShape(tile:number,cylinder=false,film?:WingFilm){
@@ -46,15 +48,16 @@ export async function nativeRender(world:World,assets:AssetRegistry){
    for(let i=0;i<uv.length/2;i++){uv[i*2]=Math.min(.9999,uv[i*2]!)+tile;meshData.vertices[i*12+6]=uv[i*2]!;}
    geom=keep(assets.create(meshData).unwrap(),h=>assets.release(h).unwrap());spellQuads.set(key,geom);
   }
+  const material=isFlightTile(tile)?flightMaterial:spellMaterial;
   if(film){
    const {parent,pos,quat,scale}=film;
    return world.spawn({component:Transform,data:{pos,quat,scale}},
     {component:ChildOf,data:{parent}},
     {component:Visibility,data:{state:VisibilityStateValue.hidden}},
     {component:MeshFilter,data:{assetHandle:geom}},
-    {component:MeshRenderer,data:{materials:[spellMaterial]}}).unwrap();
+    {component:MeshRenderer,data:{materials:[material]}}).unwrap();
   }
-  return drawable(geom,spellMaterial,[0,-900,0]);
+  return drawable(geom,material,[0,-900,0]);
  }
  const spellPlane=(tile:number)=>spellShape(tile);
  const spellCylinder=(tile:number)=>spellShape(tile,true);
