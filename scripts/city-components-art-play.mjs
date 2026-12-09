@@ -26,7 +26,7 @@ async function selectView(page,view){
 }
 
 export async function reviewCity(play,focus){
- const streetViews=focus?focus.street.map(name=>views.shared.find(view=>view.name===name)):views.shared;
+ const streetViews=focus?[...focus.street.map(name=>views.shared.find(view=>view.name===name)),...(focus.extraStreet??[])]:views.shared;
  const overview=focus?roofViews.filter(view=>focus.roofs.includes(view.name)):roofViews;
  assert.ok(streetViews.length>0&&streetViews.every(Boolean));
 

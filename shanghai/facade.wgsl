@@ -1,8 +1,9 @@
 #define_import_path shanghai::facades
 #import shanghai::spirit_contact::{spiritContact}
+#import shanghai::sky_air::{cityAir, skySurfaceBounce}
 #import shanghai::city_night::{nightDiffuse, cityLightUv, decodeCitySpill, buildingFixture, facadeFixture, componentRoomKey, roomEmission, cityGlass, legacyUse, atlasUse, citySurfaceSpill}
 #import forgeax_material::surface_v1::{SurfaceData, SurfaceInput}
-#import forgeax_material::parameters::{material, quayLight, quayLight_sampler, tenantRelief, tenantRelief_sampler, cityFixtures, citySpill, citySpill_sampler}
+#import forgeax_material::parameters::{material, quayLight, quayLight_sampler, tenantRelief, tenantRelief_sampler, cityFixtures, citySpill, citySpill_sampler, airGlow, airGlow_sampler}
 
 fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let wp=input.positionWS;
@@ -15,7 +16,8 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
 #endif
  let base=input.vertexColor.rgb*input.vertexColor.rgb;
  let n=normalize(input.vertexNormalWS);
- let diffuse=nightDiffuse(n);
+ let moon=material.skyWeather.xyz;
+ let diffuse=nightDiffuse(n,moon);
  let view=normalize(input.viewDirectionWS);
  let st=input.uv1.x; var c=base*diffuse;
  // Interpolation can place the first bay style just below 50 on a rasterized face.
@@ -73,7 +75,7 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   if(family.a<1.){family=vec4<f32>(1.,.47,.19,1.);}
   let key=componentRoomKey(tag,st);
   let lamp=roomEmission(family.a,family.rgb,key,uv,near,select(0.,1.,st>86.5),wp.y<2.85);
-  c=cityGlass(n,uv,near)*mix(vec3<f32>(1.),base,.34)+lamp;
+  c=cityGlass(n,moon,uv,near)*mix(vec3<f32>(1.),base,.34)+lamp;
  }
  else if(st>81.5 && st<82.5){
   // Under-canopy bounce is painted into the recessed bay's backing blocks.
@@ -100,7 +102,7 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let transom=(1.-smoothstep(.012,.043,abs(inside.y-select(.68,.77,factory))))*fine;
   let sill=(1.-smoothstep(.01,.052,abs(inside.y-.044)))*fine;
   let buildingUse=legacyUse(st);
-  let room=cityGlass(n,inside,fine)*.76
+  let room=cityGlass(n,moon,inside,fine)*.76
    +roomEmission(buildingUse.a,buildingUse.rgb,cell+vec2<f32>(fract(seed*.019)*97.,fract(seed*.067)*99.),
      inside,fine,.45,wp.y<3.75)*select(.74,1.12,office);
   let glazing=mix(room,trim,max(frame,max(post,transom)));
@@ -154,6 +156,10 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   if(road && n.y>.5){c*=mix(1.,.63+.21*quay.a,low);}
   c+=(base*.23+vec3<f32>(.054,.061,.069))*quay.rgb*low*(.36+.62*quay.a);
   c+=citySurfaceSpill(base,wp,n,view,spill,quay.a,wet);
+ }
+ if(st>=0. && st<85.9){
+  let air=cityAir(wp.xz,airGlow,airGlow_sampler).rgb;
+  c+=skySurfaceBounce(air,base,n);
  }
  // Work lamps are local to the four surveyed podiums. The nearest opening
  // lights its floor and benches, with a smooth falloff onto the sidewalk.

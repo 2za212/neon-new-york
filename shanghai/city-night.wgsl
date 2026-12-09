@@ -5,9 +5,9 @@ fn cityNoise(p:vec2<f32>)->f32 {
  return fract((q.x+q.y+19.19)*(q.x*q.y+q.x+q.y));
 }
 
-fn nightDiffuse(n:vec3<f32>)->vec3<f32> {
+fn nightDiffuse(n:vec3<f32>,skyKey:vec3<f32>)->vec3<f32> {
  let overhead=max(n.y,0.);
- let moon=max(dot(n,vec3<f32>(-.786,.275,.554)),0.);
+ let moon=max(dot(n,skyKey),0.);
  let city=max(dot(n,vec3<f32>(.685,.294,-.666)),0.);
  return vec3<f32>(.086,.114,.179)
   +overhead*vec3<f32>(.039,.061,.102)
@@ -141,11 +141,11 @@ fn roomEmission(buildingUse:f32,tint:vec3<f32>,key:vec2<f32>,uv:vec2<f32>,
  return lamp*(power*lit*recess*lightThroughGlass*(.60+.67*roll));
 }
 
-fn cityGlass(n:vec3<f32>,uv:vec2<f32>,near:f32)->vec3<f32> {
+fn cityGlass(n:vec3<f32>,skyKey:vec3<f32>,uv:vec2<f32>,near:f32)->vec3<f32> {
  let border=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
  let recess=.40+.60*smoothstep(.02,.15,border);
  let glint=(1.-smoothstep(.05,.21,abs(uv.x+uv.y*.54-.61)))*near;
- return (vec3<f32>(.007,.013,.024)+nightDiffuse(n)*(.095+.068*glint))*recess;
+ return (vec3<f32>(.007,.013,.024)+nightDiffuse(n,skyKey)*(.095+.068*glint))*recess;
 }
 
 fn legacyUse(style:f32)->vec4<f32> {

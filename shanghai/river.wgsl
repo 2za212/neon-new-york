@@ -1,7 +1,8 @@
 #define_import_path shanghai::river
 #import shanghai::spirit_contact::{spiritContact}
+#import shanghai::sky_air::{cloudUnderside, skyMoonlight}
 #import shanghai::city_night::{cityLightUv, decodeCitySpill}
-#import forgeax_material::parameters::{material, citySpill, citySpill_sampler}
+#import forgeax_material::parameters::{material, citySpill, citySpill_sampler, airGlow, airGlow_sampler, cloudPattern, cloudPattern_sampler}
 #import forgeax_material::surface_v1::{SurfaceData, SurfaceInput}
 
 fn lampRibbon(p:vec2<f32>,eye:vec3<f32>,lamp:vec2<f32>,warp:f32)->f32 {
@@ -39,7 +40,21 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let v=normalize(input.viewDirectionWS);
  let grazing=1.-clamp(v.y,0.,1.);
  let fres=grazing*grazing*grazing;
- let sky=vec3<f32>(.019,.044,.086);
+ // The broad cloud forms follow a gentler wave normal than the small lamp glints.
+ let inChannel=smoothstep(-.10,2.2,bank);
+ let skyNormal=normalize(mix(vec3<f32>(0.,1.,0.),normal,.26));
+ let skyRay=reflect(-v,skyNormal);
+ let moon=material.skyWeather.xyz;
+ let horizon=exp(-max(0.,skyRay.y)*6.7);
+ let distant=vec3<f32>(.006,.011,.026)+horizon*vec3<f32>(.017,.023,.034)
+  +skyMoonlight(skyRay,moon);
+ let ceiling=material.skyWeather.w-input.positionWS.y;
+ let airborne=p+skyRay.xz*ceiling/max(.034,skyRay.y);
+ let clouds=cloudUnderside(airborne,skyRay,input.frameTime,moon,cloudPattern,cloudPattern_sampler,airGlow,airGlow_sampler);
+ let sky=mix(vec3<f32>(.019,.044,.086),mix(distant,clouds.rgb,clouds.a*.70),inChannel);
+ let lightRay=reflect(-v,normal);
+ let moonTrack=exp(-max(0.,1.-dot(lightRay,moon))*2950.)*inChannel*(.19+.81*surfaceGrain);
+
  let rolling=smoothstep(-.72,.65,.79*drift+.43*swell);
  let base=mix(vec3<f32>(.003,.011,.024),vec3<f32>(.021,.062,.088),.17+coarse*.38*rolling+.31*surfaceGrain);
  let crestLight=coarse*crest*(.23+.77*broken*fine)*(.32+.68*fres);
@@ -58,7 +73,7 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let bankUv=cityLightUv(p+vec2<f32>(-along,-sign(v.z))*reach+vec2<f32>(2.7*band,1.2*drift));
  let bankColor=decodeCitySpill(textureSampleLevel(citySpill,citySpill_sampler,bankUv,0.).rgb);
  let reflectedBank=bankColor*(.05+.54*fres)*(.13+.87*surfaceGrain)*exp(-max(0.,bank)*.020);
- let color=mix(base,sky,.48*fres)+crestLight*vec3<f32>(.018,.052,.083)+foam*vec3<f32>(.090,.150,.164)
+ let color=mix(base,sky,.48*fres+.12*inChannel)+moonTrack*vec3<f32>(.17,.29,.51)+crestLight*vec3<f32>(.018,.052,.083)+foam*vec3<f32>(.090,.150,.164)
   +tower*lightHeight*(.14+.86*surfaceGrain)*vec3<f32>(1.38,.045,.28)
   +quay*(.09+.59*surfaceGrain)*vec3<f32>(.040,.55,.61)
   +reflectedBank;

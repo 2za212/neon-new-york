@@ -1,6 +1,6 @@
 #define_import_path shanghai::reflection
 #import shanghai::city_night::{nightDiffuse, buildingFixture, facadeFixture, componentRoomKey, roomEmission, cityGlass, legacyUse, atlasUse}
-#import forgeax_material::parameters::{cityFixtures}
+#import forgeax_material::parameters::{material, cityFixtures}
 #import forgeax_material::surface_v1::{SurfaceData, SurfaceInput}
 
 fn evaluate_surface(input:SurfaceInput)->SurfaceData {
@@ -10,14 +10,15 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let uv=input.uv0;
  let tag=input.uv1.y;
  let st=input.uv1.x;
- var reflected=base*nightDiffuse(n);
+ let moon=material.skyWeather.xyz;
+ var reflected=base*nightDiffuse(n,moon);
  if(st<-.1){
   reflected=facadeFixture(base,st,buildingFixture(cityFixtures,tag),pos.y);
  }else if(st>85.9 && st<87.5){
   var family=buildingFixture(cityFixtures,tag);
   if(family.a<1.){family=vec4<f32>(1.,.47,.19,1.);}
   let key=componentRoomKey(tag,st);
-  reflected=cityGlass(n,uv,0.)*.69+roomEmission(family.a,family.rgb,key,uv,0.,select(0.,1.,st>86.5),pos.y<2.85);
+  reflected=cityGlass(n,moon,uv,0.)*.69+roomEmission(family.a,family.rgb,key,uv,0.,select(0.,1.,st>86.5),pos.y<2.85);
  }else if(st>49.5 && st<79.5){
   let buildingUse=atlasUse(floor(st-50.+.01));
   let district=floor(round(tag)/1001.);
@@ -39,7 +40,7 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let aa=vec2<f32>(.049);let pane=smoothstep(lo-aa,lo+aa,local)*(vec2<f32>(1.)-smoothstep(hi-aa,hi+aa,local));
   let inside=clamp((local-lo)/(hi-lo),vec2<f32>(0.),vec2<f32>(1.));
   let buildingUse=legacyUse(st);
-  let room=cityGlass(n,inside,0.)*.76
+  let room=cityGlass(n,moon,inside,0.)*.76
    +roomEmission(buildingUse.a,buildingUse.rgb,cell+vec2<f32>(fract(seed*.019)*97.,fract(seed*.067)*99.),
      inside,0.,.45,pos.y<3.75)*select(.74,1.12,office);
   reflected=mix(reflected,room,pane.x*pane.y);

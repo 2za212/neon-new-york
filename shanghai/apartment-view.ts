@@ -7,6 +7,7 @@ import {createPrimitiveMesh} from '@forgeax/engine/geometry';
 type Vec3=[number,number,number];
 type Quat=[number,number,number,number];
 import {groupPieces,groupedBoxMesh,type Piece} from './static-props.ts';
+import {moonDirection} from './sky-weather.ts';
 export function createApartmentView(world:World,assets:AssetRegistry){
   const ids:EntityHandle[]=[];
   const cube=assets.create(createPrimitiveMesh('cube').unwrap()).unwrap();
@@ -79,7 +80,7 @@ export function createApartmentView(world:World,assets:AssetRegistry){
  }).unwrap();
  if(tower){world.set(ids[1]!,DirectionalLight,{direction:[.505,-.808,-.303],color:[1,.584,.301],intensity:2}).unwrap();
  world.set(ids[2]!,Skylight,{color:[.558,.776,.88],groundColor:[.178,.138,.209],intensity:2.3/Math.PI}).unwrap();return;}
- world.set(ids[1]!,DirectionalLight,home?{direction:[.39,-.78,.488],color:[1,.73,.45],intensity:1.38}:{direction:[.786,-.275,-.554],color:[.39,.64,.87],intensity:1.29}).unwrap();
+ world.set(ids[1]!,DirectionalLight,home?{direction:[.39,-.78,.488],color:[1,.73,.45],intensity:1.38}:{direction:[-moonDirection[0],-moonDirection[1],-moonDirection[2]],color:[.39,.64,.87],intensity:1.29}).unwrap();
  world.set(ids[2]!,Skylight,home?{color:[1,.79,.59],groundColor:[.356,.376,.37],intensity:1.70/Math.PI}:{color:[.28,.43,.72],groundColor:[.20,.14,.26],intensity:1.25/Math.PI}).unwrap();
 },
 get meshes(){return meshCount;},

@@ -10,7 +10,7 @@ import {AssetGuid} from '@forgeax/engine/pack/guid';
 import {ChildOf,Children,Name,GlobalTransform,Transform,worldDespawnScene} from '@forgeax/engine/scene';
 import {MeshFilter,MeshRenderer,Visibility,VisibilityStateValue,Materials,SkyboxBackground,Fog,FogModeValue,CanvasTexture,PointLight} from '@forgeax/engine/render';
 import {AnimationPlayer,bindAnimationTargets} from '@forgeax/engine/animation';
-import {createPrimitiveMesh,createPlaneGeometry,createTorusGeometry} from '@forgeax/engine/geometry';
+import {createPrimitiveMesh,createPlaneGeometry,createTorusGeometry,meshFromInterleaved} from '@forgeax/engine/geometry';
 import {surfaceId,names,packageId} from './surfaces.ts';
 import {actor,cityMeshes} from './asset-ids.ts';
 import {riverBanks} from './river-channel.ts';
@@ -22,6 +22,7 @@ import {onRoof,roofSite} from './rooftop-site.js';
 import {flightWindMesh,type FlightWindShape} from './flight-wind-mesh.ts';
 import {groupedBoxMesh,type Piece} from './static-props.ts';
 import {createApartmentView} from './apartment-view.ts';
+import {cloudCeiling} from './sky-weather.ts';
 function guid(id:string){const r=AssetGuid.parse(id);if(!r.ok)throw r.error;return r.value;}
 import durationsByRole from './durations.json';
 type V=[number,number,number];type Q=[number,number,number,number];
@@ -31,7 +32,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const mesh=(type:'cube'|'sphere')=>keep(assets.create(createPrimitiveMesh(type).unwrap()).unwrap(),h=>assets.release(h).unwrap());
  const cube=mesh('cube'),sphere=mesh('sphere'),ring=keep(assets.create(createTorusGeometry(1,.045,8,48).unwrap()).unwrap(),h=>assets.release(h).unwrap());
  const mat=(m:ReturnType<typeof Materials.standard>)=>keep(assets.create(m).unwrap(),h=>assets.release(h).unwrap());
- const [facade,river,reflection]=await Promise.all(names.map(async n=>keep((await assets.load(surfaceId(n),'material')).unwrap(),h=>assets.release(h).unwrap())));
+ const [facade,river,reflection,cloudMaterial]=await Promise.all(names.map(async n=>keep((await assets.load(surfaceId(n),'material')).unwrap(),h=>assets.release(h).unwrap())));
  const waterMesh=keep(assets.create(riverMesh()).unwrap(),h=>assets.release(h).unwrap());
  let waterRipple:typeof waterMesh|undefined;
  const palette=new Map<string,typeof facade>();
@@ -157,9 +158,16 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  }));
 
  const sky=keep((await assets.load(AssetGuid.derive(packageId,'environment/night'),'equirect')).unwrap(),h=>assets.release(h).unwrap());
- owned.push(world.spawn({component:SkyboxBackground,data:{equirect:sky}}).unwrap());drawable(waterMesh,river,[0,0,0]);
+ owned.push(world.spawn({component:SkyboxBackground,data:{equirect:sky}}).unwrap());
+ const cloudDeck=keep(assets.create(meshFromInterleaved(new Float32Array([
+  -3850,0,-3050,0,-1,0,0,0, 3850,0,-3050,0,-1,0,1,0,
+  -3850,0,3050,0,-1,0,0,1, 3850,0,3050,0,-1,0,1,1,
+ ]),new Uint32Array([0,1,2,2,1,3])).unwrap()).unwrap(),h=>assets.release(h).unwrap());
+ const cloudLayer=drawable(cloudDeck,cloudMaterial,[0,cloudCeiling,245]);
+ world.addComponent(cloudLayer,{component:Visibility,data:{state:VisibilityStateValue.hidden}}).unwrap();
+ drawable(waterMesh,river,[0,0,0]);
  const urbanHaze=.00086;
- const fog=world.spawn({component:Fog,data:{mode:FogModeValue.exp2,density:urbanHaze,color:[.030,.053,.095],maxOpacity:.82}}).unwrap();owned.push(fog);
+ const fog=world.spawn({component:Fog,data:{mode:FogModeValue.exp2,density:urbanHaze,color:[.027,.043,.072],maxOpacity:.82}}).unwrap();owned.push(fog);
  const anchor=world.spawn({component:Transform,data:{pos:[12000,0,0]}}).unwrap();owned.push(anchor);
  const fit=world.spawn({component:Transform,data:{pos:[-.0034,-.00275,-.168],scale:[1.09718,1.09718,1.09718],quat:[0,-.70710678,0,.70710678]}},{component:ChildOf,data:{parent:anchor}}).unwrap();owned.push(fit);
  const scene=keep((await assets.load(guid(actor.scene),'scene')).unwrap(),h=>assets.release(h).unwrap());
@@ -508,7 +516,15 @@ let mode='';
  transit(time:number,actor?:{x:number,y:number,z:number}){if(!advanceTraffic||time>=lastTraffic&&time-lastTraffic<1/30)return;lastTraffic=time;advanceTraffic(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
  poseSample(){const joint=jointsByName.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},
  hand(name:string){const e=jointsByName.get(name);if(!e)return;const t=world.get(e,GlobalTransform);if(!t.ok)return;return Array.from(t.value.world.slice(12,15),(v,i)=>v-(shift?.[i]??0));},
- region(next:string){if(mode===next)return;if(next==='home'&&mode==='street')retainStreetUntil=performance.now()+45000;mode=next;view.lighting(next==="home",next==="sky");world.set(fog,Fog,{density:next==='home'?0:urbanHaze}).unwrap();},
+ region(next:string){
+  if(mode===next)return;
+  if(next==='home'&&mode==='street')retainStreetUntil=performance.now()+45000;
+  mode=next;
+  view.lighting(next==='home',next==='sky');
+  const outdoors=next==='street'||next==='panorama';
+  world.set(cloudLayer,Visibility,{state:outdoors?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();
+  world.set(fog,Fog,{density:next==='home'?0:urbanHaze}).unwrap();
+ },
  camera(p:V,q:Q,a:number,fov?:number,flightPhase?:string,speed=0,settling=false){
   cameraPosition=p;
   p=project(p);
