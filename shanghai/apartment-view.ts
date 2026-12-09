@@ -16,9 +16,9 @@ export function createApartmentView(world:World,assets:AssetRegistry){
   const groupedMeshes:typeof cube[]=[];
   const indoor:EntityHandle[]=[], outdoor:EntityHandle[]=[];
   const shopLights=[
-    {pos:[118.1,2.55,-187.8] as Vec3,color:[1,.64,.40],power:27,range:8.2},
-    {pos:[110.3,2.64,-189.2] as Vec3,color:[.56,.82,.91],power:17,range:7.5},
-    {pos:[55.95,2.39,-133.63] as Vec3,color:[1,.72,.48],power:12,range:5.6},
+    {pos:[118.1,2.55,-187.8] as Vec3,color:[1,.24,.18],power:49,range:9.8},
+    {pos:[110.3,2.64,-189.2] as Vec3,color:[.20,.82,1],power:37,range:9.0},
+    {pos:[55.95,2.39,-133.63] as Vec3,color:[1,.52,.19],power:27,range:7.1},
     // Local work lights keep combat silhouettes readable without washing out the city.
     ...([[128,198,1],[-1100,249,1],[-1065,249,1],[-1065,214,1],[-1030,249,1],[163,198,8],[128,233,1],[20,340,1]] as [number,number,number][]).flatMap(([x,z,y])=>[
       {pos:[x-6,y+4.5,z+2] as Vec3,color:[.70,.86,1],power:110,range:17},
@@ -73,14 +73,14 @@ export function createApartmentView(world:World,assets:AssetRegistry){
    for(const id of entities)world.set(id,Visibility,{state:visible?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();
  }
  world.set(camera,Camera,{
-   bloom:reducedEffects?BLOOM_DISABLED:BLOOM_ENABLED,bloomThreshold:home?.98:tower?.86:.74,
-   bloomSmoothWidth:.26,bloomIntensity:home?.10:tower?.18:.26,bloomRadius:home?.18:.36,
+   bloom:reducedEffects?BLOOM_DISABLED:BLOOM_ENABLED,bloomThreshold:home?.98:tower?.86:.54,
+   bloomSmoothWidth:home||tower?.26:.22,bloomIntensity:home?.10:tower?.18:.43,bloomRadius:home?.18:tower?.36:.48,
    antialias:ANTIALIAS_FXAA
  }).unwrap();
  if(tower){world.set(ids[1]!,DirectionalLight,{direction:[.505,-.808,-.303],color:[1,.584,.301],intensity:2}).unwrap();
  world.set(ids[2]!,Skylight,{color:[.558,.776,.88],groundColor:[.178,.138,.209],intensity:2.3/Math.PI}).unwrap();return;}
- world.set(ids[1]!,DirectionalLight,home?{direction:[.39,-.78,.488],color:[1,.73,.45],intensity:1.38}:{direction:[.824,-.266,-.501],color:[.292,.578,.738],intensity:1.22}).unwrap();
- world.set(ids[2]!,Skylight,home?{color:[1,.79,.59],groundColor:[.356,.376,.37],intensity:1.70/Math.PI}:{color:[.309,.402,.658],groundColor:[.235,.102,.175],intensity:1.13/Math.PI}).unwrap();
+ world.set(ids[1]!,DirectionalLight,home?{direction:[.39,-.78,.488],color:[1,.73,.45],intensity:1.38}:{direction:[.786,-.275,-.554],color:[.39,.64,.87],intensity:1.29}).unwrap();
+ world.set(ids[2]!,Skylight,home?{color:[1,.79,.59],groundColor:[.356,.376,.37],intensity:1.70/Math.PI}:{color:[.28,.43,.72],groundColor:[.20,.14,.26],intensity:1.25/Math.PI}).unwrap();
 },
 get meshes(){return meshCount;},
     dispose(){

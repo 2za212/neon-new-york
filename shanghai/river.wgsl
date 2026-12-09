@@ -1,6 +1,7 @@
 #define_import_path shanghai::river
 #import shanghai::spirit_contact::{spiritContact}
-#import forgeax_material::parameters::{material}
+#import shanghai::city_night::{cityLightUv, decodeCitySpill}
+#import forgeax_material::parameters::{material, citySpill, citySpill_sampler}
 #import forgeax_material::surface_v1::{SurfaceData, SurfaceInput}
 
 fn lampRibbon(p:vec2<f32>,eye:vec3<f32>,lamp:vec2<f32>,warp:f32)->f32 {
@@ -24,7 +25,11 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let swell=sin(.152*u-.113*breadth+.32*drift);
  let band=sin(.238*u+.78*breadth+.51*swell+.20*drift);
  let ripple=sin(.57*u-1.72*breadth+.49*drift);
+#ifdef RAY_SURFACE_CONTEXT
+ let footprint=max(input.uvFootprint0.x,input.uvFootprint0.y);
+#else
  let footprint=max(fwidth(u),fwidth(breadth));
+#endif
  let fine=1.-smoothstep(.23,1.8,footprint);
  let coarse=1.-smoothstep(1.0,7.0,footprint);
  let crest=smoothstep(.23,.97,band+.30*drift)*smoothstep(-.55,.6,swell);
@@ -34,9 +39,9 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let v=normalize(input.viewDirectionWS);
  let grazing=1.-clamp(v.y,0.,1.);
  let fres=grazing*grazing*grazing;
- let sky=vec3<f32>(.035,.048,.074);
+ let sky=vec3<f32>(.019,.044,.086);
  let rolling=smoothstep(-.72,.65,.79*drift+.43*swell);
- let base=mix(vec3<f32>(.003,.014,.024),vec3<f32>(.024,.085,.108),.21+coarse*.42*rolling+.31*surfaceGrain);
+ let base=mix(vec3<f32>(.003,.011,.024),vec3<f32>(.021,.062,.088),.17+coarse*.38*rolling+.31*surfaceGrain);
  let crestLight=coarse*crest*(.23+.77*broken*fine)*(.32+.68*fres);
  // Thin intermittent foam follows the shoreline and stretches downstream.
  let shore=smoothstep(-.24,.25,bank)*(1.-smoothstep(.28,2.45,bank));
@@ -47,9 +52,19 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let projectedHeight=length(ray)*v.y/max(.09,length(v.xz));
  let lightHeight=smoothstep(13.,54.,projectedHeight)*(1.-smoothstep(122.,165.,projectedHeight));
  let quay=lampRibbon(p,v,vec2<f32>(107.93,164.15),warp)*(1.-smoothstep(22.,122.,length(vec2<f32>(107.93,164.15)-p)));
- let color=mix(base,sky,.45*fres)+crestLight*vec3<f32>(.020,.054,.075)+foam*vec3<f32>(.100,.156,.155)
-  +tower*lightHeight*(.13+.87*surfaceGrain)*vec3<f32>(1.05,.088,.32)
-  +quay*(.06+.49*surfaceGrain)*vec3<f32>(.054,.43,.41);
- return SurfaceData(vec3<f32>(0.),normal,0.,1.,color*.68+
-  spiritContact(input.positionWS,normal,material.spiritPulse,material.spiritStrength),1.,mix(.90,.64,fres),0.);
+ // Follow the lights on the opposite bank as the viewpoint changes.
+ let along=clamp(v.x/max(.15,abs(v.z)),-1.4,1.4);
+ let reach=min(52.,max(0.,bank)+5.5);
+ let bankUv=cityLightUv(p+vec2<f32>(-along,-sign(v.z))*reach+vec2<f32>(2.7*band,1.2*drift));
+ let bankColor=decodeCitySpill(textureSampleLevel(citySpill,citySpill_sampler,bankUv,0.).rgb);
+ let reflectedBank=bankColor*(.05+.54*fres)*(.13+.87*surfaceGrain)*exp(-max(0.,bank)*.020);
+ let color=mix(base,sky,.48*fres)+crestLight*vec3<f32>(.018,.052,.083)+foam*vec3<f32>(.090,.150,.164)
+  +tower*lightHeight*(.14+.86*surfaceGrain)*vec3<f32>(1.38,.045,.28)
+  +quay*(.09+.59*surfaceGrain)*vec3<f32>(.040,.55,.61)
+  +reflectedBank;
+ // Fade at the edge of the harbour so distant water disappears into the sky.
+ let mapEdge=length(p/vec2<f32>(3700.,3600.));
+ let horizonFade=1.-smoothstep(.61,.83,mapEdge);
+ return SurfaceData(vec3<f32>(0.),normal,0.,1.,color*.78+
+  spiritContact(input.positionWS,normal,material.spiritPulse,material.spiritStrength),1.,mix(.88,.63,fres)*horizonFade,0.);
 }

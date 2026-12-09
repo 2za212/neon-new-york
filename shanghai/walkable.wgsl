@@ -1,6 +1,7 @@
 #define_import_path shanghai::walkable
 #import shanghai::spirit_contact::{spiritContact}
-#import forgeax_material::parameters::{material}
+#import shanghai::city_night::{cityLightUv, decodeCitySpill, citySurfaceSpill}
+#import forgeax_material::parameters::{material, citySpill, citySpill_sampler}
 #import forgeax_material::surface_v1::{SurfaceData, SurfaceInput}
 fn grainNoise(p:vec2<f32>)->f32{
  let q=fract(p*vec2<f32>(.1031,.11369)); return fract((q.x+q.y+19.19)*(q.x*q.y+q.x+q.y));
@@ -34,9 +35,13 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData{
  let key=max(0.,dot(n,normalize(vec3<f32>(-.53,.83,.36))));
  let rim=max(0.,dot(n,normalize(vec3<f32>(.75,.29,-.59))));
  let sun=vec3<f32>(.49,.53,.53)+key*vec3<f32>(.64,.51,.38)+rim*.12;
- let neon=vec3<f32>(.25,.34,.41)+key*vec3<f32>(.35,.40,.41)+rim*vec3<f32>(.28,.15,.16);
+ let neon=vec3<f32>(.14,.20,.30)+key*vec3<f32>(.28,.40,.47)+rim*vec3<f32>(.26,.08,.18);
  let base=input.vertexColor.rgb*input.vertexColor.rgb;
  var c=base*mix(sun,neon,night)*mix(1.,v,fade);
  if(id==5.){c=base*mix(1.32,1.64,night);}
+ if(night>.5 && id!=5. && abs(input.positionWS.y)<5.){
+  let spill=decodeCitySpill(textureSampleLevel(citySpill,citySpill_sampler,cityLightUv(input.positionWS.xz),0.).rgb);
+  c+=citySurfaceSpill(base,input.positionWS,n,normalize(input.viewDirectionWS),spill,.66,.26);
+ }
  return SurfaceData(vec3<f32>(0.),n,0.,1.,c+spiritContact(input.positionWS,n,material.spiritPulse,material.spiritStrength),1.,1.,0.);
 }

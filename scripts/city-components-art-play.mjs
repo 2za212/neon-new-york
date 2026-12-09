@@ -25,7 +25,11 @@ async function selectView(page,view){
  },{label:`${view.label} ${view.name}`,start},{timeout:45000});
 }
 
-export default async function(play){
+export async function reviewCity(play,focus){
+ const streetViews=focus?focus.street.map(name=>views.shared.find(view=>view.name===name)):views.shared;
+ const overview=focus?roofViews.filter(view=>focus.roofs.includes(view.name)):roofViews;
+ assert.ok(streetViews.length>0&&streetViews.every(Boolean));
+
  const {page}=play;
  await page.evaluate(view=>{
   const url=new URL(location.href);
@@ -33,7 +37,7 @@ export default async function(play){
   url.searchParams.delete('cultivation-slot');
   url.hash=new URLSearchParams({tour:[...view.eye,...view.target].join(','),site:`${view.label} ${view.name}`}).toString();
   history.replaceState(null,'',url);
- },views.shared[0]);
+ },streetViews[0]);
  await play.reload();
  await play.waitFor(s=>s.ready&&s.mode==='panorama',{read,timeoutMs:150000});
  await page.locator('html[data-forgeax-input="open"]').waitFor();
@@ -65,11 +69,13 @@ export default async function(play){
   await play.screenshot(view.name);
   result.push({id:view.id,shot:view.name,kind:kind??view.group,active:cityDetails.active,architecture:cityDetails.architecture.loaded,districts:cityDetails.districts,retries});
  };
- for(const view of views.shared){
+ for(const view of streetViews){
   await play.step(`${view.label} · ${view.id}`,()=>collect(view,view.name));
  }
- if(!process.env.CITY_COMPONENT_BASELINE){
-  for(const view of roofViews)await play.step(view.label,()=>collect(view,'roof'));
+ if(focus||!process.env.CITY_COMPONENT_BASELINE){
+  for(const view of overview)await play.step(view.label,()=>collect(view,'roof'));
+ }
+ if(!focus&&!process.env.CITY_COMPONENT_BASELINE){
   for(const view of views.special)await play.step(`${view.label} · ${view.id}`,()=>collect(view));
   assert.equal(result.length,views.shared.length+roofViews.length+58);
   await play.step('跨城区巡查后回到起点，建筑和街景重新载入',()=>collect({...views.shared[0],name:'return-to-residence'},'return'));
@@ -79,7 +85,7 @@ export default async function(play){
  const first=await page.evaluate(deliveredFrame);
  await play.advance(.25);
  assert.ok(await page.evaluate(deliveredFrame)>first);
- if(process.env.CITY_COMPONENT_FULL_TEST){
+ if(!focus&&process.env.CITY_COMPONENT_FULL_TEST){
   assert.equal(result.at(-1).districts.signDistricts,58);
   await page.evaluate(()=>{
    const url=new URL(location.href);
@@ -91,3 +97,5 @@ export default async function(play){
  }
  return {views:result};
 }
+
+export default async function(play){return await reviewCity(play);}

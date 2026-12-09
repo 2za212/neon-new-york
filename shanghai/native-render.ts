@@ -158,7 +158,8 @@ export async function nativeRender(world:World,assets:AssetRegistry){
 
  const sky=keep((await assets.load(AssetGuid.derive(packageId,'environment/night'),'equirect')).unwrap(),h=>assets.release(h).unwrap());
  owned.push(world.spawn({component:SkyboxBackground,data:{equirect:sky}}).unwrap());drawable(waterMesh,river,[0,0,0]);
- const fog=world.spawn({component:Fog,data:{mode:FogModeValue.exp2,density:.00063,color:[.05,.039,.087],maxOpacity:.80}}).unwrap();owned.push(fog);
+ const urbanHaze=.00086;
+ const fog=world.spawn({component:Fog,data:{mode:FogModeValue.exp2,density:urbanHaze,color:[.030,.053,.095],maxOpacity:.82}}).unwrap();owned.push(fog);
  const anchor=world.spawn({component:Transform,data:{pos:[12000,0,0]}}).unwrap();owned.push(anchor);
  const fit=world.spawn({component:Transform,data:{pos:[-.0034,-.00275,-.168],scale:[1.09718,1.09718,1.09718],quat:[0,-.70710678,0,.70710678]}},{component:ChildOf,data:{parent:anchor}}).unwrap();owned.push(fit);
  const scene=keep((await assets.load(guid(actor.scene),'scene')).unwrap(),h=>assets.release(h).unwrap());
@@ -507,7 +508,7 @@ let mode='';
  transit(time:number,actor?:{x:number,y:number,z:number}){if(!advanceTraffic||time>=lastTraffic&&time-lastTraffic<1/30)return;lastTraffic=time;advanceTraffic(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
  poseSample(){const joint=jointsByName.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},
  hand(name:string){const e=jointsByName.get(name);if(!e)return;const t=world.get(e,GlobalTransform);if(!t.ok)return;return Array.from(t.value.world.slice(12,15),(v,i)=>v-(shift?.[i]??0));},
- region(next:string){if(mode===next)return;if(next==='home'&&mode==='street')retainStreetUntil=performance.now()+45000;mode=next;view.lighting(next==="home",next==="sky");world.set(fog,Fog,{density:next==='home'?0:.00063}).unwrap();},
+ region(next:string){if(mode===next)return;if(next==='home'&&mode==='street')retainStreetUntil=performance.now()+45000;mode=next;view.lighting(next==="home",next==="sky");world.set(fog,Fog,{density:next==='home'?0:urbanHaze}).unwrap();},
  camera(p:V,q:Q,a:number,fov?:number,flightPhase?:string,speed=0,settling=false){
   cameraPosition=p;
   p=project(p);
@@ -550,7 +551,7 @@ let mode='';
   const streetLevel=mode==='street'||mode==='panorama'&&p[1]<8;
   // Panorama cameras do not approach surfaces as closely as the walking camera.
   const near=mode==='home'?.055:mode==='panorama'&&p[1]>=8?.55:.13;
-  view.camera(p,q,a,streetLevel?.78:1.03,fov??(mode==="panorama"?53*Math.PI/180:Math.PI/3),near);},
+  view.camera(p,q,a,streetLevel?.91:1.03,fov??(mode==="panorama"?53*Math.PI/180:Math.PI/3),near);},
  actor(p:V,yaw:number,visible:boolean,pitch=0,roll=0){
   const sy=Math.sin(yaw/2),cy=Math.cos(yaw/2);
   let quat:Q=[0,sy,0,cy];

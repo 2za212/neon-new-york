@@ -6,6 +6,7 @@ import {definePack,definePackageId} from '@forgeax/engine/pack/source';
 import {ok} from '@forgeax/engine/types';
 import {tenantRelief} from './tenant-relief.ts';
 import {quayIrradiance} from './quay-irradiance.ts';
+import {cityNightTextures} from './city-night-light.ts';
 import {nightSky} from './night-sky.ts';
 import {AssetGuid} from '@forgeax/engine/pack/guid';
 import {packageId} from './surfaces.ts';
@@ -17,19 +18,25 @@ const spiritParameters=[{name:'spiritPulse',type:'vec4'},{name:'spiritStrength',
 const spiritValues={spiritPulse:[0,0,0,0] as [number,number,number,number],spiritStrength:0};
 const spellSurface=(surfaceModule:string)=>Materials.standard({surfaceModule,parameters:[],values:{},queue:3050,
  renderState:{cullMode:'none',depthWriteEnabled:false,blend:{color:{srcFactor:'one',dstFactor:'one'},alpha:{srcFactor:'zero',dstFactor:'one'}}}});
-export default definePack({schemaVersion:'2.0.0',plugins:true,packageId:definePackageId('8f477248-b669-4a9c-ada8-bfb5a49ecd32'),build:()=>ok({
+const fixturesParameter={name:'cityFixtures',type:'texture'} as const;
+const spillParameter={name:'citySpill',type:'texture'} as const;
+function nightTexture(key:string){return AssetGuid.format(AssetGuid.derive(packageId,'texture/'+key));}
+const roomFixtures=nightTexture('night-fixtures'),streetSpill=nightTexture('night-spill');
+export default definePack({schemaVersion:'2.0.0',plugins:true,packageId:definePackageId('8f477248-b669-4a9c-ada8-bfb5a49ecd32'),build:()=>{const night=cityNightTextures();return ok({
+ 'texture/night-fixtures':night.fixtures,
+ 'texture/night-spill':night.spill,
  'texture/quay-light':quayIrradiance(),
  'texture/tenant-relief':tenantRelief(),
  'material/realm-spell':spellSurface('shanghai::realm_spell'),
  'material/flight-flow':spellSurface('shanghai::flight_flow'),
  'material/spirit-scan':spellSurface('shanghai::spirit_scan'),
- 'material/walkable':Materials.standard({surfaceModule:'shanghai::walkable',parameters:spiritParameters,values:spiritValues}),
+ 'material/walkable':Materials.standard({surfaceModule:'shanghai::walkable',parameters:[...spiritParameters,spillParameter],values:{...spiritValues,citySpill:streetSpill}}),
  'material/residence':Materials.standard({surfaceModule:'shanghai::residence',parameters:spiritParameters,values:spiritValues}),
- 'material/facades':Materials.standard({surfaceModule:'shanghai::facades',parameters:[{name:'quayLight',type:'texture'},{name:'tenantRelief',type:'texture'},...spiritParameters],values:{...spiritValues,quayLight:AssetGuid.format(AssetGuid.derive(packageId,'texture/quay-light')),tenantRelief:AssetGuid.format(AssetGuid.derive(packageId,'texture/tenant-relief'))}}),
-'material/river':Materials.standard({surfaceModule:'shanghai::river',parameters:spiritParameters,values:spiritValues,queue:3000,renderState:{depthWriteEnabled:false,blend:{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}}}}),
+ 'material/facades':Materials.standard({surfaceModule:'shanghai::facades',parameters:[{name:'quayLight',type:'texture'},{name:'tenantRelief',type:'texture'},fixturesParameter,spillParameter,...spiritParameters],values:{...spiritValues,cityFixtures:roomFixtures,citySpill:streetSpill,quayLight:AssetGuid.format(AssetGuid.derive(packageId,'texture/quay-light')),tenantRelief:AssetGuid.format(AssetGuid.derive(packageId,'texture/tenant-relief'))}}),
+'material/river':Materials.standard({surfaceModule:'shanghai::river',parameters:[...spiritParameters,spillParameter],values:{...spiritValues,citySpill:streetSpill},queue:3000,renderState:{depthWriteEnabled:false,blend:{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}}}}),
 'environment/night':nightSky(),
 // Do not let the mirrored foundations rise above the river and occlude the actual street.
-'material/reflection':withClipping(Materials.standard({surfaceModule:'shanghai::reflection',parameters:[],values:{},renderState:{cullMode:'none'}}),{planes:[[0,-1,0,-1.025]]}),
+'material/reflection':withClipping(Materials.standard({surfaceModule:'shanghai::reflection',parameters:[fixturesParameter],values:{cityFixtures:roomFixtures},renderState:{cullMode:'none'}}),{planes:[[0,-1,0,-1.025]]}),
 'plugin/world':{kind:'plugin',module:{specifier:'./runtime.ts',export:'city'},config:{assets:[...[overlayAssets.material,...Object.values(overlayAssets.meshes)].map(id=>({$asset:id})),...[...streetDetails,...facadeRelief,...voxelFrontage].map(t=>({$asset:t.guid})),...dependencies,...surfaceRefs,{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/realm-spell'))},{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/flight-flow'))},{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/spirit-scan'))},...walkable.map(m=>({$asset:m.guid})),{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/walkable'))},{$asset:'01a23f75-b244-7207-9fc4-1d350f0ab252'},{$asset:AssetGuid.format(AssetGuid.derive(packageId,'material/residence'))},{$asset:'01a23725-30e7-788a-aed8-6661d176667e'},{$asset:'01a23725-30e7-788a-aed8-6662542f28f5'},{\u0024asset:AssetGuid.format(AssetGuid.derive(packageId,'environment/night'))},{\u0024asset:'01a23710-ae55-7fd8-9410-dd167c95b0fe'}]}},
  'plugin/frontend':{kind:'plugin',module:{specifier:'./runtime.ts',export:'frontend'},config:{}}
-})});
+});}});
