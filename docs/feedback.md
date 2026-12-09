@@ -1,5 +1,9 @@
 # Engine feedback
 
+## 2026-12-09 导入材质与脚本材质共用阴影程序时的注册冲突
+
+ForgeaX 0.4.19 对导入的 `blade.glb` 材质和脚本创建的三档剑材质烘焙了同一个标准阴影程序。单材质烘焙和正式构建通过，但两份产物同时注册时，项目启动报 `material-artifact-conflict`，问题维度为 `param-schema`，错误列出的两份 schema 摘要一致。已让三档材质在自己的参数布局中声明并使用高亮倍率，避免与原导入材质共用同一程序特化键。
+
 ## 2026-12-09 GLB 拆分后导入保留已删除网格的覆盖项
 
 ForgeaX 0.4.19 的 `asset import` 在招牌 GLB 按街区拆分网格后导入成功，生成的元数据仍带着已删除网格的 `sourceOverrides`。随后 `project play` 在组包时以 `pack-malformed-meta` 停止，详细原因为 `unknown-source-key`。当前导入脚本用生成后的 `sourceOverrideDescriptors` 清理过期覆盖项，并检查原场景、材质和纹理的 GUID。

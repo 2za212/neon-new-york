@@ -1,4 +1,5 @@
 #define_import_path shanghai::reflection
+#import shanghai::cel_fog::{cityFogAmounts, cityOpaqueFog}
 #import shanghai::city_night::{nightDiffuse, buildingFixture, facadeFixture, componentRoomKey, roomEmission, cityGlass, legacyUse, atlasUse}
 #import forgeax_material::parameters::{material, cityFixtures}
 #import forgeax_material::surface_v1::{SurfaceData, SurfaceInput}
@@ -45,5 +46,7 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
      inside,0.,.45,pos.y<3.75)*select(.74,1.12,office);
   reflected=mix(reflected,room,pane.x*pane.y);
  }
- return SurfaceData(vec3<f32>(0.),n,0.,1.,reflected*vec3<f32>(.39,.51,.59),1.,1.,0.);
+ let lit=reflected*vec3<f32>(.39,.51,.59);
+ let fog=cityFogAmounts(input.positionWS,material.celFogPlane,material.celFog.w,material.celFogMax);
+ return SurfaceData(vec3<f32>(0.),n,0.,1.,cityOpaqueFog(lit,material.celFog.rgb,fog),1.,1.,0.);
 }

@@ -9,10 +9,10 @@ fn nightDiffuse(n:vec3<f32>,skyKey:vec3<f32>)->vec3<f32> {
  let overhead=max(n.y,0.);
  let moon=max(dot(n,skyKey),0.);
  let city=max(dot(n,vec3<f32>(.685,.294,-.666)),0.);
- return vec3<f32>(.086,.114,.179)
+ return vec3<f32>(.078,.098,.190)
   +overhead*vec3<f32>(.039,.061,.102)
   +moon*vec3<f32>(.093,.201,.298)
-  +city*vec3<f32>(.129,.036,.119);
+  +city*vec3<f32>(.151,.036,.153);
 }
 
 fn cityLightUv(p:vec2<f32>)->vec2<f32> {

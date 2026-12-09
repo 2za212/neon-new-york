@@ -1,4 +1,5 @@
 #define_import_path shanghai::facades
+#import shanghai::cel_fog::{cityFogAmounts, cityOpaqueFog}
 #import shanghai::spirit_contact::{spiritContact}
 #import shanghai::sky_air::{cityAir, skySurfaceBounce}
 #import shanghai::city_night::{nightDiffuse, cityLightUv, decodeCitySpill, buildingFixture, facadeFixture, componentRoomKey, roomEmission, cityGlass, legacyUse, atlasUse, citySurfaceSpill}
@@ -145,6 +146,11 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let textureFade=1.-smoothstep(.025,.14,max(uvWidth.x,uvWidth.y));
   c*=1.+(mineral-.5)*.105*textureFade;
  }
+ // Give solid walls and streets a native diffuse share so directional
+ // shadows reach them. Lamp and window emission stays on the authored path.
+ let structural=st>=0. && st<85.9 && (st<13.5 || st>=45.5);
+ let receiverAlbedo=select(vec3<f32>(0.),base*.34,structural);
+ c*=select(1.,.82,structural);
  let mapUV=cityLightUv(wp.xz);
  if(st>=0. && st<90. && wp.y<23.){
   let quay=textureSampleLevel(quayLight,quayLight_sampler,mapUV,0.);
@@ -229,5 +235,8 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
    c+=(base*.38+vec3<f32>(.085))*tint.rgb*falloff*falloff*(1.-smoothstep(.35,.9,abs(wp.y-tint.a)));
   }
  }
- return SurfaceData(vec3<f32>(0.),n,0.,1.,c+spiritContact(input.positionWS,n,material.spiritPulse,material.spiritStrength),1.,1.,0.);
+ let lit=c+spiritContact(wp,n,material.spiritPulse,material.spiritStrength);
+ let fog=cityFogAmounts(wp,material.celFogPlane,material.celFog.w,material.celFogMax);
+ let albedo=receiverAlbedo*((1.-fog.y)/(1.-fog.x));
+ return SurfaceData(albedo,n,0.,1.,cityOpaqueFog(lit,material.celFog.rgb,fog),1.,1.,0.);
 }

@@ -6,8 +6,10 @@
   "license": "Apache-2.0",
   "packageManager": "pnpm@12.15.0",
   "scripts": {
+    "predev": "node scripts/prepare-cel-shaders.mjs",
     "dev": "forgeax dev start",
     "build": "node scripts/build.mjs",
+    "prepackage": "node scripts/prepare-cel-shaders.mjs",
     "package": "forgeax project package",
     "serve": "forgeax project preview",
     "preview": "forgeax project preview --port 8943",

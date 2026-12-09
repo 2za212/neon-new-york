@@ -8,7 +8,7 @@ import type {World,EntityHandle} from '@forgeax/engine/ecs';
 import type {AssetRegistry} from '@forgeax/engine/assets-runtime';
 import {AssetGuid} from '@forgeax/engine/pack/guid';
 import {ChildOf,Children,Name,GlobalTransform,Transform,worldDespawnScene} from '@forgeax/engine/scene';
-import {MeshFilter,MeshRenderer,Visibility,VisibilityStateValue,Materials,SkyboxBackground,Fog,FogModeValue,CanvasTexture,PointLight} from '@forgeax/engine/render';
+import {MeshFilter,MeshRenderer,Visibility,VisibilityStateValue,Materials,SkyboxBackground,Fog,FogModeValue,CanvasTexture,PointLight,ShadowParticipation} from '@forgeax/engine/render';
 import {AnimationPlayer,bindAnimationTargets} from '@forgeax/engine/animation';
 import {createPrimitiveMesh,createPlaneGeometry,createTorusGeometry,meshFromInterleaved} from '@forgeax/engine/geometry';
 import {surfaceId,names,packageId} from './surfaces.ts';
@@ -23,6 +23,8 @@ import {flightWindMesh,type FlightWindShape} from './flight-wind-mesh.ts';
 import {groupedBoxMesh,type Piece} from './static-props.ts';
 import {createApartmentView} from './apartment-view.ts';
 import {cloudCeiling} from './sky-weather.ts';
+import {cityFog} from './cel-fog.ts';
+import {bladeCelId,residentCelId} from './cel-actors.ts';
 function guid(id:string){const r=AssetGuid.parse(id);if(!r.ok)throw r.error;return r.value;}
 import durationsByRole from './durations.json';
 type V=[number,number,number];type Q=[number,number,number,number];
@@ -33,13 +35,27 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const cube=mesh('cube'),sphere=mesh('sphere'),ring=keep(assets.create(createTorusGeometry(1,.045,8,48).unwrap()).unwrap(),h=>assets.release(h).unwrap());
  const mat=(m:ReturnType<typeof Materials.standard>)=>keep(assets.create(m).unwrap(),h=>assets.release(h).unwrap());
  const [facade,river,reflection,cloudMaterial]=await Promise.all(names.map(async n=>keep((await assets.load(surfaceId(n),'material')).unwrap(),h=>assets.release(h).unwrap())));
+ const fogSurfaces=[facade,reflection,river];
+ let fogPlane:Q=[0,0,0,0];
+ function updateFogPlane(p:V,q:Q,indoors:boolean){
+  const [x,y,z,w]=q;
+  const nx=-2*(x*z+w*y),ny=2*(w*x-y*z),nz=2*(x*x+y*y)-1;
+  const next:Q=indoors?[0,0,0,0]:[nx,ny,nz,-(nx*p[0]+ny*p[1]+nz*p[2])];
+  if(next.every((value,i)=>Math.abs(value-fogPlane[i]!)<.00001))return;
+  fogPlane=next;
+  for(const material of fogSurfaces)assets.update(material,{values:{celFogPlane:fogPlane}}).unwrap();
+ }
  const waterMesh=keep(assets.create(riverMesh()).unwrap(),h=>assets.release(h).unwrap());
  let waterRipple:typeof waterMesh|undefined;
  const palette=new Map<string,typeof facade>();
  let cameraPosition:V|undefined;
  function surface(color:string,lit:boolean){const k=color+lit;if(!palette.has(k))palette.set(k,mat(lit?Materials.unlit(color):Materials.standard({baseColor:color,roughness:.77,specular:.12})));return palette.get(k)!;}
  function spawnDrawable(geom:typeof cube,m:typeof facade,pos:V,scale:V){
-  return world.spawn({component:Transform,data:{pos,scale}},{component:MeshFilter,data:{assetHandle:geom}},{component:MeshRenderer,data:{materials:[m]}}).unwrap();
+  const id=world.spawn({component:Transform,data:{pos,scale}},{component:MeshFilter,data:{assetHandle:geom}},{component:MeshRenderer,data:{materials:[m]}}).unwrap();
+  if(m===reflection||m===river||m===cloudMaterial){
+   world.addComponent(id,{component:ShadowParticipation,data:{cast:false,receive:false}}).unwrap();
+  }
+  return id;
  }
  function drawable(geom:typeof cube,m:typeof facade,pos:V,scale:V=[1,1,1]){
   const id=spawnDrawable(geom,m,pos,scale);owned.push(id);return id;
@@ -166,14 +182,23 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  const cloudLayer=drawable(cloudDeck,cloudMaterial,[0,cloudCeiling,245]);
  world.addComponent(cloudLayer,{component:Visibility,data:{state:VisibilityStateValue.hidden}}).unwrap();
  drawable(waterMesh,river,[0,0,0]);
- const urbanHaze=.00086;
- const fog=world.spawn({component:Fog,data:{mode:FogModeValue.exp2,density:urbanHaze,color:[.027,.043,.072],maxOpacity:.82}}).unwrap();owned.push(fog);
+ const fog=world.spawn({component:Fog,data:{mode:FogModeValue.exp2,...cityFog}}).unwrap();owned.push(fog);
  const anchor=world.spawn({component:Transform,data:{pos:[12000,0,0]}}).unwrap();owned.push(anchor);
  const fit=world.spawn({component:Transform,data:{pos:[-.0034,-.00275,-.168],scale:[1.09718,1.09718,1.09718],quat:[0,-.70710678,0,.70710678]}},{component:ChildOf,data:{parent:anchor}}).unwrap();owned.push(fit);
  const scene=keep((await assets.load(guid(actor.scene),'scene')).unwrap(),h=>assets.release(h).unwrap());
  const skin=keep((await assets.load(guid(actor.skin),'skin')).unwrap(),h=>assets.release(h).unwrap());
+ const residentCel=keep((await assets.load(residentCelId,'material')).unwrap(),h=>assets.release(h).unwrap());
  const instance=assets.instantiate(scene,world,fit).unwrap();const joints:EntityHandle[]=[];
- function collect(parent:EntityHandle){const c=world.get(parent,Children);if(!c.ok)return;for(const e of c.value.entities){const child=e as EntityHandle;if(world.get(child,Name).ok)joints.push(child);collect(child);}}
+ function collect(parent:EntityHandle){
+  const children=world.get(parent,Children);
+  if(!children.ok)return;
+  for(const entity of children.value.entities){
+   const child=entity as EntityHandle;
+   if(world.get(child,Name).ok)joints.push(child);
+   if(world.get(child,MeshRenderer).ok)world.set(child,MeshRenderer,{materials:[residentCel]}).unwrap();
+   collect(child);
+  }
+ }
  collect(instance);const root=joints.find(e=>world.get(e,Name).unwrap().value==='ResidentRig');if(!root)throw Error('ResidentRig is missing');
  const residentClips=Object.keys(actor.clips) as (keyof typeof actor.clips)[];
  const clips=await Promise.all(residentClips.map(async k=>keep((await assets.load(guid(actor.clips[k]),'animation-clip')).unwrap(),h=>assets.release(h).unwrap())));
@@ -190,7 +215,7 @@ export async function nativeRender(world:World,assets:AssetRegistry){
  world.set(root,AnimationPlayer,{clips,times:clips.map(()=>0),weights,speeds:clips.map(()=>1)}).unwrap();
  let lastGlide=-1;
  const bladeMesh=keep((await assets.load(guid('01a23725-30e7-788a-aed8-6661d176667e'),'mesh')).unwrap(),h=>assets.release(h).unwrap());
- const bladeMat=keep((await assets.load(guid('01a23725-30e7-788a-aed8-6662542f28f5'),'material')).unwrap(),h=>assets.release(h).unwrap());
+ const bladeMat=keep((await assets.load(bladeCelId,'material')).unwrap(),h=>assets.release(h).unwrap());
  let signage:EntityHandle|undefined;
  const districtSigns=new Map<string,{id:EntityHandle;visible:boolean}>();
  const fleet=new Map<string,typeof cube>();
@@ -523,11 +548,12 @@ let mode='';
   view.lighting(next==='home',next==='sky');
   const outdoors=next==='street'||next==='panorama';
   world.set(cloudLayer,Visibility,{state:outdoors?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();
-  world.set(fog,Fog,{density:next==='home'?0:urbanHaze}).unwrap();
+  world.set(fog,Fog,{density:next==='home'?0:cityFog.density}).unwrap();
  },
  camera(p:V,q:Q,a:number,fov?:number,flightPhase?:string,speed=0,settling=false){
   cameraPosition=p;
   p=project(p);
+  updateFogPlane(p,q,mode==='home');
   if(mode==='street'&&!shift&&cityLoadSettled)warmFlightSurface(p,q);
   flightCamera=!!flightPhase;flightSpeed=speed;
   holdDistricts=settling||flightPhase==='charge'||flightPhase==='dash';
@@ -564,10 +590,10 @@ let mode='';
     nearDetails.update(p[0],p[2],!shift&&mode!=="home"&&p[1]<100);
   }
   const visible=reflectionVisible(p,flightCamera);if(visible!==showMirrors){showMirrors=visible;for(const district of districts.values())if(district.mirror!==undefined)world.set(district.mirror,Visibility,{state:visible?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();}
-  const streetLevel=mode==='street'||mode==='panorama'&&p[1]<8;
+  const outdoors=mode==='street'||mode==='panorama';
   // Panorama cameras do not approach surfaces as closely as the walking camera.
   const near=mode==='home'?.055:mode==='panorama'&&p[1]>=8?.55:.13;
-  view.camera(p,q,a,streetLevel?.91:1.03,fov??(mode==="panorama"?53*Math.PI/180:Math.PI/3),near);},
+  view.camera(p,q,a,outdoors?1.06:1.03,fov??(mode==="panorama"?53*Math.PI/180:Math.PI/3),near);},
  actor(p:V,yaw:number,visible:boolean,pitch=0,roll=0){
   const sy=Math.sin(yaw/2),cy=Math.cos(yaw/2);
   let quat:Q=[0,sy,0,cy];

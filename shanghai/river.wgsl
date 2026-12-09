@@ -1,4 +1,5 @@
 #define_import_path shanghai::river
+#import shanghai::cel_fog::{cityFogAmounts}
 #import shanghai::spirit_contact::{spiritContact}
 #import shanghai::sky_air::{cloudUnderside, skyMoonlight}
 #import shanghai::city_night::{cityLightUv, decodeCitySpill}
@@ -80,6 +81,7 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  // Fade at the edge of the harbour so distant water disappears into the sky.
  let mapEdge=length(p/vec2<f32>(3700.,3600.));
  let horizonFade=1.-smoothstep(.61,.83,mapEdge);
- return SurfaceData(vec3<f32>(0.),normal,0.,1.,color*.78+
-  spiritContact(input.positionWS,normal,material.spiritPulse,material.spiritStrength),1.,mix(.88,.63,fres)*horizonFade,0.);
+ let fog=cityFogAmounts(input.positionWS,material.celFogPlane,material.celFog.w,material.celFogMax).y;
+ let lit=color*.78+spiritContact(input.positionWS,normal,material.spiritPulse,material.spiritStrength);
+ return SurfaceData(vec3<f32>(0.),normal,0.,1.,mix(lit,material.celFog.rgb,fog),1.,mix(.88,.63,fres)*horizonFade,0.);
 }

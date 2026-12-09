@@ -1,6 +1,6 @@
 import type {World,EntityHandle} from '@forgeax/engine/ecs';
 import type {AssetRegistry} from '@forgeax/engine/assets-runtime';
-import {Camera,BLOOM_DISABLED,BLOOM_ENABLED,ANTIALIAS_FXAA,MeshFilter,MeshRenderer,Materials,Visibility,VisibilityStateValue,PointLight,DirectionalLight,Skylight,TONEMAP_ACES_FILMIC,perspective,CanvasTexture} from '@forgeax/engine/render';
+import {Camera,BLOOM_DISABLED,BLOOM_ENABLED,ANTIALIAS_FXAA,MeshFilter,MeshRenderer,Materials,Visibility,VisibilityStateValue,PointLight,DirectionalLight,DirectionalShadowFilterValue,Skylight,TONEMAP_ACES_FILMIC,perspective,CanvasTexture} from '@forgeax/engine/render';
 import {Transform} from '@forgeax/engine/scene';
 import {createPrimitiveMesh} from '@forgeax/engine/geometry';
 
@@ -34,13 +34,14 @@ export function createApartmentView(world:World,assets:AssetRegistry){
   const camera=world.spawn({component:Transform,data:{pos:[0,0,3]}},{component:Camera,data:{...perspective({fov:Math.PI/3,aspect:1.6,near:.055,far:4000}),tonemap:TONEMAP_ACES_FILMIC,exposure:1.03,clearColor:[.014,.031,.047,1]}}).unwrap();
   ids.push(camera);
   ids.push(world.spawn({component:DirectionalLight,data:{
-    direction:[4/Math.sqrt(105),-8/Math.sqrt(105),5/Math.sqrt(105)],color:[1,.73,.45],intensity:1.38,castShadow:false
+    direction:[4/Math.sqrt(105),-8/Math.sqrt(105),5/Math.sqrt(105)],color:[1,.73,.45],intensity:1.38,castShadow:false,cascadeCount:1,shadowDistance:56,mapSize:2048,
+    normalBias:.036,shadowFilter:DirectionalShadowFilterValue.pcf1
   }}).unwrap());
   ids.push(world.spawn({component:Skylight,data:{
     color:[1,.79,.59],groundColor:[.356,.376,.37],intensity:1.70/Math.PI
   }}).unwrap());
   ids.push(...shopLights.map(l=>l.id));
-  let reducedEffects=false,ready=false,aspect=0,meshCount=0,exposure=0,lastFov=0,lastNear=0;
+  let reducedEffects=false,cityShadows=false,ready=false,aspect=0,meshCount=0,exposure=0,lastFov=0,lastNear=0;
   return {
     install(pieces:Piece[],street:Piece[]){
       if(ready)return;
@@ -67,15 +68,18 @@ export function createApartmentView(world:World,assets:AssetRegistry){
     },
     setReducedEffects(enabled:boolean){
       reducedEffects=enabled;
+      world.set(ids[1]!,DirectionalLight,{castShadow:cityShadows&&!enabled}).unwrap();
       world.set(camera,Camera,{bloom:enabled?BLOOM_DISABLED:BLOOM_ENABLED}).unwrap();
     },
     lighting(home:boolean,tower=false){
+ cityShadows=!home&&!tower;
+ world.set(ids[1]!,DirectionalLight,{castShadow:cityShadows&&!reducedEffects}).unwrap();
  for(const [entities,visible] of [[indoor,home],[outdoor,!home]] as const){
    for(const id of entities)world.set(id,Visibility,{state:visible?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();
  }
  world.set(camera,Camera,{
-   bloom:reducedEffects?BLOOM_DISABLED:BLOOM_ENABLED,bloomThreshold:home?.98:tower?.86:.54,
-   bloomSmoothWidth:home||tower?.26:.22,bloomIntensity:home?.10:tower?.18:.43,bloomRadius:home?.18:tower?.36:.48,
+   bloom:reducedEffects?BLOOM_DISABLED:BLOOM_ENABLED,bloomThreshold:home?.98:tower?.86:.46,
+   bloomSmoothWidth:home||tower?.26:.22,bloomIntensity:home?.10:tower?.18:.55,bloomRadius:home?.18:tower?.36:.48,
    antialias:ANTIALIAS_FXAA
  }).unwrap();
  if(tower){world.set(ids[1]!,DirectionalLight,{direction:[.505,-.808,-.303],color:[1,.584,.301],intensity:2}).unwrap();
