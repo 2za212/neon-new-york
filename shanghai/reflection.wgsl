@@ -6,6 +6,7 @@
 
 fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let base=input.vertexColor.rgb*input.vertexColor.rgb;
+ let depth=max(0.,dot(vec4<f32>(input.positionWS,1.),material.celFogPlane));
  let n=normalize(input.vertexNormalWS)*vec3<f32>(1.,-1.,1.);
  let pos=input.positionWS*vec3<f32>(1.,-1.,1.)-vec3<f32>(0.,2.04,0.);
  let uv=input.uv0;
@@ -19,7 +20,7 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   var family=buildingFixture(cityFixtures,tag);
   if(family.a<1.){family=vec4<f32>(1.,.47,.19,1.);}
   let key=componentRoomKey(tag,st);
-  reflected=cityGlass(n,moon,uv,0.)*.69+roomEmission(family.a,family.rgb,key,uv,0.,select(0.,1.,st>86.5),pos.y<2.85);
+  reflected=cityGlass(n,moon,uv,0.)*.69+roomEmission(family.a,family.rgb,key,uv,0.,select(0.,1.,st>86.5),pos.y<2.85,depth);
  }else if(st>49.5 && st<79.5){
   let buildingUse=atlasUse(floor(st-50.+.01));
   let district=floor(round(tag)/1001.);
@@ -29,7 +30,7 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let g=fract(uv);
   let glass=smoothstep(.11,.20,g.x)*(1.-smoothstep(.79,.88,g.x))
    *smoothstep(.18,.29,g.y)*(1.-smoothstep(.78,.90,g.y));
-  reflected+=roomEmission(buildingUse.a,buildingUse.rgb,key,g,0.,.25,pos.y<3.5)*glass*.64;
+  reflected+=roomEmission(buildingUse.a,buildingUse.rgb,key,g,0.,.25,pos.y<3.5,depth)*glass*.64;
  }else if(st>89.){reflected=base*1.3;}
  else if(st>13.5 && st<44.5){reflected+=base*vec3<f32>(.56,.05,.20);}
  else if(st>.4 && st<4.5 && abs(n.y)<.6){
@@ -43,10 +44,10 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let buildingUse=legacyUse(st);
   let room=cityGlass(n,moon,inside,0.)*.76
    +roomEmission(buildingUse.a,buildingUse.rgb,cell+vec2<f32>(fract(seed*.019)*97.,fract(seed*.067)*99.),
-     inside,0.,.45,pos.y<3.75)*select(.74,1.12,office);
+     inside,0.,.45,pos.y<3.75,depth)*select(.74,1.12,office);
   reflected=mix(reflected,room,pane.x*pane.y);
  }
- let lit=reflected*vec3<f32>(.39,.51,.59);
+ let lit=reflected*vec3<f32>(.34,.45,.54);
  let fog=cityFogAmounts(input.positionWS,material.celFogPlane,material.celFog.w,material.celFogMax);
  return SurfaceData(vec3<f32>(0.),n,0.,1.,cityOpaqueFog(lit,material.celFog.rgb,fog),1.,1.,0.);
 }

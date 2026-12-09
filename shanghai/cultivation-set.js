@@ -1,16 +1,16 @@
 export const PLACES={station:{label:'滨江变电站 · 灵能回收区',base:[-1030,1,249]},viaduct:{label:'高架接驳线 · 巡防站',base:[163,8,198]},clinic:{label:'滨江诊疗站 · 隔离通道',base:[128,1,233]},tower:{label:'塔下灵脉 · 监护平台',base:[20,1,340]},school:{label:'七街中学 · 体育馆',base:[12300,0,0]},home:{label:'七街里 · 201 室',base:[12000,3.06,0]},dojo:{label:'七街武馆 · 试招场',base:[12400,0,0]},lab:{label:'滨江研究站 · 监护静室',base:[12500,0,0]},cargo:{label:'滨江货场 · 调查警戒线',base:[128,1,198]},island:{label:'旧工业岛 · 调查营地',base:[-1100,1,249]}};
 export function cultivationSet(sign){
  const parts=[],identity=[0,0,0,1];
- function box(base,x,y,z,w,h,d,color,glow=false){parts.push({kind:'box',position:[base[0]+x,base[1]+y,base[2]+z],scale:[w,h,d],rotation:identity,color,glow});}
+ function box(base,x,y,z,w,h,d,color,glow=false,walkable=false,solid=false){parts.push({kind:'box',position:[base[0]+x,base[1]+y,base[2]+z],scale:[w,h,d],rotation:identity,color,glow,walkable,solid});}
  function board(base,x,y,z,text,sub){parts.push({kind:'sign',position:[base[0]+x,base[1]+y,base[2]+z],scale:[4.4,1.3,1],rotation:identity,color:'#fff',image:sign(text,sub)});}
  for(const area of ['dojo','lab','cargo','island','facility','core','station','viaduct','clinic','tower']){
   const island=PLACES.island.base,b=area==='facility'?[island[0]+35,island[1],island[2]]:area==='core'?[island[0]+35,island[1],island[2]-35]:PLACES[area].base,indoor=['dojo','lab'].includes(area);
   if(!indoor){
    // An arrival concourse with an enclosed service wing along the street.
-   box(b,0,-.22,0,24,.44,26,'#485b63');
+   box(b,0,-.22,0,24,.44,26,'#485b63',false,true);
    const label=PLACES[area]?.label.split(' · ')[0]||'工业岛采样站';
    const tint=area==='clinic'?'#80aa9e':area==='station'?'#9b7964':'#637e88';
-   box(b,0,2,-8.1,20,4,6,tint);
+   box(b,0,2,-8.1,20,4,6,tint,false,false,true);
    box(b,0,4.1,-7.8,20.6,.24,7,'#394e5b');
    for(const x of [-7,-4,4,7]){
      box(b,x,2.1,-5.06,2.3,1.55,.16,'#304653');
@@ -20,9 +20,9 @@ export function cultivationSet(sign){
    box(b,0,1.3,-5.03,2,2.6,.2,'#2c404d');
    board(b,0,3.28,-4.84,label,'值守入口 / 调查登记');
    for(const x of [-6,6]){
-     box(b,x,.52,2,3,.17,.7,'#967d69');
-     for(const dx of [-1,1])box(b,x+dx,.23,2,.18,.46,.5,'#384c58');
-     box(b,x,1.75,5,.14,3.5,.15,'#455764');
+     box(b,x,.52,2,3,.17,.7,'#967d69',false,false,true);
+     for(const dx of [-1,1])box(b,x+dx,.23,2,.18,.46,.5,'#384c58',false,false,true);
+     box(b,x,1.75,5,.14,3.5,.15,'#455764',false,false,true);
      box(b,x,3.55,5,.96,.18,.6,'#ffe3ad',true);
    }
    continue;
@@ -48,17 +48,17 @@ export function cultivationSet(sign){
   }
  }
 
- const station=PLACES.station.base;box(station,-17.5,-.12,0,12,.25,4,'#566d74');
- const clinic=PLACES.clinic.base;box(clinic,0,-.12,-17.5,4,.25,12,'#566d74');
+ const station=PLACES.station.base;box(station,-17.5,-.12,0,12,.25,4,'#566d74',false,true);
+ const clinic=PLACES.clinic.base;box(clinic,0,-.12,-17.5,4,.25,12,'#566d74',false,true);
  const high=PLACES.viaduct.base;
- for(let k=0;k<39;k++)box(high,-23+k*.285,-7+(k+.5)*7/39,0,.30,7/39,3.4,'#697b7d');
- for(const z of [-1.8,1.8])for(let k=0;k<13;k++)box(high,-23+k*.855,-6+k*7/13,z,.09,1.1,.09,'#9aa8a2');
- const tower=PLACES.tower.base;box(tower,0,-.14,28,4,.28,30,'#566d74');
+ for(let k=0;k<39;k++)box(high,-23+k*.285,-7+(k+.5)*7/39,0,.30,7/39,3.4,'#697b7d',false,true);
+ for(const z of [-1.8,1.8])for(let k=0;k<13;k++)box(high,-23+k*.855,-6+k*7/13,z,.09,1.1,.09,'#9aa8a2',false,false,true);
+ const tower=PLACES.tower.base;box(tower,0,-.14,28,4,.28,30,'#566d74',false,true);
  const pier=PLACES.cargo.base;
- box(pier,0,-.15,-22,4,.3,20,'#526a71');
- for(const x of [-2,2])for(let z=-30;z<-12;z+=3){box(pier,x,.5,z,.08,1,.08,'#627b80');box(pier,x,.95,z,.08,.06,3,'#9cae9c');}
+ box(pier,0,-.15,-22,4,.3,20,'#526a71',false,true);
+ for(const x of [-2,2])for(let z=-30;z<-12;z+=3){box(pier,x,.5,z,.08,1,.08,'#627b80',false,false,true);box(pier,x,.95,z,.08,.06,3,'#9cae9c',false,false,true);}
  const shore=PLACES.island.base;
- box(shore,17.5,-.12,0,12,.25,4,'#566d74');box(shore,35,-.12,-17.5,4,.25,12,'#566d74');
+ box(shore,17.5,-.12,0,12,.25,4,'#566d74',false,true);box(shore,35,-.12,-17.5,4,.25,12,'#566d74',false,true);
  for(const [x,z] of [[-10,-10],[45,10],[45,-45]]){box(shore,x,1.8,z,3,3.6,2,'#50656d');for(let k=0;k<7;k++)box(shore,x,1+k*.24,z+1.03,2.5,.08,.08,'#a4aaa0');box(shore,x+.8,3.8,z,.17,.65,.17,'#c5a988');}
  for(const [cx,cz] of [[0,0],[35,0],[35,-35]])for(let i=0;i<3;i++)box(shore,cx-10+i*2.5,-.7-i*.18,cz+13.5,4.3,.7,2.5+i*.6,['#526a71','#445d66','#3d5460'][i]);
  return parts;

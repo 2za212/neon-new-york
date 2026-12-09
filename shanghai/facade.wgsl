@@ -1,8 +1,9 @@
 #define_import_path shanghai::facades
 #import shanghai::cel_fog::{cityFogAmounts, cityOpaqueFog}
+#import shanghai::street_finishes::{pavingNoise, panelSeam, roofFinish, precinctFinish}
 #import shanghai::spirit_contact::{spiritContact}
 #import shanghai::sky_air::{cityAir, skySurfaceBounce}
-#import shanghai::city_night::{nightDiffuse, cityLightUv, decodeCitySpill, buildingFixture, facadeFixture, componentRoomKey, roomEmission, cityGlass, legacyUse, atlasUse, citySurfaceSpill}
+#import shanghai::city_night::{cityNoise, nightDiffuse, cityLightUv, decodeCitySpill, buildingFixture, facadeFixture, componentRoomKey, roomEmission, cityGlass, legacyUse, atlasUse, citySurfaceSpill}
 #import forgeax_material::surface_v1::{SurfaceData, SurfaceInput}
 #import forgeax_material::parameters::{material, quayLight, quayLight_sampler, tenantRelief, tenantRelief_sampler, cityFixtures, citySpill, citySpill_sampler, airGlow, airGlow_sampler}
 
@@ -13,14 +14,16 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let groundFootprint=max(input.uvFootprint0.x,input.uvFootprint0.y);
 #else
  let uvWidth=fwidth(input.uv0);
- let groundFootprint=length(fwidth(wp.xz));
+ let groundFootprint=max(length(fwidth(wp.xz)),fwidth(wp.y));
 #endif
  let base=input.vertexColor.rgb*input.vertexColor.rgb;
  let n=normalize(input.vertexNormalWS);
  let moon=material.skyWeather.xyz;
  let diffuse=nightDiffuse(n,moon);
  let view=normalize(input.viewDirectionWS);
- let st=input.uv1.x; var c=base*diffuse;
+ let st=input.uv1.x;
+ let depth=max(0.,dot(vec4<f32>(wp,1.),material.celFogPlane));
+ var c=base*diffuse;
  // Interpolation can place the first bay style just below 50 on a rasterized face.
  if(st>49.5 && st<79.5){
   // The original bay attribute survives conversion: buildingUse, design seed, district.
@@ -50,19 +53,29 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let buildingUse=atlasUse(rule);
   let near=1.-smoothstep(.025,.19,max(uvWidth.x,uvWidth.y));
   let key=vec2<f32>(cell.x+seed*57.+district*.17,cell.y+seed*32.);
-  let room=roomEmission(buildingUse.a,buildingUse.rgb,key,uv,near,.25,wp.y<3.5);
+  let room=roomEmission(buildingUse.a,buildingUse.rgb,key,uv,near,.25,wp.y<3.5,depth);
   let tint=mix(vec3<f32>(1.02,.80,.70),vec3<f32>(.72,.87,1.),seed);
   c=pow(sample.rgb,vec3<f32>(2.2))*tint*(diffuse+vec3<f32>(.14))
    +room*sample.a*1.25;
  } else if(st>45.5 && st<47.5){
   let g=input.uv0;let edge=input.uv1.y*.5-abs(g.y);
-  let grain=fract(sin(dot(floor(g/.07),vec2<f32>(127.1,311.7)))*43758.5453)-.5;
+  let grain=pavingNoise(g,groundFootprint)-1.;
   let damp=.50+.25*sin(g.x*.23+g.y*.62)+.20*sin(g.x*.71-g.y*.82);
   let wet=smoothstep(.32,.76,damp+.37*(1.-smoothstep(.24,.90,edge)));
-  let near=1.-smoothstep(.033,.21,max(input.uvFootprint0.x,input.uvFootprint0.y));
-  if(st>46.5){let tyre=1.-smoothstep(.14,.37,abs(abs(abs(g.y)-input.uv1.y*.25)-.77));c*=.87+.30*near*grain-.18*tyre-.16*wet;}
-  else{var slabs=g/vec2<f32>(1.02,.52);slabs.x+=.5*(floor(slabs.y)-2.*floor(slabs.y*.5));let seam=min(fract(slabs),vec2<f32>(1.)-fract(slabs));c*=.96-.30*near*(1.-smoothstep(.014,.044,min(seam.x,seam.y)))+.19*near*grain-.08*wet;}
-  c+=vec3<f32>(.006,.014,.021)*wet*(1.-clamp(normalize(input.viewDirectionWS).y,0.,1.));
+  let near=1.-smoothstep(.06,.27,groundFootprint);
+  if(st>46.5){
+   let tyre=1.-smoothstep(.14,.37,abs(abs(abs(g.y)-input.uv1.y*.25)-.77));
+   c=c*(.96+grain-.13*tyre-.12*wet)+vec3<f32>(.003,.005,.007)*near;
+   let gutter=(1.-smoothstep(.035,.23,abs(edge)))*near;
+   c*=1.-.23*gutter;
+  }else{
+   let pitch=vec2<f32>(.93,.48);
+   var slabs=g/pitch;
+   slabs.x+=.5*(floor(slabs.y)%2.);
+   let seam=panelSeam(slabs,pitch,groundFootprint);
+   let curb=(1.-smoothstep(.05,.29,abs(edge)))*near;
+   c=c*(1.07-.39*seam+.5*grain-.05*wet)+curb*vec3<f32>(.022,.026,.027);
+  }
  } else if(st<-.1){
   c=facadeFixture(base,st,buildingFixture(cityFixtures,input.uv1.y),wp.y);
  } else if(st>89.){c=base*1.3;}
@@ -75,12 +88,15 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   var family=buildingFixture(cityFixtures,tag);
   if(family.a<1.){family=vec4<f32>(1.,.47,.19,1.);}
   let key=componentRoomKey(tag,st);
-  let lamp=roomEmission(family.a,family.rgb,key,uv,near,select(0.,1.,st>86.5),wp.y<2.85);
+  let lamp=roomEmission(family.a,family.rgb,key,uv,near,select(0.,1.,st>86.5),wp.y<2.85,depth);
   c=cityGlass(n,moon,uv,near)*mix(vec3<f32>(1.),base,.34)+lamp;
  }
  else if(st>81.5 && st<82.5){
   // Under-canopy bounce is painted into the recessed bay's backing blocks.
-  c+=base*vec3<f32>(.15,.12,.095);
+  let room=buildingFixture(cityFixtures,input.uv1.y);
+  let light=mix(vec3<f32>(.70,.60,.47),room.rgb,select(0.,.65,room.a>0.));
+  let height=smoothstep(.60,1.58,wp.y)*(1.-smoothstep(3.65,4.9,wp.y));
+  c+=base*light*(.11+.13*height);
  }
  else if(st>13.5 && st<44.5){c+=base*vec3<f32>(1.45,.21,.62)*(.27+.18*max(n.z,0.));}
  else if(st>.4 && st<4.5 && abs(n.y)<.6){
@@ -105,18 +121,14 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let buildingUse=legacyUse(st);
   let room=cityGlass(n,moon,inside,fine)*.76
    +roomEmission(buildingUse.a,buildingUse.rgb,cell+vec2<f32>(fract(seed*.019)*97.,fract(seed*.067)*99.),
-     inside,fine,.45,wp.y<3.75)*select(.74,1.12,office);
+     inside,fine,.45,wp.y<3.75,depth)*select(.74,1.12,office);
   let glazing=mix(room,trim,max(frame,max(post,transom)));
   c=mix(c,glazing+sill*vec3<f32>(.045,.050,.045),mask);
  } else if(st>11.5 && st<12.5){c=mix(base*.32,vec3<f32>(.063,.122,.153),.39);}
  else if(st>6.5 && st<10.5 && abs(n.y)<.6){let courses=fract(input.uv0/vec2<f32>(.46,.21));c*=.91+.09*smoothstep(.01,.12,min(courses.x,courses.y));}
  // Sample in world metres so a large single road face still receives each shop's pool of light.
  if(abs(st)<.1 && n.y>.75 && abs(wp.y)<.9){
-  let grainCell=floor(wp.xz/.20);
-  let grain=fract(sin(dot(grainCell,vec2<f32>(83.2,141.7)))*19441.71);
-  let grainVisible=1.-smoothstep(.07,.24,groundFootprint);
-  let wear=.5+.5*sin(wp.x*.73+wp.z*.54+.80*sin(wp.z*.91));
-  c=c*(.96+.12*wear+.18*(grain-.5)*grainVisible)+vec3<f32>(.0014,.0020,.0025)*wear;
+  c=c*pavingNoise(wp.xz,groundFootprint)+vec3<f32>(.003,.0045,.0065);
  }
  // Material joints follow physical metres and fade out before they alias at distance.
  if(st>82.5 && st<85.5 && abs(n.y)<.48){
@@ -125,12 +137,22 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let pitch=select(select(vec2<f32>(1.18,.54),vec2<f32>(.52,1.86),st>84.5),vec2<f32>(.42,.20),brick);
   var course=vec2<f32>(horizontal,wp.y)/pitch;
   if(brick){course.x+=.5*(floor(course.y)-2.*floor(course.y*.5));}
-  let band=min(fract(course),vec2<f32>(1.)-fract(course));
-  let detail=1.-smoothstep(.047,.20,groundFootprint);
-  let joint=1.-smoothstep(.013,.045,min(band.x,band.y));
+  let detail=1.-smoothstep(.047,.24,groundFootprint);
+  let joint=panelSeam(course,pitch,groundFootprint);
   let tile=floor(course);
   let grain=fract(sin(dot(tile,vec2<f32>(63.9,92.7)))*18015.15)-.5;
-  c*=1.+detail*(.12*grain-.24*joint);
+  let isMetal=st>84.5;
+  let raisedEdge=smoothstep(.055,.12,fract(course.x))*(1.-smoothstep(.17,.31,fract(course.x)))*detail;
+  let materialTint=select(select(vec3<f32>(1.04,1.04,1.02),vec3<f32>(1.16,1.05,.90),brick),vec3<f32>(.92,1.05,1.16),isMetal);
+  c=c*materialTint*(1.+detail*.21*grain-.34*joint)+raisedEdge*select(vec3<f32>(.004,.004,.003),vec3<f32>(.009,.016,.022),isMetal);
+  if(isMetal&&wp.y<4.6){
+   let fixture=buildingFixture(cityFixtures,input.uv1.y);
+   let frameLight=1.-smoothstep(2.52,4.6,wp.y);
+   let frameTint=mix(vec3<f32>(1.),vec3<f32>(.83)+.41*fixture.rgb,select(0.,frameLight,fixture.a>0.));
+   c*=frameTint;
+  }
+  let threshold=1.-smoothstep(.11,.52,abs(wp.y-.15));
+  c*=1.-.20*threshold;
  }
  if((abs(st)<.1 || (st>=.9 && st<4.1) || (st>=6.9 && st<9.1)) && abs(n.y)<.35){
   let horizontal=wp.x*n.z-wp.z*n.x;
@@ -138,13 +160,16 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let panels=vec2<f32>(horizontal/2.8,(wp.y+.12)/1.22);
   let seams=min(fract(panels),vec2<f32>(1.)-fract(panels));
   let joint=(1.-smoothstep(.003,.012,min(seams.x,seams.y)))*nearby;
-  let foot=(1.-smoothstep(.08,.42,abs(wp.y-.18)))*nearby;
-  c=c*(1.-joint*.23-foot*.08)+nearby*vec3<f32>(.0022,.0025,.0028);
+  let foot=(1.-smoothstep(.09,.53,abs(wp.y-.13)))*nearby;
+  c=c*(1.-joint*.27-foot*.16)+nearby*vec3<f32>(.0022,.0025,.0028);
   let course=floor(wp.y/.20);
   let block=vec2<f32>(floor(horizontal/.40+.5*(course%2.)),course);
   let mineral=fract(sin(dot(block,vec2<f32>(31.73,91.19)))*23142.39);
   let textureFade=1.-smoothstep(.025,.14,max(uvWidth.x,uvWidth.y));
   c*=1.+(mineral-.5)*.105*textureFade;
+ }
+ if(n.y>.89&&wp.y>3.6&&st>=0.&&st<85.9){
+  c*=roofFinish(wp.xz,groundFootprint,st>84.5||st>2.55&&st<3.5);
  }
  // Give solid walls and streets a native diffuse share so directional
  // shadows reach them. Lamp and window emission stays on the authored path.
@@ -157,10 +182,12 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let spill=decodeCitySpill(textureSampleLevel(citySpill,citySpill_sampler,mapUV,0.).rgb);
   let low=exp(-abs(wp.y-1.15)*.26);
   let road=st<.4 || (st>45.5 && st<47.5);
-  let wetness=.44+.23*sin(wp.x*.37+wp.z*.15)+.24*sin(wp.z*1.43-wp.x*.55);
-  let wet=smoothstep(.26,.79,wetness)*select(.18,1.,road);
-  if(road && n.y>.5){c*=mix(1.,.63+.21*quay.a,low);}
-  c+=(base*.23+vec3<f32>(.054,.061,.069))*quay.rgb*low*(.36+.62*quay.a);
+  let repairTone=cityNoise(floor((wp.xz+vec2<f32>(.25*sin(wp.z*1.8),0.))/vec2<f32>(1.65,.93)));
+  let lowBand=.48+.23*sin(wp.x*.38+wp.z*.16)+.23*sin(wp.z*1.21-wp.x*.52);
+  let wet=smoothstep(.40,.89,mix(lowBand,repairTone,.41))*select(.10,1.,road)
+    *(1.-smoothstep(.21,.95,groundFootprint));
+  if(road && n.y>.5){c*=mix(1.,.81+.14*quay.a,low);}
+  c+=(base*.22+vec3<f32>(.036,.041,.047))*quay.rgb*low*(.30+.53*quay.a);
   c+=citySurfaceSpill(base,wp,n,view,spill,quay.a,wet);
  }
  if(st>=0. && st<85.9){
@@ -235,6 +262,7 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
    c+=(base*.38+vec3<f32>(.085))*tint.rgb*falloff*falloff*(1.-smoothstep(.35,.9,abs(wp.y-tint.a)));
   }
  }
+ if(st>=0.&&st<89.){c=precinctFinish(c,base,wp,n,groundFootprint,structural);}
  let lit=c+spiritContact(wp,n,material.spiritPulse,material.spiritStrength);
  let fog=cityFogAmounts(wp,material.celFogPlane,material.celFog.w,material.celFogMax);
  let albedo=receiverAlbedo*((1.-fog.y)/(1.-fog.x));

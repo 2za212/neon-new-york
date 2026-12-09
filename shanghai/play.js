@@ -1,7 +1,7 @@
 import {SCREEN_ASPECT,mountLandscape} from './landscape.js';
 import {mountStick,movementAxes} from './gamepad.js';
 import {createHomeOpening} from './home-opening.js';
-import {landings,onFreightDeck,freightLifts,freightLiftSigns} from './freight-deck.js';
+import {landings,onFreightDeck,freightLifts,freightLiftSigns,freightCameraBoom} from './freight-deck.js';
 import {rooftopPieces} from './rooftop.js';
 import {schoolGate,schoolGateWall} from './school-gate.js';
 import {streetJourney} from './street-journey.js';
@@ -12,11 +12,12 @@ import {sportsHall,streetStops} from './prologue-set.js';
 import {streetWall,clearStreetBoom} from './street-walls.js';
 import {pedestrians} from './walkers.js';
 import {serviceFront,feederCrossing} from './service-front.js';
+import {entranceFinishes} from './entrance-finishes.ts';
 import nightViews from './night-views.json';
 import home from './home.json';
 import grid from './walk-grid.json';
 import {streetHeight as height} from './city-ground.js';
-import {cityColumn,citySupport,isRiverWater,waterLevel} from './city-surfaces.js';
+import {cityBounds,cityPassage,citySupport,clearWalkableBoom,isRiverWater,waterLevel} from './city-surfaces.js';
 import {riverSwim} from './river-swim.js';
 import {riverEffects} from './river-effects.js';
 import duration from './durations.json';
@@ -28,6 +29,7 @@ import {battleDraw} from './battle-draw.js';
 const position=(a)=>new Vec(...a), H=12000, skyOrigin=new Vec(20,468*.445+3.4,410);
 const door=position(grid.door),gate=new Vec(20,.315,417),exit=new Vec(7.78,0,4.90);
 const insideGate=5.40,outsideGate=door.z-.20,gateHalfWidth=.45;
+const residenceWalkSpeed=1.35;
 function floor(x,z){if(x>=-5.95&&x<=6.04&&z>=-4.74&&z<=4.73||x>=5.92&&x<=7.18&&z>=-2.60&&z<=.98)return 3.06;if(x>=7.14&&x<=8.46&&z>=-2.60&&z<4.32)return z<-.90?3.06:3.06*(1-(Math.floor((z+.9)/.29)+1)/18);if(x>=6.04&&x<=8.46&&z>=4.32&&z<=5.56)return 0;return null;}
 function sign(line,sub,width=512){
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=192;
@@ -46,25 +48,22 @@ export function startGame(sim,r,{startEncounter}={}){
  const pieces=[];
  for(const [line,sub,x,y,z,w,h,rot] of [['二楼','七街里 · 2 号楼',7.63,4.48,-2.53,.68,.28,0],['201','二单元',6.16,4.83,-.46,.45,.22,Math.PI/2],['单元出口','七街里',7.76,2.66,5.51,.76,.29,Math.PI]])pieces.push({kind:'sign',image:sign(line,sub),position:[H+x,y,z],scale:[w,h,1],rotation:quaternion(0,rot,0),color:'#ffffff'});
  const signs=[...sportsHall(sign),...cultivationSet(sign),...streetStops(sign)].filter(p=>p.kind==='sign');
- r.view.install([...pieces,...signs.filter(p=>p.position[0]>10000)],[...rooftopPieces(sign),...schoolGate(sign),...serviceFront(),...feederCrossing(),...freightLiftSigns(sign),...signs.filter(p=>p.position[0]<=10000)]);
  const doorLeaf=home.filter(p=>p.position[2]>5.4&&p.position[2]<5.56&&p.position[0]>7.4&&p.position[0]<8&&p.position[1]<2.3)
   .map(p=>({...p,id:r.model('cube',p.color)}));
  let doorAngle=-1;
  const exitWall=home.find(p=>p.solid&&p.position[2]===5.65);
  const jambs=[[6.61,1.19],[8.41,.35]].map(([x,w])=>({...exitWall,position:[x,1.04,5.65],scale:[w,2.08,.13]}));
  const colliders=[...home.filter(p=>p.solid&&p!==exitWall),...jambs].map(p=>({min:position(p.position.map((v,i)=>v-p.scale[i]/2)),max:position(p.position.map((v,i)=>v+p.scale[i]/2))}));
- const spawn=new Vec(-3.1,3.06,-2.23),inside=createMotor({ground:(x,z)=>floor(x,z)??-20,isPlayable:(x,z)=>floor(x,z)!==null,bounds:{minX:-6.05,maxX:8.64,minZ:-4.85,maxZ:5.75},colliders},spawn,1.35);
+ const spawn=new Vec(-3.1,3.06,-2.23),inside=createMotor({ground:(x,z)=>floor(x,z)??-20,isPlayable:(x,z)=>floor(x,z)!==null,bounds:{minX:-6.05,maxX:8.64,minZ:-4.85,maxZ:5.75},colliders},spawn,residenceWalkSpeed);
  let freightLevel=false;
  const freight=freightLifts(r);
  const waterFX=riverEffects(r),swim=riverSwim({water:isRiverWater,ground:height,
   blocked:(x,z)=>streetWall(x,z)||schoolGateWall(x,z),splash:waterFX.splash});
- const street=createMotor({ground:citySupport,isPlayable:(x,z,radius,foot)=>{
-  if(freightLevel)return onFreightDeck(x,z,radius);
-  const y=height(x,z);
-  if(foot>2.75)return cityColumn(x,z)<=foot+.05;
-  return (y!==null||isRiverWater(x,z))&&
-   (y>.65||y<-.42||(!streetWall(x,z)&&!schoolGateWall(x,z)));
- },bounds:{minX:-2200,maxX:2200,minZ:-1350,maxZ:1550},colliders:[]},door,1.35);
+ const onBridge=p=>Math.abs(p.y-32)<.42&&onFreightDeck(p.x,p.z);
+ const street=createMotor({ground:(x,z,limit)=>citySupport(x,z,limit)??-20,isPlayable:(x,z,radius,foot)=>{
+  if(freightLevel||onBridge(street.position))return onFreightDeck(x,z,radius);
+  return cityPassage(x,z,foot);
+ },bounds:cityBounds,colliders:[]},door,1.35);
  let altitude=0;const airWorld={spawn:new Vec(0,0,1),ground:()=>altitude,bounds:{minX:-13,maxX:13,minZ:-13,maxZ:13},colliders:[]},air=createMotor(airWorld,airWorld.spawn,1.35);
  let boom=null,followY=null;
  let mode='',motor=inside,yaw=.252,pitch=.16,heading=0,impulse={},lastAct=null,actTime=0,held=new Set(),heldSkills=new Map(),history=[],fights=0,drag=null,ready=false,headline='',elapsed=0;
@@ -168,8 +167,26 @@ export function startGame(sim,r,{startEncounter}={}){
   travel('home',new Vec(x,0,exit.z),true);inside.reset(facing);inside.position.set(x,0,exit.z);yaw=angle;
   if(story){opening.atDoor();act.textContent='静修';act.hidden=true;}
  }
- const city=streetJourney({r,ui,height,returnToDoor,transporting:()=>freight.moving,waterSplash:waterFX.splash,move:(seat,angle,arrival)=>{if(arrival?.continuous&&mode==='street'){street.reset(arrival.heading);street.position.set(...seat);followY=null;}else{travel('street',new Vec(...seat),!!arrival);if(arrival){street.reset(arrival.heading);street.position.set(...seat);}}yaw=angle;},position:()=>motor.position,headingAngle:()=>heading,stopWalking:()=>{held.clear();impulse={};},getJourney:()=>journey,roofControls:{yaw:()=>yaw,pitch:()=>pitch,turn:a=>{yaw=a;},axes:stick=>movementAxes(held,stick,true),sprinting:()=>held.has('ShiftLeft')||held.has('ShiftRight'),braking:()=>held.has('KeyS')||held.has('ArrowDown'),cameraQ,aspect:SCREEN_ASPECT}});
- const journey=cultivation({r,sim,ui,travel,cameraQ,city});ui.querySelector('[data-act=cultivation]').onclick=()=>{if(!openAtResidence())journey.resume();};
+ function resumeResidenceWalk(angle,facing,keys){
+  yaw=angle;heading=facing;pitch=.16;boom=null;followY=null;
+  carryMovement(keys);
+  opening.atDoor();act.textContent='静修';prepareExit();
+ }
+ function carryMovement(keys=[]){
+  for(const code of keys)if(movementKeys.has(code)||code==='ShiftLeft'||code==='ShiftRight')held.add(code);
+ }
+ function moveStreet(seat,angle,arrival){
+  if(arrival?.continuous&&mode==='street')followY=null;
+  else travel('street',new Vec(...seat),!!arrival);
+  if(arrival){street.reset(arrival.heading);street.position.set(...seat);carryMovement(arrival.keys);}
+  freightLevel=onBridge(street.position);yaw=angle;
+ }
+ const city=streetJourney({r,ui,height,returnToDoor,transporting:()=>freight.moving,waterSplash:waterFX.splash,move:moveStreet,position:()=>motor.position,headingAngle:()=>heading,stopWalking:()=>{held.clear();impulse={};},getJourney:()=>journey,roofControls:{yaw:()=>yaw,pitch:()=>pitch,turn:a=>{yaw=a;},axes:stick=>movementAxes(held,stick,true),sprinting:()=>held.has('ShiftLeft')||held.has('ShiftRight'),braking:()=>held.has('KeyS')||held.has('ArrowDown'),cameraQ,aspect:SCREEN_ASPECT}});
+ const approach=entranceFinishes(city.stops,height,streetWall);
+ r.view.install([...pieces,...signs.filter(p=>p.position[0]>10000)],
+  [...rooftopPieces(sign),...schoolGate(sign),...serviceFront(),...feederCrossing(),...freightLiftSigns(sign),...approach,...signs.filter(p=>p.position[0]<=10000)]);
+ const residence={motor:inside,colliders,walkSpeed:residenceWalkSpeed,resumeWalking:resumeResidenceWalk};
+ const journey=cultivation({r,sim,ui,travel,cameraQ,city,residence});ui.querySelector('[data-act=cultivation]').onclick=()=>{if(!openAtResidence())journey.resume();};
  function key(code,down,repeat=false){
   if(opening.phase&&opening.phase!=='leave'){
    if(code==='KeyE'&&down&&!repeat)opening.confirm();
@@ -271,6 +288,16 @@ export function startGame(sim,r,{startEncounter}={}){
  if(!trip&&previous!==null&&homeThreshold(previous,dt)){scene.finish(false);return;}
  actTime+=dt;avatar.group.position.copy(motor.position);if(stroke&&!stroke.landed)r.flightMotion(stroke.pose);else if(!lastAct)r.motion(!st.grounded?'Jump':st.speed>.08?(st.sprinting?'Running':'Walking'):'Idle');
  const pos=motor.position,offset=mode==='home'?new Vec(H,0,0):mode==='sky'?skyOrigin:new Vec(),focus=pos.clone().add(new Vec(0,mode==='home'?1.35:1.12,0)),fwd=new Vec(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)+.12,Math.cos(yaw)*Math.cos(pitch)).normalize();let distance=mode==='home'?2.45:mode==='sky'?5.9:3.8;
+ let freightFraming=0;
+ if(mode==='street'&&!eyeLevel){
+  distance=freightCameraBoom(pos,fwd,distance);
+  freightFraming=Math.max(0,(2.45-distance)/1.75);
+  const [x,y,z]=city.stops.station.arrival;
+  // The raised work bay behind this stop hides the arrival view at full boom length.
+  // Pull the camera forward in the bay and return to normal as the player walks out.
+  const setback=Math.hypot(pos.x-x,pos.z-z);
+  if(Math.abs(pos.y-y)<1&&setback<1.54)distance-=1.72*(1-setback/1.54);
+ }
  if(mode==='sky'){
   const enemy=combat.cameraOpponent,shift=enemy?enemy.clone().sub(pos):new Vec();
   shift.multiplyScalar(.39);
@@ -289,15 +316,21 @@ export function startGame(sim,r,{startEncounter}={}){
   const y=focus.y;
   followY=followY===null||Math.abs(y-followY)>1?y:followY+(y-followY)*(1-Math.exp(-dt*12));
   focus.y=followY;eye=focus.clone().addScaledVector(fwd,distance);
-  const clearance=mode==='home'?cameraClearance(focus,eye,colliders,.12)-.06:distance*clearStreetBoom(focus,eye);
+  const clearance=mode==='home'?cameraClearance(focus,eye,colliders,.12)-.06:
+   Math.min(distance*clearStreetBoom(focus,eye),clearWalkableBoom(focus,eye));
   const limit=clamp(clearance,.05,distance);
   boom=boom===null||limit<boom?limit:boom+(limit-boom)*(1-Math.exp(-dt*5.5));
   eye=focus.clone().addScaledVector(fwd,boom);tight=boom<.67;
  }else{boom=null;followY=null;}
+ if(freightFraming>0){
+  // Keep the bridge and the character's feet in view while the boom clears the shaft.
+  eye.addScaledVector(new Vec(fwd.z*.27,1.02,-fwd.x*.27),freightFraming);
+  focus.addScaledVector(fwd,-.66*freightFraming);
+ }
  const direction=eye.clone().sub(focus);r.camera(eye.add(offset).toArray(),cameraQ(Math.atan2(direction.x,direction.z),Math.atan2(direction.y,Math.hypot(direction.x,direction.z))),SCREEN_ASPECT);
  const body=pos.clone().add(offset);
  if(stroke&&!stroke.landed)body.y+=.38*stroke.lean;
- r.actor(body.toArray(),skyFrame?.bodyYaw??heading,!tight,stroke&&!stroke.landed?stroke.lean:0);r.blend(dt);if(mode==='sky')combat.afterAvatar(yaw,true);scene.finish(mode==='sky');sim.position(pos.x,pos.y,pos.z);updateUI();});
+ r.actor(body.toArray(),skyFrame?.bodyYaw??heading,!tight,stroke&&!stroke.landed?stroke.lean:0,0,st.grounded&&!wading);r.blend(dt);if(mode==='sky')combat.afterAvatar(yaw,true);scene.finish(mode==='sky');sim.position(pos.x,pos.y,pos.z);updateUI();});
  function cameraQ(az,el,roll=0){
   const sy=Math.sin(az/2),cy=Math.cos(az/2),sx=Math.sin(-el/2),cx=Math.cos(el/2);
   if(!roll)return [cy*sx,sy*cx,-sy*sx,cy*cx];

@@ -1,4 +1,5 @@
 export const hallX=12300;
+export const schoolCourtPosts=[[-2.8,-5.35],[-2.8,3.9],[2.8,-5.35],[2.8,3.9]];
 const identity=[0,0,0,1];
 export function sportsHall(sign){
  const pieces=[];

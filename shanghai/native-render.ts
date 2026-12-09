@@ -25,6 +25,7 @@ import {createApartmentView} from './apartment-view.ts';
 import {cloudCeiling} from './sky-weather.ts';
 import {cityFog} from './cel-fog.ts';
 import {bladeCelId,residentCelId} from './cel-actors.ts';
+import {arenaFinishes} from './entrance-finishes.ts';
 function guid(id:string){const r=AssetGuid.parse(id);if(!r.ok)throw r.error;return r.value;}
 import durationsByRole from './durations.json';
 type V=[number,number,number];type Q=[number,number,number,number];
@@ -158,6 +159,10 @@ export async function nativeRender(world:World,assets:AssetRegistry){
    if(parent)world.addComponent(id,{component:ChildOf,data:{parent}}).unwrap();
    return id;
  }
+ const actorContact=projection('foot-shadow',[0,-800,0]);
+ world.addComponent(actorContact,{component:ShadowParticipation,data:{cast:false,receive:false}}).unwrap();
+ world.addComponent(actorContact,{component:Visibility,data:{state:VisibilityStateValue.hidden}}).unwrap();
+ let contactVisible=false;
  const streetOverlay=projection('street-projections',[0,0,0]);
  world.addComponent(streetOverlay,{component:Visibility,data:{state:VisibilityStateValue.visible}}).unwrap();
  let overlayVisible=true;
@@ -490,6 +495,9 @@ let mode='';
      const id=world.spawn({component:Transform,data:{pos:project([0,0,0])}},{component:MeshFilter,data:{assetHandle:waterMesh}},{component:MeshRenderer,data:{materials:[river]}}).unwrap();
      visit.push(id);
    }
+   for(const item of arenaFinishes(theme)){
+    visit.push(spawnDrawable(cube,surface(item.color,false),[24000+item.x,.018,item.z],[item.w,.016,item.d]));
+   }
    for(const {side,mesh:geom} of arenaMeshes.get(theme)??[]){
      const id=world.spawn({component:Transform,data:{pos:[24000,0,0]}},{component:MeshFilter,data:{assetHandle:geom}},{component:MeshRenderer,data:{materials:[routeMat]}}).unwrap();
      visit.push(id);
@@ -594,12 +602,20 @@ let mode='';
   // Panorama cameras do not approach surfaces as closely as the walking camera.
   const near=mode==='home'?.055:mode==='panorama'&&p[1]>=8?.55:.13;
   view.camera(p,q,a,outdoors?1.06:1.03,fov??(mode==="panorama"?53*Math.PI/180:Math.PI/3),near);},
- actor(p:V,yaw:number,visible:boolean,pitch=0,roll=0){
+ actor(p:V,yaw:number,visible:boolean,pitch=0,roll=0,grounded=false){
   const sy=Math.sin(yaw/2),cy=Math.cos(yaw/2);
   let quat:Q=[0,sy,0,cy];
   if(pitch||roll){
    const sx=Math.sin(pitch/2),cx=Math.cos(pitch/2),sz=Math.sin(roll/2),cz=Math.cos(roll/2);
    quat=[sx*cy*cz+cx*sy*sz,cx*sy*cz-sx*cy*sz,cx*cy*sz-sx*sy*cz,cx*cy*cz+sx*sy*sz];
+  }
+  const onFloor=grounded&&visible;
+  if(contactVisible!==onFloor){
+   contactVisible=onFloor;
+   world.set(actorContact,Visibility,{state:onFloor?VisibilityStateValue.visible:VisibilityStateValue.hidden}).unwrap();
+  }
+  if(onFloor){
+   world.set(actorContact,Transform,{pos:project([p[0],p[1]+.021,p[2]]),quat:[0,sy,0,cy],scale:[1.10,1,.82]}).unwrap();
   }
   world.set(anchor,Transform,{pos:project(p),quat,scale:visible?[1,1,1]:[.00001,.00001,.00001]}).unwrap();
  },

@@ -5,7 +5,7 @@ import {selectMaterialStaticContract} from '@forgeax/engine/types';
 import {tsImport} from 'tsx/esm/api';
 
 const output='lit.color = materialOutputColor(color, alpha, standardAlphaMode());';
-const celOutput='lit.color = materialOutputColor(actorLightBands(color, material.celHighlightGain), alpha, standardAlphaMode());';
+const celOutput='lit.color = materialOutputColor(actorLightBands(color, surface.baseColor, n, v, material.celHighlightGain), alpha, standardAlphaMode());';
 const destination=new URL('../shanghai/generated-cel/',import.meta.url);
 
 function materialInterface(schema){

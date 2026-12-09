@@ -311,7 +311,7 @@ export function chapter({r,sim,ui,travel,street,height,cameraQ,free,startEncount
   const ox=local?hallX:0;
   if(!fight()||bodyYaw===null)bodyYaw=face;
   else bodyYaw+=Math.atan2(Math.sin(face-bodyYaw),Math.cos(face-bodyYaw))*(1-Math.exp(-dt*(swing?29:16)));
-  r.actor([p.x+ox,p.y,p.z],bodyYaw,true);sim.position(p.x,p.y,p.z);
+  r.actor([p.x+ox,p.y,p.z],bodyYaw,true,0,0,true);sim.position(p.x,p.y,p.z);
   if(local){actors.teacher(hallX+(fight()?-3.85:-1.23),0,fight()?-4.15:-2.15,.18);actors.lin(fight()?hallX+enemy.x:hallX+2.3,0,fight()?enemy.z:-2.55,fight()?enemy.yaw:-.45,fight()?enemy:undefined);}
   if(!local){
    if(!fight())r.transit(clock,p);

@@ -1,4 +1,4 @@
-import {cityColumn as overhead,citySupport,waterLevel,isRiverWater} from './city-surfaces.js';
+import {cityColumn as overhead,citySupport,cityPassage,nearbyCitySeat,waterLevel,isRiverWater} from './city-surfaces.js';
 import {Vector3,clamp,MathUtils} from './spatial.js';
 import {flightEffects} from './flight-effects.js';
 
@@ -9,6 +9,7 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
  const effects=flightEffects(r,controls.cameraQ),velocity=new Vector3();
  effects.prepare();
  let phase='',age=0,clock=0,bearing=0,bank=0,lastBoost=null,takeoffY=0,impact=0,foldFrom=1,waterImpact=false;
+ let landingCorrection=null;
  let headingLocked=0,pitchLocked=0,pitch=0,pace=0,lean=0,posture=0;
  const camera={yaw:0,elevation:.30,distance:4,boom:1,fov:Math.PI/3,roll:0};
  const cameraMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:1;
@@ -35,6 +36,16 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
  }
  function descend(){
   if(!['launch','flight','charge','dash'].includes(phase))return false;
+  const p=position(),floor=citySupport(p.x,p.z,p.y);
+  if(floor===null||!cityPassage(p.x,p.z,floor)){
+   const seat=nearbyCitySeat(p.x,p.z,p.y);
+   if(!seat||seat[1]>p.y+.04||overhead(seat[0],seat[2])>p.y+.04){
+    notice('下方没有可落脚的位置，移到开阔处再收翼');
+    return false;
+   }
+   landingCorrection={startX:p.x,startZ:p.z,x:seat[0],z:seat[2]};
+   velocity.set(0,0,0);
+  }
   if(phase==='launch'){
    const t=clamp((age-.16)/(launchDuration-.16),0,1);
    velocity.y+=8.4*6*t*(1-t)/(launchDuration-.16);
@@ -45,6 +56,13 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
  }
 
  function fall(p,dt,axes,yaw){
+  if(landingCorrection){
+   const {startX,startZ,x,z}=landingCorrection,t=clamp(age/.28,0,1),eased=t*t*(3-2*t);
+   p.x=startX+(x-startX)*eased;
+   p.z=startZ+(z-startZ)*eased;
+   if(t<1)return;
+   landingCorrection=null;
+  }
   const count=Math.max(1,Math.ceil(dt*Math.max(60,Math.hypot(velocity.x,velocity.z)*5)));
   const step=dt/count;
   for(let i=0;i<count;i++){
@@ -56,12 +74,17 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
    velocity.y=Math.max(-26,velocity.y-gravity*step);
    const x=clamp(p.x+velocity.x*step,-2199,2199),z=clamp(p.z+velocity.z*step,-1349,1549);
    // Block the entering side of a building while letting the other axis slide.
-   const pass=(a,b)=>overhead(a,b)<=Math.max(2.75,oldY+.04)||overhead(a,b)===overhead(p.x,p.z);
+   const pass=(a,b)=>{
+    const support=citySupport(a,b,oldY);
+    if(support===null||support>oldY+.04||!cityPassage(a,b,support))return false;
+    const top=overhead(a,b);
+    return top<=Math.max(2.75,oldY+.04)||top===overhead(p.x,p.z);
+   };
    if(pass(x,p.z))p.x=x;else velocity.x=0;
    if(pass(p.x,z))p.z=z;else velocity.z=0;
    p.y=Math.min(274,oldY+velocity.y*step);
    const floor=citySupport(p.x,p.z,oldY);
-   if(velocity.y<=0&&p.y<=floor){
+   if(floor!==null&&velocity.y<=0&&p.y<=floor){
     p.y=floor;impact=clamp(-velocity.y/21,.12,1);
     velocity.set(0,0,0);pace=0;
     waterImpact=floor<=waterLevel+.12&&isRiverWater(p.x,p.z);
@@ -238,7 +261,7 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
  }
  function clear(){
   if(!phase)return;
-  phase='';effects.clear();velocity.set(0,0,0);
+  phase='';landingCorrection=null;effects.clear();velocity.set(0,0,0);
  }
  return {start,descend,boost,tick,clear,get phase(){return phase;},get heading(){return bearing;},get flying(){return !!phase;},get canBoost(){return inAir();},get canDescend(){return !['','land','impact'].includes(phase);}};
 }

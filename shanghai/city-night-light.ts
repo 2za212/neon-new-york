@@ -7,13 +7,13 @@ import {airBounds,type SkyRGB} from './sky-weather.ts';
 const families = {
  residence:      {id:1,power:.44,colors:[[1,.43,.16],[.71,.76,1],[1,.68,.33]]},
  shikumen:       {id:2,power:.57,colors:[[1,.27,.065],[1,.58,.24],[.96,.40,.16]]},
- arcade:         {id:3,power:1.20,colors:[[1,.055,.26],[.035,.86,.68],[.45,.21,1],[1,.50,.13]]},
- market:         {id:4,power:1.72,colors:[[1,.025,.25],[.17,.74,1],[.56,.10,1],[.10,.84,.53]]},
+ arcade:         {id:3,power:1.20,colors:[[.86,.19,.35],[.11,.65,.77],[.52,.21,.84],[1,.48,.16]]},
+ market:         {id:4,power:1.72,colors:[[1,.035,.29],[.44,.33,.94],[.70,.12,1],[.83,.32,.57]]},
  food:           {id:5,power:1.59,colors:[[1,.033,.115],[1,.143,.036],[1,.42,.08]]},
- workshop:       {id:6,power:1.18,colors:[[.32,.77,.97],[1,.48,.10],[.09,.81,.56]]},
+ workshop:       {id:6,power:1.18,colors:[[.32,.69,.88],[1,.48,.12],[.90,.64,.25]]},
  warehouse:      {id:7,power:1.27,colors:[[1,.43,.052],[.43,.73,1],[1,.65,.22]]},
- cold:           {id:8,power:1.37,colors:[[.045,.80,.61],[.142,.60,1],[.32,.91,.85]]},
- communications: {id:9,power:1.57,colors:[[.085,.87,1],[.30,.29,1],[.07,.93,.64]]},
+ cold:           {id:8,power:1.37,colors:[[.065,.80,.56],[.14,.69,.84],[.32,.88,.72]]},
+ communications: {id:9,power:1.57,colors:[[.20,.72,1],[.48,.28,1],[.24,.43,1]]},
  civic:          {id:10,power:.87,colors:[[.42,.68,.88],[.77,.87,1],[1,.66,.26]]},
 } satisfies Record<string,{id:number,power:number,colors:SkyRGB[]}>;
 type Use = keyof typeof families;
@@ -130,8 +130,8 @@ export function cityNightTextures(){
  const air=airborneLight();
  const pixelsPerX=spillWidth/bounds.width,pixelsPerZ=spillHeight/bounds.depth;
 
- function illuminate(x:number,z:number,nx:number,nz:number,wide:number,reach:number,tint:SkyRGB,power:number){
-  air.add(x,z,tint,power*Math.min(1.4,wide/5));
+ function illuminate(x:number,z:number,nx:number,nz:number,wide:number,reach:number,tint:SkyRGB,power:number,lightClouds=true){
+  if(lightClouds)air.add(x,z,tint,power*Math.min(1.4,wide/5));
   const radius=Math.hypot(wide,reach);
   const left=Math.max(0,Math.floor((x-radius-bounds.x)*pixelsPerX));
   const right=Math.min(spillWidth-1,Math.ceil((x+radius-bounds.x)*pixelsPerX));
@@ -169,15 +169,27 @@ export function cityNightTextures(){
    const wall=walls.find(values=>values[0]===front);
    if(!wall)continue;
    const [side,at,plane,span,ground,ceiling]=wall as [number,number,number,number,number,number];
-   if(span<3.25||ground>1.25||ground< -1.28||ceiling-ground<2.69)continue;
+   if(span<3.25||ground>4.26||ground< -1.28)continue;
    const [lx,lz]=sides[side]!;
    const c=Math.cos(angle),s=Math.sin(angle);
    const nx=lx*c-lz*s,nz=lx*s+lz*c;
    const edgeX=x+nx*plane+nz*at;
    const edgeZ=z+nz*plane-nx*at;
+   if(ground>1.25){
+    // The surveyed older podiums have separate ground-level doors below the modelled upper floors.
+    // Local service lights are confined to the doorway and its adjacent paving.
+    if(/^Z\d{3}$/.test(record.id)){
+     const work=kind==='workshop'||kind==='warehouse';
+     const lamp:SkyRGB=work?[.96,.60,.30]:kind==='cold'?[.30,.81,.67]:[.69,.78,1.];
+     const spanWidth=Math.max(2.2,Math.min(5.6,span*.43));
+     illuminate(edgeX+nx*.9,edgeZ+nz*.9,nx,nz,spanWidth,4.9,lamp,work?1.64:1.40,false);
+    }
+    continue;
+   }
+   if(ceiling-ground<2.69)continue;
    const variation=.48+(seed%13)/21;
-   const width=Math.min(9.4,Math.max(3.1,span*(commercial?.43:.32)));
-   const reach=commercial?10.1:industrial?8.1:6.1;
+   const width=Math.min(9.4,Math.max(3.1,span*(commercial?.39:.30)));
+   const reach=commercial?8.5:industrial?7.6:5.6;
    const offset=commercial?2.7:industrial?2.0:1.5;
    illuminate(edgeX+nx*offset,edgeZ+nz*offset,nx,nz,width,reach,tint,family.power*variation);
   }

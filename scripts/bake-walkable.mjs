@@ -4,6 +4,7 @@ import {createBoxGeometry} from '@forgeax/engine/geometry';
 import {sportsHall,streetStops} from '../shanghai/prologue-set.js';
 import {cultivationSet} from '../shanghai/cultivation-set.js';
 import {createInstanceRoom} from '../shanghai/instance-room.js';
+import {streetShelters} from '../shanghai/street-structures.js';
 import {stair,school,shelter,arena} from './walkable-craft.mjs';
 const groups=new Map(), origins={};
 function group(key,origin,night=false){
@@ -21,11 +22,12 @@ stair(group('landing',[12000,0,0]));
 const hall=[12300,0,0],hb=group('hall',hall);
 for(const p of sportsHall(()=>null))if(p.kind==='box')original(hb,p,hall,true);
 school(hb);
-for(const [key,origin] of [['market',[113,0,-191]],['pier',[130.5,0,166]]]){
+for(const [key,[x,y,z]] of Object.entries(streetShelters)){
+ const origin=[x,0,z];
  const b=group(key,origin,true);
  for(const p of streetStops(()=>null))if(p.kind==='box'&&Math.abs(p.position[2]-origin[2])<3)original(b,p,origin);
  shelter(b,key==='market');
- if(key==='pier')origins[key]=[origin[0],.25,origin[2]];
+ origins[key]=[x,y,z];
 }
 const cells=new Map();
 for(const p of cultivationSet(()=>null))if(p.kind==='box'){

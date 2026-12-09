@@ -25,7 +25,7 @@ async function selectView(page,view){
  },{label:`${view.label} ${view.name}`,start},{timeout:45000});
 }
 
-export async function reviewCity(play,focus){
+export async function reviewCity(play,focus,{turnCheck=false,onView}={}){
  const streetViews=focus?[...focus.street.map(name=>views.shared.find(view=>view.name===name)),...(focus.extraStreet??[])]:views.shared;
  const overview=focus?roofViews.filter(view=>focus.roofs.includes(view.name)):roofViews;
  assert.ok(streetViews.length>0&&streetViews.every(Boolean));
@@ -65,20 +65,42 @@ export async function reviewCity(play,focus){
   }
   assert.equal(cityDetails.districts?.failures??0,0,view.id);
   assert.ok(cityDetails.visibleDistricts>0,`No city tiles at ${view.id}`);
-  await play.advance(.12);
+  await play.advance(view.settleSeconds??.12);
   await play.screenshot(view.name);
-  result.push({id:view.id,shot:view.name,kind:kind??view.group,active:cityDetails.active,architecture:cityDetails.architecture.loaded,districts:cityDetails.districts,retries});
+  let turned;
+  if(turnCheck){
+   const {yaw}=await play.state(read);
+   const bounds=await page.locator('canvas#app').boundingBox();
+   const x=bounds.x+bounds.width*.50,y=bounds.y+bounds.height*.58;
+   await page.mouse.move(x,y);await page.mouse.down();
+   try{await page.mouse.move(x-28,y);}finally{await page.mouse.up();}
+   await play.advance(.10);
+   turned=(await play.state(read)).yaw-yaw;
+   assert.ok(Math.abs(turned)>=.12,`Camera did not turn at ${view.id}`);
+   await play.screenshot(view.name+'-turn');
+  }
+  return {id:view.id,shot:view.name,kind:kind??view.group,active:cityDetails.active,architecture:cityDetails.architecture.loaded,districts:cityDetails.districts,retries,turned};
  };
+ async function inspect(view,kind){
+  let observation;
+  try{observation=await collect(view,kind);}
+  catch(error){
+   if(!onView)throw error;
+   observation={id:view.id,shot:view.name,reason:String(error.message??error).slice(0,380)};
+  }
+  result.push(observation);
+  await onView?.(observation);
+ }
  for(const view of streetViews){
-  await play.step(`${view.label} · ${view.id}`,()=>collect(view,view.name));
+  await play.step(`${view.label} · ${view.id}`,()=>inspect(view,view.roof?'roof':view.name));
  }
  if(focus||!process.env.CITY_COMPONENT_BASELINE){
-  for(const view of overview)await play.step(view.label,()=>collect(view,'roof'));
+  for(const view of overview)await play.step(view.label,()=>inspect(view,'roof'));
  }
  if(!focus&&!process.env.CITY_COMPONENT_BASELINE){
-  for(const view of views.special)await play.step(`${view.label} · ${view.id}`,()=>collect(view));
+  for(const view of views.special)await play.step(`${view.label} · ${view.id}`,()=>inspect(view));
   assert.equal(result.length,views.shared.length+roofViews.length+58);
-  await play.step('跨城区巡查后回到起点，建筑和街景重新载入',()=>collect({...views.shared[0],name:'return-to-residence'},'return'));
+  await play.step('跨城区巡查后回到起点，建筑和街景重新载入',()=>inspect({...views.shared[0],name:'return-to-residence'},'return'));
   assert.ok(result.at(-1).districts.evictions>0);
   assert.ok(result.every(view=>view.districts.bytes<=316*1024*1024));
  }
@@ -98,4 +120,4 @@ export async function reviewCity(play,focus){
  return {views:result};
 }
 
-export default async function(play){return await reviewCity(play);}
+export default async function(play){return await reviewCity(play,null,{turnCheck:process.env.FULL_SCENE_TURN==='1'});}

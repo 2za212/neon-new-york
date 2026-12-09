@@ -13,6 +13,21 @@ export function onFreightDeck(x,z,radius=0){
  const ax=x-west[0],az=z-west[1],s=ax*dx+az*dz,t=az*dx-ax*dz;
  return s>=5.10+radius && s<=length-5.10-radius && Math.abs(t)<=1.78-radius;
 }
+// The upper platforms open toward the bridge. Keep the follow camera in
+// front of the shaft's rear cladding when the player faces down the bridge.
+export function freightCameraBoom(position,direction,desired){
+ if(position.y<30.6||position.y>32.65)return desired;
+ for(let i=0;i<landings.length;i++){
+  const [x,,z]=landings[i].deck,relX=position.x-x,relZ=position.z-z;
+  const side=i===0?-1:1;
+  const outward=(relX*dx+relZ*dz)*side;
+  const cameraOutward=(direction.x*dx+direction.z*dz)*side;
+  const across=relX*dz-relZ*dx;
+  if(Math.abs(across)>1.80||outward< -3.25||outward> .92||cameraOutward< .25)continue;
+  return Math.min(desired,Math.max(.71,(.82-outward)/cameraOutward));
+ }
+ return desired;
+}
 export function nearestLift(position,upstairs){
  return landings.find(stop=>{const [x,y,z]=upstairs?stop.deck:stop.street;
   return Math.abs(position.y-y)<1.35 && Math.hypot(position.x-x,position.z-z)<2.05;});

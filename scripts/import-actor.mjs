@@ -1,8 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {stitchResidentSkin} from './stitch-resident-skin.mjs';
 const source=path.resolve('../天工工程/content');
 function read(name){const b=fs.readFileSync(path.join(source,name+'.glb')),e=20+b.readUInt32LE(12);return {doc:JSON.parse(b.subarray(20,e)),data:b.subarray(e+8)};}
 const base=read('ue-voxel/idle'),out=base.doc,parts=[base.data];let length=base.data.length;
+stitchResidentSkin(out,base.data);
 out.nodes[0].name ||= "ResidentRig";const names=new Map(out.nodes.map((n,i)=>[n.name,i]));out.animations=[];
 const lifts={};
 const originalText=fs.readFileSync('../../../../霓虹纽约-七招接入/nyc-player-avatar.js','utf8');

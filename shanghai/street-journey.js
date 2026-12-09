@@ -1,7 +1,7 @@
 import {mainObjective} from './journey-objectives.js';
 import {renderFieldGuide,renderRiftDirectory} from './field-guide.js';
 import {atDesk,goldenTraits,jobs,offices,realmTraits,safeStudy,trackedPlace} from './field-guide-rules.js';
-import {citySupport,isRiverWater,waterLevel} from './city-surfaces.js';
+import {citySupport,nearbyCitySeat,isRiverWater,waterLevel,resolveCityStops} from './city-surfaces.js';
 import {waterRest} from './river-channel.ts';
 import {scanRifts,scanRadius,closestEntrance} from './secret-realms.js';
 import {spiritWave,entranceMarkers} from './rift-survey.js';
@@ -11,7 +11,7 @@ import {cityFlight} from './city-flight.js';
 import {rooftopScene} from './rooftop.js';
 import {renderTechniques,renderInventory} from './cultivation-folios.js';
 import {cornerHud,bindCorners,renderProfile,drawWalkMap,drawCityGuide} from './journey-hud.js';
-import {CITY_RECIPES,SITES,cityRecipeAvailable,neededCityRecipes,resolveStops} from './city-cultivation.js';
+import {CITY_RECIPES,SITES,cityRecipeAvailable,neededCityRecipes} from './city-cultivation.js';
 import {cityPracticeSchedule,practiceCount} from './city-opportunities.js';
 import {renderCultivationPlan} from './golden-interface.js';
 import {NAMES} from './cultivation-state.js';
@@ -29,7 +29,7 @@ const flightHelp='W／摇杆前进，松开悬停，A/D 转向，S 刹车，Shif
 const neutralAxes={x:0,z:0};
 
 export function streetJourney({r,ui,height,move,position,headingAngle,stopWalking,getJourney,returnToDoor,roofControls,transporting,waterSplash}){
- const stops=resolveStops(height,streetWall),sites=Object.values(stops),yards=new Map();let npc,visibleNpc=null;
+ const stops=resolveCityStops(),sites=Object.values(stops),yards=new Map();let npc,visibleNpc=null;
  const gauge=createPierGauge(r),markers=entranceMarkers(r,height);
  const wave=spiritWave(r,height);
  let streetHudElapsed=0,sense=null,liftArmed=true;
@@ -104,7 +104,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(roof.phase)return roof.save(force);
   const {x,y,z}=position();if(!force&&lastSaved&&Math.hypot(lastSaved.x-x,lastSaved.y-y,lastSaved.z-z)<.75)return true;
   const floor=y<waterLevel-.22&&isRiverWater(x,z)?waterRest:citySupport(x,z,y);
-  if(y-floor>.4)return true;
+  if(floor===null||y-floor>.4)return true;
   if(!j().command('cityMove',target,{x,z,y:floor}))return false;lastSaved={x,y,z};return true;
  }
  function dismiss(restore=true){
@@ -125,11 +125,13 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    // Keep the staff and gauge offset from the player's silhouette.
    angle=Math.atan2(seat[0]-stops.westpier.x,seat[2]-stops.westpier.z)+.18;
   }
-  else if(restore&&city&&(Number.isFinite(city.y)||height(city.x,city.z)!==null)){
-   const swimming=city.y<waterLevel-.22&&isRiverWater(city.x,city.z);
-   const floor=swimming?waterRest:Number.isFinite(city.y)?citySupport(city.x,city.z,city.y):height(city.x,city.z);
-   seat=[city.x,floor,city.z];
-   angle=Math.atan2(city.x-stop.x,city.z-stop.z);
+  else if(restore&&city&&Number.isFinite(city.x)&&Number.isFinite(city.z)){
+   const recovered=nearbyCitySeat(city.x,city.z,Number.isFinite(city.y)?city.y:1.8);
+   if(recovered){
+    seat=recovered;
+    if(city.y<waterLevel-.22&&isRiverWater(seat[0],seat[2]))seat[1]=waterRest;
+    angle=Math.atan2(seat[0]-stop.x,seat[2]-stop.z);
+   }
   }
   else if(walk){const start=stops[city?.site]||stops.school;seat=enabled?position().toArray():start.arrival;}
   // After work the player is still heading home, even if they pause at the water.

@@ -1,9 +1,70 @@
 import {expect,it,vi} from 'vitest';
 import {cityFlight} from '../city-flight.js';
-import {cityColumn,citySupport} from '../city-surfaces.js';
+import {cityBounds,cityColumn,cityPassage,citySupport,clearWalkableBoom,isRiverWater,nearbyCitySeat,waterLevel} from '../city-surfaces.js';
 import {streetHeight} from '../city-ground.js';
+import {createMotor} from '../motor.js';
 import {onRoof,roofSite} from '../rooftop-site.js';
 import {Vector3} from '../spatial.js';
+import {venueWalk} from '../venue-walk.js';
+
+it('recovers a dry unsurveyed seam onto neighboring real pavement',()=>{
+ const x=170.16,z=-689.39;
+ expect(streetHeight(x,z)).toBeNull();
+ expect(isRiverWater(x,z)).toBe(false);
+ expect(citySupport(x,z,waterLevel)).toBeNull();
+ const [safeX,y,safeZ]=nearbyCitySeat(x,z,waterLevel);
+ expect(Math.hypot(safeX-x,safeZ-z)).toBeLessThan(1);
+ expect(y).toBe(streetHeight(safeX,safeZ));
+ expect(cityPassage(safeX,safeZ,y)).toBe(true);
+});
+
+it('allows the actual viaduct treads to support walking up and down above the river',()=>{
+ const x=140.06,z=198,y=citySupport(x,z);
+ expect(isRiverWater(x,z)).toBe(true);
+ const player=createMotor({bounds:cityBounds,ground:(a,b,limit)=>citySupport(a,b,limit)??-20,
+  isPlayable:(a,b,r,foot)=>cityPassage(a,b,foot)},new Vector3(x,y,z),1.35);
+ for(let i=0;i<530;i++)player.update(1/60,{moveX:1,moveZ:0},0);
+ expect(player.position.x).toBeGreaterThan(151.6);
+ expect(player.position.y).toBeCloseTo(8,2);
+ for(let i=0;i<476;i++)player.update(1/60,{moveX:-1,moveZ:0},0);
+ expect(player.position.x).toBeLessThan(141.75);
+ expect(player.position.y).toBeGreaterThan(1);
+ expect(player.position.y).toBeLessThan(2.6);
+});
+
+it('keeps the downhill camera in front of the viaduct treads',()=>{
+ const x=141.126,z=198,y=citySupport(x,z)+1.12;
+ const target=new Vector3(x,y,z),towardSteps=new Vector3(x+3.65,y+1.04,z);
+ const clear=clearWalkableBoom(target,towardSteps);
+ expect(clear).toBeGreaterThan(.67);
+ expect(clear).toBeLessThan(target.distanceTo(towardSteps)-.08);
+ const away=new Vector3(x-3.65,y+1.04,z);
+ expect(clearWalkableBoom(target,away)).toBeCloseTo(target.distanceTo(away));
+});
+
+it('stops venue walking and body steps at the visible school bench',()=>{
+ const {motor,base}=venueWalk('school',null,0,5);
+ motor.position.set(base[0]+4.8,base[1],2.6);
+ for(let i=0;i<45;i++)motor.update(1/60,{moveX:1,moveZ:0},0);
+ expect(motor.position.x-base[0]).toBeGreaterThan(5.1);
+ expect(motor.position.x-base[0]).toBeLessThan(5.4);
+ motor.update(0,{actionMove:{x:1.5,z:0,heading:Math.PI/2}},0);
+ expect(motor.position.x-base[0]).toBeLessThan(5.4);
+});
+
+it('keeps the residence pavement solid beside a raised edge and repairs a buried start',()=>{
+ const z=-687.08,x=180.43;
+ const floor=streetHeight(x,z);
+ expect(streetHeight(181,z)).toBeGreaterThan(floor+.75);
+ expect(citySupport(x,z,waterLevel)).toBe(floor);
+ const player=createMotor({ground:citySupport,bounds:{minX:178,maxX:183,minZ:-689,maxZ:-685}},
+  new Vector3(x,waterLevel,z),1.35);
+ expect(player.position.y).toBe(floor);
+ for(let frame=0;frame<60;frame++)player.update(1/60,{moveX:1,moveZ:0,sprint:true},0);
+ expect(player.position.x).toBeGreaterThan(x+.2);
+ expect(player.position.x).toBeLessThan(180.75);
+ expect(player.position.y).toBe(floor);
+});
 
 it('sweeps the fall into an ordinary roof and keeps the contact height',()=>{
  let roof;

@@ -1,3 +1,5 @@
+import {schoolCourtPosts} from '../shanghai/prologue-set.js';
+import {ticketMachine,shelterSeats,marketStalls} from '../shanghai/street-structures.js';
 // Local metres. Raised detail is confined to walls, furniture, or the outer apron.
 const ink='#344952', enamel='#668889', brass='#c29769', birch='#af8766', milk='#d6c9a4', mint='#9ad5c1';
 export function stair(b){
@@ -44,26 +46,26 @@ export function school(b){
   for(let j=0;j<4;j++)b(x,3.20+j*.38,-10.203,2.09,.045,.047,'#6b8284');
   b(x,2.98,-10.18,2.22,.09,.26,'#647b7a');
  }
- for(const x of [-2.8,2.8])for(const z of [-5.35,3.9]){
+ for(const [x,z] of schoolCourtPosts){
   b(x,.066,z,.50,.12,.48,'#556670');b(x,.53,z,.095,.87,.10,enamel);
   b(x,1.02,z,.35,.16,.22,ink);b(x,1.03,z+.125,.23,.065,.027,mint,5);
  }
 }
 function shelter(b,market){
  // A ticket machine with a recessed screen, printer mouth and buttons.
- const x=1.79,z=.21;
- b(x,.12,z,.71,.24,.64,ink);b(x,.83,z,.57,1.27,.52,enamel);
- b(x,1.62,z,.74,.50,.63,ink);b(x,1.64,z+.33,.53,.29,.048,'#82bcaa',5);
+ const {x,z,body}=ticketMachine;
+ for(const [i,[y,w,h,d]] of body.entries())b(x,y,z,w,h,d,i===1?enamel:ink);
+ b(x,1.64,z+.33,.53,.29,.048,'#82bcaa',5);
  for(let i=0;i<3;i++)b(x-.17+i*.16,1.24,z+.287,.095,.046,.066,i===2?brass:milk);
  b(x,1.03,z+.278,.35,.084,.05,ink);b(x,.998,z+.308,.23,.028,.064,milk);
  for(let j=0;j<5;j++)b(x,.40+j*.088,z+.27,.38,.033,.035,'#465b63');
- for(const dx of [-.88,0,.88])b(dx,.51,-.26,.82,.09,.49,birch,1);
+ for(const dx of shelterSeats)b(dx,.51,-.26,.82,.09,.49,birch,1);
  for(const dx of [-.91,.91])b(dx,.24,-.26,.12,.47,.38,ink);
  for(let i=0;i<16;i++)b(-1.4+i*.188,2.76,0,.16,.085,1.42,i%4===0?(market?'#ab735d':'#708c89'):'#4b6770');
  for(const dx of [-1.29,1.29]){b(dx,1.25,.07,.085,2.43,.13,ink);b(dx,2.15,.08,.094,.33,.14,brass);}
  if(market){
   // Produce counter beside the waiting area, facing the arriving player.
-  for(const cx of [-3.85,-2.94]){
+  for(const cx of marketStalls){
    b(cx,.47,.15,.89,.84,.72,'#795d50',1);b(cx,.94,.14,.93,.10,.78,birch,1);
    for(let j=0;j<3;j++)b(cx,.22+j*.22,.53,.78,.12,.07,'#9b775a',1);
    for(let i=0;i<4;i++)for(let k=0;k<3;k++){

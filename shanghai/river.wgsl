@@ -73,10 +73,10 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let reach=min(52.,max(0.,bank)+5.5);
  let bankUv=cityLightUv(p+vec2<f32>(-along,-sign(v.z))*reach+vec2<f32>(2.7*band,1.2*drift));
  let bankColor=decodeCitySpill(textureSampleLevel(citySpill,citySpill_sampler,bankUv,0.).rgb);
- let reflectedBank=bankColor*(.05+.54*fres)*(.13+.87*surfaceGrain)*exp(-max(0.,bank)*.020);
+ let reflectedBank=bankColor*(.05+.39*fres)*(.08+.92*surfaceGrain)*exp(-max(0.,bank)*.027);
  let color=mix(base,sky,.48*fres+.12*inChannel)+moonTrack*vec3<f32>(.17,.29,.51)+crestLight*vec3<f32>(.018,.052,.083)+foam*vec3<f32>(.090,.150,.164)
   +tower*lightHeight*(.14+.86*surfaceGrain)*vec3<f32>(1.38,.045,.28)
-  +quay*(.09+.59*surfaceGrain)*vec3<f32>(.040,.55,.61)
+  +quay*(.06+.46*surfaceGrain)*vec3<f32>(.040,.52,.60)
   +reflectedBank;
  // Fade at the edge of the harbour so distant water disappears into the sky.
  let mapEdge=length(p/vec2<f32>(3700.,3600.));

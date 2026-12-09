@@ -137,7 +137,7 @@ export function rooftopScene({r,position,command,data,yaw,turn,axes,sprinting,ca
    }
   }
   position().copy(p);
-  r.actor([p.x,p.y+(phase==='roof'||phase==='ascending'||phase==='descending'?0:.14),p.z],bodyYaw,true);
+  r.actor([p.x,p.y+(phase==='roof'||phase==='ascending'||phase==='descending'?0:.14),p.z],bodyYaw,true,0,0,phase==='roof');
   r.camera([p.x+Math.sin(angle)*distance,p.y+lookUp+Math.sin(pitch)*distance,p.z+Math.cos(angle)*distance],cameraQ(angle,pitch),aspect);
   r.blend(dt);return true;
  }

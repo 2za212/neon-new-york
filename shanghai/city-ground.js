@@ -36,12 +36,17 @@ function sample(t,x,z){
  if(!bytes){bytes=decodeHeightmap(t);samples.set(t,bytes);}
  return bytes[j*t.w+i];
 }
+function doorwaySample(x,z){
+ const ix=Math.floor(x/128),iz=Math.floor(z/128);
+ if(ix!==lastX||iz!==lastZ){lastX=ix;lastZ=iz;nearby=blocks.get(ix+','+iz)||empty;}
+ for(const t of nearby){const v=sample(t,x,z);if(v!==undefined&&v!==255)return v;}
+}
+export const doorwayWall=(x,z)=>doorwaySample(x,z)===254;
 export function streetHeight(x,z){
  // The camp is an authored platform added after the original city ground survey.
  if(x>=-1111.8&&x<=-1088.2&&z>=244.6&&z<=261.8)return 1;
- const ix=Math.floor(x/128),iz=Math.floor(z/128);
- if(ix!==lastX||iz!==lastZ){lastX=ix;lastZ=iz;nearby=blocks.get(ix+','+iz)||empty;}
- for(const t of nearby){const v=sample(t,x,z);if(v===254)return null;if(v!==undefined&&v!==255)return v/12-2;}
+ const localValue=doorwaySample(x,z);
+ if(localValue!==undefined)return localValue===254?null:localValue/12-2;
  for(const t of tiles){const v=sample(t,x,z);if(v!==undefined)return v===255?null:v/12-2;}
  return null;
 }

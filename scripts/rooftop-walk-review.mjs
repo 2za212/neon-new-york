@@ -1,6 +1,6 @@
 import {rooftopWalk} from '../shanghai/school-walk.js';
 
-export async function walkToRooftop(play,{guided=true,awakening=true}={}){
+export async function walkToRooftop(play,{guided=true,awakening=true,returnThroughDoor=true}={}){
  const page=play.page,read='shanghai.player',state=()=>play.state(read);
  const street=()=>play.waitFor(s=>s.ready&&s.mode==='street'&&s.city?.target==='terrace'&&!s.cultivation.active,{read,timeoutMs:150000});
  const frame=page.locator('canvas#app');
@@ -41,12 +41,14 @@ export async function walkToRooftop(play,{guided=true,awakening=true}={}){
   await prompt('收起地图').click();
  }
  await play.screenshot('apartment-street');
- await turn(Math.PI);
- await page.keyboard.down('KeyW');
- try{await play.waitFor(s=>s.mode==='home'&&!s.city,{read});}finally{await page.keyboard.up('KeyW');}
- await turn(Math.PI);
- await page.keyboard.down('KeyW');
- try{await street();}finally{await page.keyboard.up('KeyW');}
+ if(returnThroughDoor){
+  await turn(Math.PI);
+  await page.keyboard.down('KeyW');
+  try{await play.waitFor(s=>s.mode==='home'&&!s.city,{read});}finally{await page.keyboard.up('KeyW');}
+  await turn(Math.PI);
+  await page.keyboard.down('KeyW');
+  try{await street();}finally{await page.keyboard.up('KeyW');}
+ }
  await walk(rooftopWalk[1]);await play.screenshot('tower-entrance');
  await walk(rooftopWalk.at(-1));
  await play.waitFor(s=>s.city?.roof==='ascending',{read});

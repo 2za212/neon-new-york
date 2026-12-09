@@ -9,10 +9,10 @@ fn nightDiffuse(n:vec3<f32>,skyKey:vec3<f32>)->vec3<f32> {
  let overhead=max(n.y,0.);
  let moon=max(dot(n,skyKey),0.);
  let city=max(dot(n,vec3<f32>(.685,.294,-.666)),0.);
- return vec3<f32>(.078,.098,.190)
-  +overhead*vec3<f32>(.039,.061,.102)
-  +moon*vec3<f32>(.093,.201,.298)
-  +city*vec3<f32>(.151,.036,.153);
+ return vec3<f32>(.078,.101,.177)
+  +overhead*vec3<f32>(.053,.074,.112)
+  +moon*vec3<f32>(.102,.201,.287)
+  +city*vec3<f32>(.143,.047,.137);
 }
 
 fn cityLightUv(p:vec2<f32>)->vec2<f32> {
@@ -59,7 +59,7 @@ fn componentRoomKey(tag:f32,style:f32)->vec2<f32> {
 }
 
 fn roomEmission(buildingUse:f32,tint:vec3<f32>,key:vec2<f32>,uv:vec2<f32>,
-                near:f32,litHint:f32,lowShop:bool)->vec3<f32> {
+                near:f32,litHint:f32,lowShop:bool,depth:f32)->vec3<f32> {
  let roll=cityNoise(key);
  let wing=cityNoise(vec2<f32>(floor(key.x*.35),floor(key.y))+vec2<f32>(12.3,5.7));
  let level=cityNoise(vec2<f32>(floor(key.y),floor(key.x*.13)+3.));
@@ -137,15 +137,19 @@ fn roomEmission(buildingUse:f32,tint:vec3<f32>,key:vec2<f32>,uv:vec2<f32>,
   inside=.19+.20*floorShadow+.77*consoles*near;
   fixture=highStrip*.70;
  }
- let lightThroughGlass=mix(.36+.26*variation,inside+fixture,near);
- return lamp*(power*lit*recess*lightThroughGlass*(.60+.67*roll));
+ let lightThroughGlass=mix(.33+.27*variation,inside+fixture,near);
+ // Keep full modelling at walk distance. Fade whole circuits gradually in the skyline.
+ let distanceBand=smoothstep(115.,535.,depth);
+ let survivingCircuit=smoothstep(.43,.73,mix(wing,level,.6));
+ let farLight=mix(mix(.25,.76,survivingCircuit),.86,select(0.,.34,lowShop));
+ return lamp*(power*lit*recess*lightThroughGlass*(.60+.67*roll)*mix(1.,farLight,distanceBand));
 }
 
 fn cityGlass(n:vec3<f32>,skyKey:vec3<f32>,uv:vec2<f32>,near:f32)->vec3<f32> {
  let border=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
  let recess=.40+.60*smoothstep(.02,.15,border);
  let glint=(1.-smoothstep(.05,.21,abs(uv.x+uv.y*.54-.61)))*near;
- return (vec3<f32>(.007,.013,.024)+nightDiffuse(n,skyKey)*(.095+.068*glint))*recess;
+ return (vec3<f32>(.006,.013,.023)+nightDiffuse(n,skyKey)*(.092+.109*glint))*recess;
 }
 
 fn legacyUse(style:f32)->vec4<f32> {
@@ -169,9 +173,11 @@ fn citySurfaceSpill(base:vec3<f32>,p:vec3<f32>,n:vec3<f32>,view:vec3<f32>,
  let ground=smoothstep(.54,.95,n.y)*(1.-smoothstep(.7,2.8,abs(p.y)));
  let grazing=1.-clamp(view.y,0.,1.);
  let falloff=exp(-abs(p.y-.65)*.35);
- let bounce=light*(.044+base*.47)*falloff*(.66+.23*street);
- let roughness=wet*(.18+.82*grazing*grazing);
- let streak=.68+.32*sin(p.z*7.1+p.x*.68+.54*sin(p.x*1.91));
- let reflection=light*roughness*(.11+.15*streak)*ground;
+ let peak=max(light.r,max(light.g,light.b));
+ let bounced=light/(1.+.49*peak);
+ let bounce=bounced*(.030+base*.43)*falloff*(.58+.24*street);
+ let pool=smoothstep(.42,.83,wet);
+ let streak=.62+.38*smoothstep(-.36,.62,sin(p.z*6.4+p.x*.67+.44*sin(p.x*2.2)));
+ let reflection=bounced*pool*(.10+.22*grazing*grazing)*ground*streak;
  return bounce+reflection;
 }

@@ -26,9 +26,14 @@ import {encounterScene} from './encounter-scenes.js';
 import {cargoWatch,sideGate} from './cargo-watch.js';
 import {siteEncounter} from './site-encounter.js';
 import {encounterBearing} from './encounter-camera.js';
+import {cameraClearance} from './motor.js';
+import {Vector3} from './spatial.js';
+import {venueWalk} from './venue-walk.js';
+import {clearStreetBoom} from './street-walls.js';
 const identity=[0,0,0,1],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const visitStartDepth=5;
 const TITLES=['','去七街大厦天台','试一招','现场见习','第一次修炼','选择修行门路','炼气后期','出发前','外围勘察','争取核心','筑基准备','立下道基','试用新力量','独当一面','上海篇 · 初成'];
-export function cultivation({r,sim,ui,travel,cameraQ,city}){
+export function cultivation({r,sim,ui,travel,cameraQ,city,residence}){
  const spellFx=realmCastFx(r);
  const pierGauge=createPierGauge(r);
  let cargoView=null;
@@ -67,7 +72,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
  }
  function returnToQuay(){
   closeCargoFloor();r.region('street');stop();hide();
-  p={x:0,z:-2,yaw:Math.PI};
+  startVisitPosition();
  }
  function finishPoses(){
   for(const id of visibleParts)if(!frameParts.has(id))r.pose(id,parked,identity,tiny);
@@ -117,6 +122,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
  const store=createStore(storage,SAVE_KEY+(!gridPreview&&slot?'.'+slot:''),{suspendTasks:!gridPreview,startAtEarlyQi:!gridPreview});
  let active=false,paused=false,ceremony=null,modal='',battle=null,settled=false,last='',lastSignature='',clock=0,hold=0,fx=0,actionTime=0;
  let p={x:0,z:4,yaw:Math.PI},keys=new Set(),figures=null,tells=[],projectiles=[],teacher,crew=[],gate,barrierLight,drawSword,target,ring,glow,aimLane,modelArea='',islandSite=0;
+ let venue=null;
  let lessonSwing=null,postHit=null,queuedStep=false;
  const {root,stick,setCombat}=createCultivationHud(key,code=>{
   if(code==='KeyQ'){aiming=false;aimPoint=null;}
@@ -202,18 +208,40 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   active=false;modal='';paused=false;stop();root.hidden=true;ui.hidden=false;hide();city.show(id,options);
  }
  function area(next,site){if(locked(next)){note(locked(next));return;}streetTo(site||destination(next));}
+ function startVisitPosition(){
+  venue=null;
+  if(modelArea==='home'){
+   residence.motor.reset();
+   const {x,z}=residence.motor.position;
+   p={x,z,yaw:Math.PI};
+   return;
+  }
+  venue=venueWalk(modelArea,city.stops[s().city?.site],islandSite,visitStartDepth);
+  orbit=venue.orbit;
+  p={x:0,z:visitStartDepth,yaw:venue.heading};
+ }
+ function restoreVenuePoint(back){
+  if(!venue)return;
+  const {base,motor,ground}=venue,x=base[0]+back.x,z=base[2]+back.z;
+  const y=ground(x,z,motor.position.y+.36);
+  if(y!==null&&motor.canOccupy(x,z,y)){
+   motor.reset(back.yaw);motor.position.set(x,y,z);
+   p={x:back.x,z:back.z,yaw:back.yaw};
+  }
+ }
  function enterSite(id){const next=SITES[id]?.area;if(!next||locked(next)||!commit('travel',next))return false;
-  prep();active=true;root.hidden=false;ui.hidden=true;modal='';paused=false;modelArea=next;if(next==='island')islandSite=s().flags.shortcut?1:0;p={x:next==='home'?-3.1:0,z:next==='home'?-2.23:5,yaw:Math.PI};travel(outdoor(next)?'street':'home',{x:0,y:0,z:0});r.region(outdoor(next)?'street':'home');openCargoFloor();stop();hide();note('');renderUI();return true;}
+  prep();active=true;root.hidden=false;ui.hidden=true;modal='';paused=false;modelArea=next;if(next==='island')islandSite=s().flags.shortcut?1:0;
+  travel(outdoor(next)?'street':'home',{x:0,y:0,z:0});startVisitPosition();r.region(outdoor(next)?'street':'home');openCargoFloor();stop();hide();note('');renderUI();return true;}
  function open(){
   if(active)return;
   prep();active=true;root.hidden=false;ui.hidden=true;paused=false;modelArea=s().area;
-  islandSite=s().flags.shortcut?1:0;
-  p={x:modelArea==='home'?-3.1:0,z:modelArea==='home'?-2.23:5,yaw:Math.PI};
+  const back=s().active?.entrance;
+  islandSite=back?.site??(s().flags.shortcut?1:0);
   travel(outdoor(modelArea)?'street':'home',{x:0,y:0,z:0});
+  startVisitPosition();
   r.region(outdoor(modelArea)?'street':'home');
   if(s().active){
-   const back=s().active.entrance;
-   if(back){p={x:back.x,z:back.z,yaw:back.yaw};islandSite=back.site;}
+   if(back)restoreVenuePoint(back);
    commit('recover');
   }
   openCargoFloor();
@@ -606,8 +634,8 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   const site=city.stops[s().city?.site]||city.stops[destination(modelArea)];
   if(!site)return;
   if(!cameraState)return;
-  const base=cameraState.base;
-  if(city.explore({site:site.id,x:site.x+p.x,z:site.z+p.z,origin:[base[0]+p.x,base[1],base[2]+p.z],back:()=>{paused=false;}})){
+  const feet=cameraState.feet;
+  if(city.explore({site:site.id,x:feet[0],z:feet[2],origin:feet,back:()=>{paused=false;}})){
    stop();paused=true;
   }
  }
@@ -651,8 +679,15 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   actionTime=.4;
   const dir=movement(),n=Math.hypot(dir.x,dir.z);
   const dx=n?dir.x/n:-Math.sin(p.yaw),dz=n?dir.z/n:-Math.cos(p.yaw);
-  const side=modelArea==='home'?4.5:9;
-  p.x=clamp(p.x+1.5*dx,-side,side);p.z=clamp(p.z+1.5*dz,outdoor(modelArea)?-4.55:-8.5,8.5);
+  if(modelArea==='home'){
+   moveInResidence(0,{actionMove:{x:1.5*dx,z:1.5*dz,heading:p.yaw}});
+   return;
+  }
+  if(venue&&!cargoFloor){
+   moveInVenue(0,{actionMove:{x:1.5*dx,z:1.5*dz,heading:p.yaw}});
+   return;
+  }
+  p.x=clamp(p.x+1.5*dx,-9,9);p.z=clamp(p.z+1.5*dz,-4.55,8.5);
  }
  function advanceLesson(dt){
   if(!lessonSwing)return;
@@ -757,6 +792,30 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   if(!hud.hold.hidden)setMeter(hud.holdBar,hold/sideGate.seconds);
  }
  function movement(){const {x,z}=movementAxes(keys,stick.axis);return {x:x*Math.cos(orbit)+z*Math.sin(orbit),z:z*Math.cos(orbit)-x*Math.sin(orbit)};}
+ function moveInResidence(dt,input){
+  const motion=residence.motor.update(dt,input,orbit);
+  p.x=residence.motor.position.x;
+  p.z=residence.motor.position.z;
+  p.yaw=motion.heading;
+ }
+ function moveInVenue(dt,input){
+  const {motor,base}=venue,motion=motor.update(dt,input,orbit);
+  p.x=motor.position.x-base[0];p.z=motor.position.z-base[2];p.yaw=motion.heading;
+ }
+ function leaveVenueOnFoot(){
+  const site=s().city?.site;
+  const {x,y,z}=venue.motor.position;
+  if(!site||!commit('cityMove',site,{x,y,z}))return false;
+  streetTo(site,{restore:true,arrival:{yaw:orbit,heading:p.yaw,continuous:true,keys:[...keys]}});
+  return true;
+ }
+ function leaveResidenceRoom(){
+  const site=s().city?.site;
+  if(site){streetTo(site,{restore:true});return;}
+  active=false;
+  residence.resumeWalking(orbit,p.yaw,keys);
+  stop();root.hidden=true;ui.hidden=false;hide();
+ }
  function leaveRiftOnFoot(dt){
   const {x,z}=movement(),length=Math.max(1,Math.hypot(x,z));
   if(!x&&!z)return false;
@@ -765,10 +824,29 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   p.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*16));
   return Math.abs(p.x)<1.18&&Math.abs(p.z-exitZ)<.78;
  }
- function tick(dt){if(!active)return false;clock+=dt;prep();const startX=p.x,startZ=p.z;
+ function tick(dt){if(!active)return false;clock+=dt;prep();
+  const homeVisit=modelArea==='home'&&!battle;
+  const venueVisit=cargoFloor||battle?null:venue;
+  const startX=p.x,startZ=p.z;
   if(!paused&&!modal&&!ceremony){if(battle){if(!battle.outcome){battle.update(dt,{...movement(),attack:keys.has('KeyJ')&&!aiming});if(!entry.rift||creditRiftDefeats())afterBattle();else paused=true;}
    else if(entry.rift&&settled&&battle.outcome==='won'&&leaveRiftOnFoot(dt)){resumeField();return true;}}
-   else{idleTime+=dt;idleCommit+=dt;if(idleCommit>=5){commit('elapsed',null,{seconds:idleCommit,recovery:Math.min(idleCommit,Math.max(0,idleTime-5))});idleCommit=0;}let {x,z}=movement(),n=Math.max(1,Math.hypot(x,z));p.x=clamp(p.x+x/n*3.4*dt,modelArea==='home'?-4.5:-9,modelArea==='home'?4.5:9);p.z=clamp(p.z+z/n*3.4*dt,outdoor(modelArea)?-4.55:-8.5,8.5);if(x||z){const delta=Math.atan2(x,z)-p.yaw;p.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*16));}if(cargoChoice==='side'&&keys.has('KeyE')&&atSideGate()){
+   else{idleTime+=dt;idleCommit+=dt;if(idleCommit>=5){commit('elapsed',null,{seconds:idleCommit,recovery:Math.min(idleCommit,Math.max(0,idleTime-5))});idleCommit=0;}
+    if(homeVisit){
+     const {x,z}=movementAxes(keys,stick.axis);
+     moveInResidence(dt,{moveX:x,moveZ:-z,speedScale:3.4/residence.walkSpeed});
+     // Crossing the visible apartment door hands walking back to the stairwell.
+     if(p.x>6.12){leaveResidenceRoom();return true;}
+    }else if(venueVisit){
+     const {x,z}=movementAxes(keys,stick.axis);
+     moveInVenue(dt,{moveX:x,moveZ:-z});
+     if(venue.field&&Math.hypot(p.x,p.z-visitStartDepth)>13&&leaveVenueOnFoot())return true;
+    }else{
+     const {x,z}=movement(),n=Math.max(1,Math.hypot(x,z));
+     p.x=clamp(p.x+x/n*3.4*dt,-9,9);
+     p.z=clamp(p.z+z/n*3.4*dt,-4.55,8.5);
+     if(x||z){const delta=Math.atan2(x,z)-p.yaw;p.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*16));}
+    }
+    if(cargoChoice==='side'&&keys.has('KeyE')&&atSideGate()){
      hold+=dt;
      if(hold>=sideGate.seconds&&commit('fieldEvacuate')){
       cargoRelease=clock;cargoChoice='';stop();sound.play('confirm');
@@ -778,7 +856,8 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   }
   if(ceremony&&!paused){ceremony.left-=dt;renderCeremony();if(ceremony.left<=0)finishAnimation();}
   if(!paused&&!modal&&!ceremony){fx=Math.max(0,fx-dt);actionTime=Math.max(0,actionTime-dt);if(!battle)advanceLesson(dt);}
-  const at=city.stops[s().city?.site],field=at&&outdoor(modelArea)&&at.id!=='island',origin=field?[at.x,at.y,at.z+3]:PLACES[modelArea].base,base=cargoFloor?[0,0,0]:battle?(battleBase||[0,0,0]):modelArea==='island'&&!field?[origin[0]+(islandSite?35:0),origin[1],origin[2]-(islandSite===2?35:0)]:origin,wx=base[0]+p.x,wy=base[1],wz=base[2]+p.z;
+  const base=cargoFloor?[0,0,0]:battle?(battleBase||[0,0,0]):venueVisit?venue.base:PLACES[modelArea].base;
+  const wx=base[0]+p.x,wy=homeVisit?residence.motor.position.y:venueVisit?venue.motor.position.y:base[1],wz=base[2]+p.z;
   city.updateMarkers(!battle&&!cargoFloor?{x:wx,z:wz}:null);
   const indoor=['school','dojo','lab','home'].includes(modelArea);
   if(!battle){
@@ -789,6 +868,10 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
   if(framing&&!paused&&!modal)orbit+=(framing.target-orbit)*(1-Math.exp(-dt*5.5));
   if(atCargoFork(s()))showCargoGauge(wx,wz);else leaveCargoView();
   let cp={x:wx,z:wz},dist=modelArea==='home'?2.45:indoor?4.8:6.3,up=modelArea==='home'?1.6:indoor?2.9:3.9;
+  if(venueVisit?.field&&s().city?.site==='eastfreight'){
+   // Keep the street camera on the open side of the low goods shed.
+   dist=3.5;up=1.1+dist*(2.8/6.3);
+  }
   if(cargoView?.atLine){
    const pier=city.stops.westpier;
    cp.x+=(pier.x-wx)*.2;cp.z+=(pier.z-wz)*.2;
@@ -822,7 +905,25 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
    followCenter.lift+=(lift-followCenter.lift)*(1-Math.exp(-dt*(lift>followCenter.lift?6:3)));
    cp=followCenter;dist=followCenter.dist;up=1.1+dist*((indoor?.5:.56)+.30*followCenter.lift);
   }else{followBattle=null;followCenter=null;}
-  const pitch=clamp(Math.atan2(up-1.1,dist)+tilt,.18,1.15),height=1.1+Math.tan(pitch)*dist,eye=[cp.x+Math.sin(orbit)*dist,wy+height,cp.z+Math.cos(orbit)*dist];cameraState={eye,base,pitch};r.camera(eye,cameraQ(orbit,pitch),SCREEN_ASPECT);if(!battle||bodyYaw===null)bodyYaw=p.yaw;else bodyYaw+=Math.atan2(Math.sin(p.yaw-bodyYaw),Math.cos(p.yaw-bodyYaw))*(1-Math.exp(-dt*(p.action?27:16)));r.actor([wx,wy,wz],bodyYaw,true);
+  const pitch=clamp(Math.atan2(up-1.1,dist)+tilt,.18,1.15),height=1.1+Math.tan(pitch)*dist;
+  let eye=[cp.x+Math.sin(orbit)*dist,wy+height,cp.z+Math.cos(orbit)*dist],showActor=true;
+  if(homeVisit||venueVisit?.colliders.length){
+   const offset=homeVisit?new Vector3(base[0],0,base[2]):new Vector3();
+   const look=new Vector3(wx,wy+1.1,wz).sub(offset);
+   const delta=new Vector3(...eye).sub(offset).sub(look);
+   const distance=delta.length();
+   const clearance=Math.max(.05,cameraClearance(look,look.clone().add(delta),homeVisit?residence.colliders:venue.colliders,.12)-.06);
+   eye=look.addScaledVector(delta,clearance/distance).add(offset).toArray();
+   showActor=clearance>=.67;
+  }else if(venueVisit?.field){
+   const look=new Vector3(wx,wy+1.1,wz),desired=new Vector3(...eye),clearance=clearStreetBoom(look,desired,true);
+   eye=look.lerp(desired,Math.max(.02,clearance)).toArray();
+   showActor=clearance*dist>=.67;
+  }
+  const feet=[wx,wy,wz];
+  cameraState={eye,base,pitch,feet};r.camera(eye,cameraQ(orbit,pitch),SCREEN_ASPECT);
+  if(!battle||bodyYaw===null)bodyYaw=p.yaw;else bodyYaw+=Math.atan2(Math.sin(p.yaw-bodyYaw),Math.cos(p.yaw-bodyYaw))*(1-Math.exp(-dt*(p.action?27:16)));
+  r.actor(feet,bodyYaw,showActor,0,0,homeVisit?residence.motor.grounded:venueVisit?venue.motor.grounded:true);
   const moved=Math.hypot(p.x-startX,p.z-startZ),move=moved>dt*.10&&moved<1;
   const forward=p.dx*Math.sin(p.yaw)+p.dz*Math.cos(p.yaw),right=p.dx*Math.cos(p.yaw)-p.dz*Math.sin(p.yaw);
   const dodgeClip=Math.abs(right)>Math.abs(forward)?(right>0?'dodge-right':'dodge-left'):(forward>0?'dodge-forward':'dodge-back');
@@ -893,5 +994,5 @@ export function cultivation({r,sim,ui,travel,cameraQ,city}){
    if(clock>=nextHudUpdate||!lastSignature)renderUI();else if(hold)updateHold();
    return true;
  }
- return {open,enterRift,startSiteJob,previewEncounter(){if(gridPreview){open();begin(previewId);}},enterSite,locked,questTitle:()=>ROUTE_TITLES[quest(s())]||TITLES[quest(s())],command:commit,commandError:()=>last,prepareAudio:sound.prepare,effectSound(kind){const resumed=sound.unlock();if(resumed)void resumed.then(()=>sound.play(kind));else sound.play(kind);},data:s,resume(){if(riftById[s().active?.id]&&!commit('recover'))return;if(s().city?.mode==='rooftop'){city.enterRoof(true);return;}if(s().city?.mode==='street'){city.show(s().city.target,{restore:true});}else open();},active:()=>active,key,tick,blur(){stop();if(active)panel('pause');},inspect:()=>({active,paused,modal,aiming,orbit,ceremony:ceremony?.label,quest:s().tasksSuspended?null:quest(s()),area:modelArea,instance:instanceLabel||null,streetBattle:outdoor(modelArea)&&!cargoFloor?battleBase:null,cargoGate:cargoFloor?{x:sideGate.x,z:sideGate.z,phase:cargoRelease!==null?'open':cargoChoice||'waiting',distance:Math.hypot(p.x-sideGate.x,p.z-sideGate.z)}:null,position:[p.x,p.z],goal:modelArea==='home'?Math.hypot(p.x+3.1,p.z+2.23):Math.hypot(p.x,p.z+3),discoveredRifts:Object.keys(s().discoveredRifts||{}),stage:s().stage,branch:s().branch,coreForm:s().coreForm,goldenTrait:s().goldenTrait,realmCap:stats(s()).cap,xp:s().xp,credits:s().credits,hp:battle?.p.hp??s().hp,mp:battle?.p.mp??s().mp,flags:{...s().flags},items:{...s().items},equipped:{...s().equipped},jobs:{...s().jobs},accepted:s().flags.accepted,trait:s().trait,wins:[...s().wins],samples:[...s().samples],battle:battle?{id:s().active?.id,outcome:battle.outcome,dodgeCasts:battle.dodgeCasts,hits:[...battle.hits],time:battle.seconds,branchHits:{...battle.branchHits},used:{...battle.used},cooldowns:{...battle.cd},player:{...battle.p},enemies:battle.enemies.map(e=>({kind:e.kind,rank:e.rank,theme:e.theme,attack:e.attack,x:e.x,z:e.z,hp:e.hp,phase:e.phase,time:e.time,duration:e.duration,yaw:e.yaw})),score:[...battle.score]}:null}),dispose(){closeCargoFloor();hide();sound.dispose();for(const [name,fn] of pointerListeners)window.removeEventListener(name,fn);root.remove();}};
+ return {open,enterRift,startSiteJob,previewEncounter(){if(gridPreview){open();begin(previewId);}},enterSite,locked,questTitle:()=>ROUTE_TITLES[quest(s())]||TITLES[quest(s())],command:commit,commandError:()=>last,prepareAudio:sound.prepare,effectSound(kind){const resumed=sound.unlock();if(resumed)void resumed.then(()=>sound.play(kind));else sound.play(kind);},data:s,resume(){if(riftById[s().active?.id]&&!commit('recover'))return;if(s().city?.mode==='rooftop'){city.enterRoof(true);return;}if(s().city?.mode==='street'){city.show(s().city.target,{restore:true});}else open();},active:()=>active,key,tick,blur(){stop();if(active)panel('pause');},inspect:()=>({active,paused,modal,aiming,orbit,ceremony:ceremony?.label,quest:s().tasksSuspended?null:quest(s()),area:modelArea,feet:active?cameraState?.feet??null:null,instance:instanceLabel||null,streetBattle:outdoor(modelArea)&&!cargoFloor?battleBase:null,cargoGate:cargoFloor?{x:sideGate.x,z:sideGate.z,phase:cargoRelease!==null?'open':cargoChoice||'waiting',distance:Math.hypot(p.x-sideGate.x,p.z-sideGate.z)}:null,position:[p.x,p.z],goal:modelArea==='home'?Math.hypot(p.x+3.1,p.z+2.23):Math.hypot(p.x,p.z+3),discoveredRifts:Object.keys(s().discoveredRifts||{}),stage:s().stage,branch:s().branch,coreForm:s().coreForm,goldenTrait:s().goldenTrait,realmCap:stats(s()).cap,xp:s().xp,credits:s().credits,hp:battle?.p.hp??s().hp,mp:battle?.p.mp??s().mp,flags:{...s().flags},items:{...s().items},equipped:{...s().equipped},jobs:{...s().jobs},accepted:s().flags.accepted,trait:s().trait,wins:[...s().wins],samples:[...s().samples],battle:battle?{id:s().active?.id,outcome:battle.outcome,dodgeCasts:battle.dodgeCasts,hits:[...battle.hits],time:battle.seconds,branchHits:{...battle.branchHits},used:{...battle.used},cooldowns:{...battle.cd},player:{...battle.p},enemies:battle.enemies.map(e=>({kind:e.kind,rank:e.rank,theme:e.theme,attack:e.attack,x:e.x,z:e.z,hp:e.hp,phase:e.phase,time:e.time,duration:e.duration,yaw:e.yaw})),score:[...battle.score]}:null}),dispose(){closeCargoFloor();hide();sound.dispose();for(const [name,fn] of pointerListeners)window.removeEventListener(name,fn);root.remove();}};
 }

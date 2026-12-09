@@ -1,13 +1,14 @@
 import * as T from './spatial.js';
 
 const clamp = T.MathUtils.clamp;
+export const playerRadius = .31, playerHeight = 1.75;
 
 // Feet coordinates are used throughout. Vertical ranges are checked as well as
 // XZ, so the player can walk under the elevated greenway without an air wall.
 export function createMotor(world, spawn, walkingSpeed = 3.4) {
   const position = spawn.clone();
   const velocity = new T.Vector3();
-  const radius = .31, height = 1.75, stepHeight = .36;
+  const radius = playerRadius, height = playerHeight, stepHeight = .36;
   const solids = world.colliders || [];
   const solidsNear = world.solidsNear || (() => solids);
   let grounded = true, heading = Math.PI, speed = 0;
@@ -38,21 +39,26 @@ export function createMotor(world, spawn, walkingSpeed = 3.4) {
     return false;
   }
 
+  function canOccupy(x,z,foot) {
+    return (!world.isPlayable||world.isPlayable(x,z,radius,foot))&&!overlaps(x,z,foot);
+  }
+
   function horizontal(dx, dz) {
     const count = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .12));
     const bounds = world.bounds;
+    const rise = (grounded ? stepHeight : 0) + .03;
     for (let i = 0; i < count; i++) {
       const nextX = clamp(position.x + dx / count, bounds.minX + radius, bounds.maxX - radius);
       const nextZ = clamp(position.z + dz / count, bounds.minZ + radius, bounds.maxZ - radius);
       const floorX = stepFloor(nextX, position.z);
       const testFootX = grounded ? Math.max(position.y, floorX) : position.y;
-      if ((!world.isPlayable||world.isPlayable(nextX,position.z,radius,testFootX))&&!overlaps(nextX, position.z, testFootX)) {
+      if (floorX <= position.y + rise && canOccupy(nextX,position.z,testFootX)) {
         position.x = nextX;
         if (grounded && floorX > position.y) position.y = floorX;
       }
       const floorZ = stepFloor(position.x, nextZ);
       const testFootZ = grounded ? Math.max(position.y, floorZ) : position.y;
-      if ((!world.isPlayable||world.isPlayable(position.x,nextZ,radius,testFootZ))&&!overlaps(position.x, nextZ, testFootZ)) {
+      if (floorZ <= position.y + rise && canOccupy(position.x,nextZ,testFootZ)) {
         position.z = nextZ;
         if (grounded && floorZ > position.y) position.y = floorZ;
       }
@@ -60,7 +66,7 @@ export function createMotor(world, spawn, walkingSpeed = 3.4) {
   }
 
   function stepFloor(x, z) {
-    let y = groundAt(x, z, position.y + stepHeight);
+    let y = groundAt(x, z, position.y + (grounded ? stepHeight : 0));
     if (!grounded) return y;
     // Probe the capsule's leading edge, before its centre crosses the curb.
     // overlaps() still checks headroom at this candidate step height.
@@ -141,7 +147,7 @@ export function createMotor(world, spawn, walkingSpeed = 3.4) {
     position.y = groundAt(position.x, position.z, spawn.y + .4);
   }
   reset();
-  return { position, velocity, radius, height, update, reset, groundAt, get grounded() { return grounded; } };
+  return { position, velocity, radius, height, update, reset, canOccupy, groundAt, get grounded() { return grounded; } };
 }
 
 // Slab intersection for the whole camera segment against expanded world
