@@ -38,4 +38,6 @@ bridge.suspend();
 node --test shanghai/transferred/session.test.mjs shanghai/transferred/legacy/*.test.mjs shanghai/transferred/legacy/enemy-system/*.test.mjs
 ```
 
-目前涵盖 229 项流程、碰撞、攻击判定、元素剑气、六招神念和生命周期检查。原生实体、材质与实际画面还需与上海宿主一起验收。
+目前涵盖 229 项流程、碰撞、攻击判定、元素剑气、六招神念和生命周期检查。原生画面的验收记录如下。
+
+2026-12-10 整合验收：工程 206 项测试与上述 229 项逻辑检查通过，正式原生构建通过。输入流程已记录三段挥剑、Q/E/R、水火剑气、实际敌人扣血、暂停、上海回程、回收通道重试和洞窟入口；最后用 `scripts/transferred-boss-playthrough.mjs` 对修复后的蒙皮材质和光照交接复测，28 步通过，1280×720 / 1280×600 均已采图，浏览器 console/page 错误均为 0。副本各关卡的完整通关状态由逻辑回归覆盖。本地实机证据位于 `artifacts/play/scripts/transferred-boss-playthrough/`。

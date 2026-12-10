@@ -52,6 +52,17 @@ export default async function transferredPlaythrough(play){
     const details=page.locator('.native-expeditions');
     if(!await details.evaluate(node=>node.open))await details.locator('summary').click();
   }
+  async function pauseEncounter(){
+    await release();
+    // Escape releases captured mouse look before a real menu click. A pending
+    // aimed skill consumes the first Escape, so check the public pause state
+    // before sending another one rather than toggling an already open menu.
+    for(let attempt=0;attempt<2&&!native(await state()).paused;attempt++){
+      await page.keyboard.press('Escape');await advance(.01,true);
+    }
+    await wait(s=>native(s)?.paused,10000);
+    await transferRoot.locator('#pause').waitFor({state:'visible',timeout:10000});
+  }
   async function enter(mode){
     await menu();await page.locator(`[data-transferred-mode="${mode}"]`).click();
     await wait(s=>native(s)?.active&&!native(s)?.loading&&native(s)?.arena?.mode===mode);
@@ -59,9 +70,8 @@ export default async function transferredPlaythrough(play){
     assert.ok(native(await state()).native?.nativeActors>0,'Encounter has no native actor instance');
   }
   async function exitToCity(before,expectedLoadout){
-    await release();
-    const paused=native(await state()).paused;
-    await transferRoot.locator(paused?'[data-transfer=pause-exit]':'[data-transfer=exit]').click();
+    await pauseEncounter();
+    await transferRoot.locator('#pause [data-transfer=pause-exit]').click();
     await wait(s=>!native(s)?.active&&!host(s)?.hasReturnPoint);
     await advance(.16,true);
     const after=await state(),n=native(after);
@@ -188,11 +198,13 @@ export default async function transferredPlaythrough(play){
       const damageObserved=hpAfter<hpBefore,aiObserved=attackStates.length>0;
       evidence.checks.liveCombat={enemyHPBefore:hpBefore,enemyHPAfter:hpAfter,damage:hpBefore-hpAfter,damageObserved,aiObserved,attackInputs,attackStates,contact};
       if(damageObserved)await picture('09a-real-enemy-damage-and-ai');
-      // Reset through the visible arena UI even when an assertion will fail;
-      // no low-health character is carried into the remaining acceptance.
-      await transferRoot.locator('#enemy-arena-reset').click();
-      await wait(s=>native(s)?.active&&!native(s)?.loading&&native(s)?.combat?.playerHP===native(s)?.combat?.maxPlayerHP&&native(s)?.position?.[2]>13.8);
+      // Pause through real input before clicking: combat mouse capture keeps
+      // ordinary pointer input on the canvas until Escape releases it.
+      await pauseEncounter();await record('real-contact-paused-before-reset');
+      await transferRoot.locator('#pause #reset').click();
+      await wait(s=>native(s)?.active&&!native(s)?.loading&&!native(s)?.paused&&native(s)?.combat?.playerHP===native(s)?.combat?.maxPlayerHP&&native(s)?.position?.[2]>13.8);
       evidence.checks.liveCombat.resetAfterContact=true;
+      evidence.checks.liveCombat.resetRoute='escape-pause-menu';
       await record('real-contact-reset');
       assert.ok(damageObserved,'Real attacks did not reduce an actual enemy HP value');
       assert.ok(aiObserved,'The approached enemy never entered a visible attack phase');
@@ -215,7 +227,7 @@ export default async function transferredPlaythrough(play){
       const start=native(await state()).position;await hold(['ShiftLeft','KeyW'],.24);
       assert.ok(distance(start,native(await state()).position)>.2,'Dungeon movement did not reach its actual motor');
       await page.keyboard.press('Escape');await wait(s=>native(s)?.paused);await picture('12-recycling-paused');
-      await transferRoot.locator('#reset').click();await wait(s=>native(s)?.active&&!native(s)?.loading&&!native(s)?.paused&&native(s)?.arena?.dungeon?.sector===0);
+      await transferRoot.locator('#pause #reset').click();await wait(s=>native(s)?.active&&!native(s)?.loading&&!native(s)?.paused&&native(s)?.arena?.dungeon?.sector===0);
       const reset=native(await state());assert.equal(reset.combat.playerHP,reset.combat.maxPlayerHP);assert.equal(reset.arena.dungeon.power,0);
       assert.ok(Math.abs(reset.position[0])<.02&&Math.abs(reset.position[2]-14)<.08,'Dungeon retry did not restore its entry');
       await picture('13-recycling-retried');await exitToCity(before,loadout);

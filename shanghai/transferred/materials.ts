@@ -61,7 +61,7 @@ function colour(m:LegacyMaterial,keys:string[],fallback:number[]):number[]{
 function vector(m:LegacyMaterial,k:string,fallback=[0,0,0,0]):number[]{const x=m.uniforms?.[k]?.value as any;return x&&typeof x.x==='number'?[x.x,x.y,x.z??0,x.w??0]:[...fallback];}
 export async function createTransferredMaterials(assets:AssetRegistry){
  const bases=new Map<string,AssetHandle<'material'>>();
- try{for(const name of ['alpha','additive','background'])bases.set(name,(await assets.load(transferredMaterialId(name),'material')).unwrap());}
+ try{for(const name of ['alpha','additive','background','skinned-alpha'])bases.set(name,(await assets.load(transferredMaterialId(name),'material')).unwrap());}
  catch(reason){for(const handle of bases.values())assets.release(handle).unwrap();throw reason;}
  const bindings=new Map<string,{binding:NativeMaterialBinding;stamp:string;kind:Kind;context:ShaderContext;users:number}>();
  const counts=new Map<Kind,number>();let disposed=false;
@@ -111,10 +111,11 @@ export async function createTransferredMaterials(assets:AssetRegistry){
  function resolveShaderMaterial(m:LegacyMaterial,node:LegacyNode,context:ShaderContext):NativeMaterialBinding|undefined{
   if(disposed)throw new Error('Transferred material scope has been disposed.');
   const kind=transferredShaderKind(m,context.geometryMode);if(!kind)return undefined;
-  const key=m.uuid??m.name??JSON.stringify([m.vertexShader,m.fragmentShader]);
+  const skinned=!!node.isSkinnedMesh;
+  const key=(m.uuid??m.name??JSON.stringify([m.vertexShader,m.fragmentShader]))+(skinned?'/skinned':'/mesh');
   let entry=bindings.get(key);
   if(!entry){
-   const source=bases.get(kind==='sky'?'background':m.blending===AdditiveBlending?'additive':'alpha')!;
+   const source=bases.get(skinned?'skinned-alpha':kind==='sky'?'background':m.blending===AdditiveBlending?'additive':'alpha')!;
    const handle=assets.copy(source).unwrap();
    entry={binding:{handle,owned:false},stamp:'',kind,context,users:0};
    const keep=entry;entry.binding.update=(material)=>update(keep,material);

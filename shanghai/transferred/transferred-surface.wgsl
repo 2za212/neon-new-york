@@ -4,7 +4,9 @@
 
 fn hash2(p:vec2<f32>)->f32{return fract(sin(dot(p,vec2<f32>(127.1,311.7)))*43758.5453);}
 fn noise2(p:vec2<f32>)->f32{let i=floor(p);let f=fract(p);let u=f*f*(3.-2.*f);return mix(mix(hash2(i),hash2(i+vec2<f32>(1.,0.)),u.x),mix(hash2(i+vec2<f32>(0.,1.)),hash2(i+vec2<f32>(1.)),u.x),u.y);}
-fn band(d:f32,w:f32)->f32{return 1.-smoothstep(w,w+max(.002,fwidth(d)*.8),abs(d));}
+// Instance kinds can diverge within a fragment quad. Use an authored feather
+// width here so no derivative is evaluated inside per-instance control flow.
+fn band(d:f32,w:f32)->f32{return 1.-smoothstep(w,w+max(.002,abs(w)*.12),abs(d));}
 fn fogNoise(p:vec2<f32>)->f32{return .54*noise2(p)+.28*noise2(p*2.09+8.)+.13*noise2(p*4.13+17.)+.05*noise2(p*8.23);}
 fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let uv=input.uv0;let q=uv*2.-1.;let rad=length(q);let ang=atan2(q.y,q.x+.00001);
@@ -81,6 +83,7 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   color=mix(color,mix(vec3<f32>(.008,.13,.102),vec3<f32>(.17,.64,.34),shade),face*.58)+vec3<f32>(.68,1.35,.84)*(eyeLight+heart*(.49+.34*material.p1.x));
   color+=vec3<f32>(.12,.32,.18)*(subtype*(.4+rim)+material.p1.x*rim*.45);
   alpha=reveal*waist*opacity*clamp(.07+.27*mass+.39*sheath+.18*strand+.31*rim+.27*face+.72*eyeLight+.47*heart,.045,.91);
+  if(alpha<.015){discard;}
  }
  else if(mode<23.5){
   let p=q*vec2<f32>(1.4,1.);let r=length(p-vec2<f32>(0.,.16));let a=atan2(p.y,p.x+.00001);let n=fogNoise(p*3.3+vec2<f32>(tm*.13,-tm*.13));

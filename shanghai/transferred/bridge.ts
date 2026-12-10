@@ -242,6 +242,7 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
   const dx=(target?.[12]??0)-m[12]!,dy=(target?.[13]??0)-m[13]!,dz=(target?.[14]??0)-m[14]!,length=Math.hypot(dx,dy,dz)||1;
   const direction:[number,number,number]=[dx/length,dy/length,dz/length];
   if(type==='DirectionalLight'){
+   if(intensity<=0){if(world.get(record.id,DirectionalLight).ok)world.removeComponent(record.id,DirectionalLight).unwrap();return;}
    const data={color:rgb,intensity,direction,castShadow:!!node.castShadow};
    if(world.get(record.id,DirectionalLight).ok)world.set(record.id,DirectionalLight,data).unwrap();else world.addComponent(record.id,{component:DirectionalLight,data}).unwrap();
   }else if(type==='PointLight'){
@@ -350,7 +351,7 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
     world.set(id,Visibility,visible(false)).unwrap();
     if(world.get(id,PointLight).ok)world.set(id,PointLight,{intensity:0}).unwrap();
     if(world.get(id,SpotLight).ok)world.set(id,SpotLight,{intensity:0}).unwrap();
-    if(world.get(id,DirectionalLight).ok)world.set(id,DirectionalLight,{intensity:0}).unwrap();
+    if(world.get(id,DirectionalLight).ok)world.removeComponent(id,DirectionalLight).unwrap();
    }
    for(const {entity}of attached.values())world.set(entity,Visibility,visible(false)).unwrap();
    for(const proxy of actorProxies.keys())options.actors?.releaseActor(proxy);actorProxies.clear();

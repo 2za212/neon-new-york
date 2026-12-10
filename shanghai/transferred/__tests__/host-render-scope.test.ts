@@ -24,7 +24,7 @@ describe('host city render scope using a real ECS World',()=>{
   const point=world.spawn({component:PointLight,data:{range:12,intensity:27}}).unwrap();
   const spot=world.spawn({component:SpotLight,data:{direction:[0,-1,0],range:18,intensity:9.25,outerConeDeg:24}}).unwrap();
   const sky=world.spawn({component:Skylight,data:{intensity:.75,groundColor:[.1,.2,.3]}}).unwrap();
-  scope.setActive(true);expect(world.get(directional,DirectionalLight).unwrap().intensity).toBe(0);expect(world.get(point,PointLight).unwrap().intensity).toBe(0);
+  scope.setActive(true);expect(world.get(directional,DirectionalLight).ok).toBe(false);expect(world.get(point,PointLight).unwrap().intensity).toBe(0);
   expect(world.get(spot,SpotLight).unwrap().intensity).toBe(0);expect(world.get(sky,Skylight).ok).toBe(false);
   scope.setActive(false);expect(world.get(directional,DirectionalLight).unwrap().intensity).toBe(2.5);expect(world.get(point,PointLight).unwrap().intensity).toBe(27);
   expect(world.get(spot,SpotLight).unwrap().intensity).toBe(9.25);expect(world.get(spot,SpotLight).unwrap().outerConeDeg).toBe(24);expect(world.get(sky,Skylight).unwrap().intensity).toBe(.75);
