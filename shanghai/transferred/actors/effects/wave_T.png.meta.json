@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "external-asset-package",
+  "importer": "image",
+  "source": "wave_T.png",
+  "importSettings": {
+    "colorSpace": "linear",
+    "mipmap": true,
+    "addressMode": "repeat",
+    "filterMode": "linear"
+  },
+  "subAssets": [
+    {
+      "guid": "01a25f86-0ff3-7db0-a348-23cfcd4428e4",
+      "sourceIndex": 0,
+      "kind": "texture",
+      "sourceKey": "image:texture"
+    }
+  ]
+}

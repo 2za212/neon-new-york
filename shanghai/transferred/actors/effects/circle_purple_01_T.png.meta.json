@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "external-asset-package",
+  "importer": "image",
+  "source": "circle_purple_01_T.png",
+  "importSettings": {
+    "colorSpace": "linear",
+    "mipmap": true,
+    "addressMode": "repeat",
+    "filterMode": "linear"
+  },
+  "subAssets": [
+    {
+      "guid": "01a25f86-f9a0-75c6-9dfe-1aa0349ffd5f",
+      "sourceIndex": 0,
+      "kind": "texture",
+      "sourceKey": "image:texture"
+    }
+  ]
+}

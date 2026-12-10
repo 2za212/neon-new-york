@@ -42,10 +42,12 @@
     }
   },
   "dependencies": {
-    "@forgeax/engine": "0.4.19"
+    "@forgeax/engine": "0.4.19",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@types/node": "20.19.40",
+    "@types/three": "0.187.0",
     "@webgpu/types": "0.1.71",
     "tsx": "4.23.1",
     "typescript": "6.0.3",

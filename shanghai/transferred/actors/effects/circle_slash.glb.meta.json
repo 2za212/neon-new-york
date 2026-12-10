@@ -1,0 +1,89 @@
+{
+  "importSettings": {
+    "defaultSceneIndex": 0,
+    "diagnostics": {
+      "matrixTrsCoexistNodes": [],
+      "nodeNames": [],
+      "unsupportedExtensions": []
+    }
+  },
+  "importer": "gltf",
+  "kind": "external-asset-package",
+  "schemaVersion": 1,
+  "source": "circle_slash.glb",
+  "sourceOverrideDescriptors": [
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:circle_slash"
+    }
+  ],
+  "sourceOverrides": {
+    "mesh:circle_slash": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a25f85-f6c7-76c2-b590-1e3c32595f6b",
+          "slotName": "slash_M",
+          "sourceKey": "material:slash_M"
+        }
+      ]
+    }
+  },
+  "subAssets": [
+    {
+      "guid": "01a25f85-f6c6-70cd-8dca-58367d89e58d",
+      "kind": "mesh",
+      "name": "circle_slash",
+      "sourceIndex": 0,
+      "sourceKey": "mesh:circle_slash"
+    },
+    {
+      "guid": "01a25f85-f6c7-76c2-b590-1e3c32595f6b",
+      "kind": "material",
+      "name": "slash_M",
+      "sourceIndex": 0,
+      "sourceKey": "material:slash_M"
+    },
+    {
+      "guid": "01a25f85-f6c7-76c2-b590-1e3d643dc27a",
+      "kind": "scene",
+      "sourceIndex": 0,
+      "sourceKey": "scene"
+    }
+  ]
+}

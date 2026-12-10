@@ -1,0 +1,229 @@
+{
+  "importSettings": {
+    "defaultSceneIndex": 0,
+    "diagnostics": {
+      "matrixTrsCoexistNodes": [],
+      "nodeNames": [
+        "head",
+        "neck_01",
+        "prop_l",
+        "hand_l",
+        "lowerarm_l",
+        "upperarm_l",
+        "clavicle_l",
+        "hand_r",
+        "lowerarm_r",
+        "upperarm_r",
+        "clavicle_r",
+        "spine_03",
+        "spine_02",
+        "spine_01",
+        "ball_l",
+        "foot_l",
+        "calf_l",
+        "thigh_l",
+        "ball_r",
+        "foot_r",
+        "calf_r",
+        "thigh_r",
+        "cloth_front_l",
+        "cloth_front_r",
+        "pelvis",
+        "root",
+        "SKM_RecyclingBoss",
+        "Armature",
+        "WebMetersForwardZ"
+      ],
+      "unsupportedExtensions": []
+    }
+  },
+  "importer": "gltf",
+  "kind": "external-asset-package",
+  "schemaVersion": 1,
+  "source": "RecyclingBoss.glb",
+  "sourceOverrideDescriptors": [
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:tripo_mesh_952b565f-046b-4c60-b20b-69f1f6b0b39a"
+    }
+  ],
+  "sourceOverrides": {
+    "mesh:tripo_mesh_952b565f-046b-4c60-b20b-69f1f6b0b39a": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a25f85-3c0d-7762-b846-3ffbf152be82",
+          "slotName": "tripo_mat_952b565f-046b-4c60-b20b-69f1f6b0b39a",
+          "sourceKey": "material:tripo_mat_952b565f-046b-4c60-b20b-69f1f6b0b39a"
+        }
+      ]
+    }
+  },
+  "subAssets": [
+    {
+      "guid": "01a25f85-3c0d-7762-b846-3ffa30d73942",
+      "kind": "mesh",
+      "name": "tripo_mesh_952b565f-046b-4c60-b20b-69f1f6b0b39a",
+      "sourceIndex": 0,
+      "sourceKey": "mesh:tripo_mesh_952b565f-046b-4c60-b20b-69f1f6b0b39a"
+    },
+    {
+      "guid": "01a25f85-3c0d-7762-b846-3ffbf152be82",
+      "kind": "material",
+      "name": "tripo_mat_952b565f-046b-4c60-b20b-69f1f6b0b39a",
+      "sourceIndex": 0,
+      "sourceKey": "material:tripo_mat_952b565f-046b-4c60-b20b-69f1f6b0b39a"
+    },
+    {
+      "guid": "01a25f85-3c0d-7762-b846-3ffc8addbf71",
+      "kind": "scene",
+      "name": "Scene",
+      "sourceIndex": 0,
+      "sourceKey": "scene:Scene"
+    },
+    {
+      "guid": "01a25f85-3c0d-7762-b846-3ffd0a032d20",
+      "kind": "texture",
+      "name": "回收站老板_normal",
+      "sourceIndex": 0,
+      "sourceKey": "texture:回收站老板_normal"
+    },
+    {
+      "guid": "01a25f85-3c0d-7762-b846-3ffe58744794",
+      "kind": "texture",
+      "name": "回收站老板_basecolor",
+      "sourceIndex": 1,
+      "sourceKey": "texture:回收站老板_basecolor"
+    },
+    {
+      "guid": "01a25f85-3c0d-7762-b846-3fff44885e7b",
+      "kind": "texture",
+      "name": "回收站老板_rm",
+      "sourceIndex": 2,
+      "sourceKey": "texture:回收站老板_rm"
+    },
+    {
+      "guid": "01a25f85-3c0d-7762-b846-40008393f857",
+      "kind": "sampler",
+      "sourceIndex": 0,
+      "sourceKey": "sampler"
+    },
+    {
+      "guid": "01a25f85-3c0d-7762-b846-40013ef92452",
+      "kind": "skeleton",
+      "sourceIndex": 0,
+      "sourceKey": "skeleton"
+    },
+    {
+      "guid": "01a25f85-3c0e-7e7c-b837-ed975dce02d9",
+      "kind": "skin",
+      "sourceIndex": 0,
+      "sourceKey": "skin"
+    },
+    {
+      "guid": "01a25f85-3c0e-7e7c-b837-ed986fb61da9",
+      "kind": "animation-clip",
+      "name": "ArmSweep",
+      "sourceIndex": 0,
+      "sourceKey": "animation-clip:ArmSweep"
+    },
+    {
+      "guid": "01a25f85-3c0e-7e7c-b837-ed99e919e173",
+      "kind": "animation-clip",
+      "name": "Attack",
+      "sourceIndex": 1,
+      "sourceKey": "animation-clip:Attack"
+    },
+    {
+      "guid": "01a25f85-3c0e-7e7c-b837-ed9aa6e114dc",
+      "kind": "animation-clip",
+      "name": "Cast",
+      "sourceIndex": 2,
+      "sourceKey": "animation-clip:Cast"
+    },
+    {
+      "guid": "01a25f85-3c0e-7e7c-b837-ed9bf9f318ac",
+      "kind": "animation-clip",
+      "name": "Death",
+      "sourceIndex": 3,
+      "sourceKey": "animation-clip:Death"
+    },
+    {
+      "guid": "01a25f85-3c0e-7e7c-b837-ed9c33fd3ff2",
+      "kind": "animation-clip",
+      "name": "ExecutionHook",
+      "sourceIndex": 4,
+      "sourceKey": "animation-clip:ExecutionHook"
+    },
+    {
+      "guid": "01a25f85-3c0e-7e7c-b837-ed9d341d5143",
+      "kind": "animation-clip",
+      "name": "HammerSlam",
+      "sourceIndex": 5,
+      "sourceKey": "animation-clip:HammerSlam"
+    },
+    {
+      "guid": "01a25f85-3c0e-7e7c-b837-ed9eec10d54a",
+      "kind": "animation-clip",
+      "name": "Hit",
+      "sourceIndex": 6,
+      "sourceKey": "animation-clip:Hit"
+    },
+    {
+      "guid": "01a25f85-3c0e-7e7c-b837-ed9f2cb5ac63",
+      "kind": "animation-clip",
+      "name": "Idle",
+      "sourceIndex": 7,
+      "sourceKey": "animation-clip:Idle"
+    },
+    {
+      "guid": "01a25f85-3c0e-7e7c-b837-eda0b56ee293",
+      "kind": "animation-clip",
+      "name": "Interact",
+      "sourceIndex": 8,
+      "sourceKey": "animation-clip:Interact"
+    },
+    {
+      "guid": "01a25f85-3c0e-7e7c-b837-eda1e94d3d72",
+      "kind": "animation-clip",
+      "name": "Walk",
+      "sourceIndex": 9,
+      "sourceKey": "animation-clip:Walk"
+    }
+  ]
+}

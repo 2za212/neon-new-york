@@ -1,4 +1,5 @@
 import {mainObjective} from './journey-objectives.js';
+import {transferredEntrances} from './transferred/host.js';
 import {renderFieldGuide,renderRiftDirectory} from './field-guide.js';
 import {atDesk,goldenTraits,jobs,offices,realmTraits,safeStudy,trackedPlace} from './field-guide-rules.js';
 import {citySupport,nearbyCitySeat,isRiverWater,waterLevel,resolveCityStops} from './city-surfaces.js';
@@ -234,6 +235,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   button('继续游戏',dismiss).className='primary';
   if(data().stage===0)button('技法',()=>characterPage('skills'));
   button('修行手册',()=>guide(data().tasksSuspended?'realm':'tasks'));
+  if(j().transferredAvailable())for(const entrance of transferredEntrances){const entry=button(entrance.title,()=>{void j().openTransferred(entrance.mode);});entry.disabled=!j().canEnterTransferred();}
   if(!data().tasksSuspended&&data().flags.field)button('修行打算',plan);
   button('操作',()=>{
    currentPanel='controls';

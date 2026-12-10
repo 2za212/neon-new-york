@@ -1,0 +1,462 @@
+{
+  "importSettings": {
+    "defaultSceneIndex": 0,
+    "diagnostics": {
+      "matrixTrsCoexistNodes": [],
+      "nodeNames": [
+        "head",
+        "neck_01",
+        "hand_l",
+        "lowerarm_l",
+        "upperarm_l",
+        "clavicle_l",
+        "prop_r",
+        "hand_r",
+        "lowerarm_r",
+        "upperarm_r",
+        "clavicle_r",
+        "spine_03",
+        "spine_02",
+        "spine_01",
+        "ball_l",
+        "foot_l",
+        "calf_l",
+        "thigh_l",
+        "ball_r",
+        "foot_r",
+        "calf_r",
+        "thigh_r",
+        "cloth_front_l",
+        "cloth_front_r",
+        "cloth_back_l",
+        "cloth_back_r",
+        "pelvis",
+        "root",
+        "SKM_OldZhuo",
+        "Armature",
+        "WebMetersForwardZ"
+      ],
+      "unsupportedExtensions": []
+    }
+  },
+  "importer": "gltf",
+  "kind": "external-asset-package",
+  "schemaVersion": 1,
+  "source": "OldZhuo.glb",
+  "sourceOverrideDescriptors": [
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:Mesh_0"
+    }
+  ],
+  "sourceOverrides": {
+    "mesh:Mesh_0": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a25f84-b1f5-7857-af05-3251021d6263",
+          "slotName": "tripo_part_0_material",
+          "sourceKey": "material:tripo_part_0_material"
+        },
+        {
+          "defaultMaterialGuid": "01a25f84-b1f5-7857-af05-32526df950ff",
+          "slotName": "tripo_part_1_material",
+          "sourceKey": "material:tripo_part_1_material"
+        },
+        {
+          "defaultMaterialGuid": "01a25f84-b1f5-7857-af05-325380e57512",
+          "slotName": "tripo_part_10_material",
+          "sourceKey": "material:tripo_part_10_material"
+        },
+        {
+          "defaultMaterialGuid": "01a25f84-b1f5-7857-af05-32549b0f19e1",
+          "slotName": "tripo_part_11_material",
+          "sourceKey": "material:tripo_part_11_material"
+        },
+        {
+          "defaultMaterialGuid": "01a25f84-b1f5-7857-af05-3255d36f2481",
+          "slotName": "tripo_part_12_material",
+          "sourceKey": "material:tripo_part_12_material"
+        },
+        {
+          "defaultMaterialGuid": "01a25f84-b1f5-7857-af05-3256b2de8768",
+          "slotName": "tripo_part_13_material",
+          "sourceKey": "material:tripo_part_13_material"
+        },
+        {
+          "defaultMaterialGuid": "01a25f84-b1f5-7857-af05-3257d262bb7d",
+          "slotName": "tripo_part_14_material",
+          "sourceKey": "material:tripo_part_14_material"
+        },
+        {
+          "defaultMaterialGuid": "01a25f84-b1f5-7857-af05-325848ae0119",
+          "slotName": "tripo_part_2_material",
+          "sourceKey": "material:tripo_part_2_material"
+        },
+        {
+          "defaultMaterialGuid": "01a25f84-b1f5-7857-af05-3259463a855d",
+          "slotName": "tripo_part_3_material",
+          "sourceKey": "material:tripo_part_3_material"
+        },
+        {
+          "defaultMaterialGuid": "01a25f84-b1f5-7857-af05-325a395b85aa",
+          "slotName": "tripo_part_4_material",
+          "sourceKey": "material:tripo_part_4_material"
+        },
+        {
+          "defaultMaterialGuid": "01a25f84-b1f5-7857-af05-325b74b22cd9",
+          "slotName": "tripo_part_5_material",
+          "sourceKey": "material:tripo_part_5_material"
+        },
+        {
+          "defaultMaterialGuid": "01a25f84-b1f5-7857-af05-325ca6284ee7",
+          "slotName": "tripo_part_6_material",
+          "sourceKey": "material:tripo_part_6_material"
+        },
+        {
+          "defaultMaterialGuid": "01a25f84-b1f5-7857-af05-325d6af475cd",
+          "slotName": "tripo_part_7_material",
+          "sourceKey": "material:tripo_part_7_material"
+        },
+        {
+          "defaultMaterialGuid": "01a25f84-b1f5-7857-af05-325e6bf68712",
+          "slotName": "tripo_part_8_material",
+          "sourceKey": "material:tripo_part_8_material"
+        },
+        {
+          "defaultMaterialGuid": "01a25f84-b1f5-7857-af05-325f35486699",
+          "slotName": "tripo_part_9_material",
+          "sourceKey": "material:tripo_part_9_material"
+        }
+      ]
+    }
+  },
+  "subAssets": [
+    {
+      "guid": "01a25f84-b1f5-7857-af05-32502e0ea275",
+      "kind": "mesh",
+      "name": "Mesh_0",
+      "sourceIndex": 0,
+      "sourceKey": "mesh:Mesh_0"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-3251021d6263",
+      "kind": "material",
+      "name": "tripo_part_0_material",
+      "sourceIndex": 0,
+      "sourceKey": "material:tripo_part_0_material"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-32526df950ff",
+      "kind": "material",
+      "name": "tripo_part_1_material",
+      "sourceIndex": 1,
+      "sourceKey": "material:tripo_part_1_material"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-325380e57512",
+      "kind": "material",
+      "name": "tripo_part_10_material",
+      "sourceIndex": 2,
+      "sourceKey": "material:tripo_part_10_material"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-32549b0f19e1",
+      "kind": "material",
+      "name": "tripo_part_11_material",
+      "sourceIndex": 3,
+      "sourceKey": "material:tripo_part_11_material"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-3255d36f2481",
+      "kind": "material",
+      "name": "tripo_part_12_material",
+      "sourceIndex": 4,
+      "sourceKey": "material:tripo_part_12_material"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-3256b2de8768",
+      "kind": "material",
+      "name": "tripo_part_13_material",
+      "sourceIndex": 5,
+      "sourceKey": "material:tripo_part_13_material"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-3257d262bb7d",
+      "kind": "material",
+      "name": "tripo_part_14_material",
+      "sourceIndex": 6,
+      "sourceKey": "material:tripo_part_14_material"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-325848ae0119",
+      "kind": "material",
+      "name": "tripo_part_2_material",
+      "sourceIndex": 7,
+      "sourceKey": "material:tripo_part_2_material"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-3259463a855d",
+      "kind": "material",
+      "name": "tripo_part_3_material",
+      "sourceIndex": 8,
+      "sourceKey": "material:tripo_part_3_material"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-325a395b85aa",
+      "kind": "material",
+      "name": "tripo_part_4_material",
+      "sourceIndex": 9,
+      "sourceKey": "material:tripo_part_4_material"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-325b74b22cd9",
+      "kind": "material",
+      "name": "tripo_part_5_material",
+      "sourceIndex": 10,
+      "sourceKey": "material:tripo_part_5_material"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-325ca6284ee7",
+      "kind": "material",
+      "name": "tripo_part_6_material",
+      "sourceIndex": 11,
+      "sourceKey": "material:tripo_part_6_material"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-325d6af475cd",
+      "kind": "material",
+      "name": "tripo_part_7_material",
+      "sourceIndex": 12,
+      "sourceKey": "material:tripo_part_7_material"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-325e6bf68712",
+      "kind": "material",
+      "name": "tripo_part_8_material",
+      "sourceIndex": 13,
+      "sourceKey": "material:tripo_part_8_material"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-325f35486699",
+      "kind": "material",
+      "name": "tripo_part_9_material",
+      "sourceIndex": 14,
+      "sourceKey": "material:tripo_part_9_material"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-3260b82b481f",
+      "kind": "scene",
+      "name": "Scene",
+      "sourceIndex": 0,
+      "sourceKey": "scene:Scene"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-326182037c13",
+      "kind": "texture",
+      "name": "T_00_base_color",
+      "sourceIndex": 0,
+      "sourceKey": "texture:T_00_base_color"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-3262089320be",
+      "kind": "texture",
+      "name": "T_01_base_color",
+      "sourceIndex": 1,
+      "sourceKey": "texture:T_01_base_color"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-326339d0f8d2",
+      "kind": "texture",
+      "name": "T_02_base_color",
+      "sourceIndex": 2,
+      "sourceKey": "texture:T_02_base_color"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-32640c328fdc",
+      "kind": "texture",
+      "name": "T_03_base_color",
+      "sourceIndex": 3,
+      "sourceKey": "texture:T_03_base_color"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-326568385d2b",
+      "kind": "texture",
+      "name": "T_04_base_color",
+      "sourceIndex": 4,
+      "sourceKey": "texture:T_04_base_color"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-32667968c13d",
+      "kind": "texture",
+      "name": "T_05_base_color",
+      "sourceIndex": 5,
+      "sourceKey": "texture:T_05_base_color"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-32673bf222e2",
+      "kind": "texture",
+      "name": "T_06_base_color",
+      "sourceIndex": 6,
+      "sourceKey": "texture:T_06_base_color"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-32685fec72f2",
+      "kind": "texture",
+      "name": "T_07_base_color",
+      "sourceIndex": 7,
+      "sourceKey": "texture:T_07_base_color"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-3269d0b999a5",
+      "kind": "texture",
+      "name": "T_08_base_color",
+      "sourceIndex": 8,
+      "sourceKey": "texture:T_08_base_color"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-326aec0debbc",
+      "kind": "texture",
+      "name": "T_09_base_color",
+      "sourceIndex": 9,
+      "sourceKey": "texture:T_09_base_color"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-326b92731500",
+      "kind": "texture",
+      "name": "T_10_base_color",
+      "sourceIndex": 10,
+      "sourceKey": "texture:T_10_base_color"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-326c66a3970d",
+      "kind": "texture",
+      "name": "T_11_base_color",
+      "sourceIndex": 11,
+      "sourceKey": "texture:T_11_base_color"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-326d81076a88",
+      "kind": "texture",
+      "name": "T_12_base_color",
+      "sourceIndex": 12,
+      "sourceKey": "texture:T_12_base_color"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-326e8090b75a",
+      "kind": "texture",
+      "name": "T_13_base_color",
+      "sourceIndex": 13,
+      "sourceKey": "texture:T_13_base_color"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-326f0dae47be",
+      "kind": "texture",
+      "name": "T_14_base_color",
+      "sourceIndex": 14,
+      "sourceKey": "texture:T_14_base_color"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-327060e61142",
+      "kind": "sampler",
+      "sourceIndex": 0,
+      "sourceKey": "sampler"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-32710d002592",
+      "kind": "skeleton",
+      "sourceIndex": 0,
+      "sourceKey": "skeleton"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-3272d1af89f4",
+      "kind": "skin",
+      "sourceIndex": 0,
+      "sourceKey": "skin"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-32730496de5e",
+      "kind": "animation-clip",
+      "name": "Attack",
+      "sourceIndex": 0,
+      "sourceKey": "animation-clip:Attack"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-3274726c5c12",
+      "kind": "animation-clip",
+      "name": "Cast",
+      "sourceIndex": 1,
+      "sourceKey": "animation-clip:Cast"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-3275d1857e46",
+      "kind": "animation-clip",
+      "name": "Death",
+      "sourceIndex": 2,
+      "sourceKey": "animation-clip:Death"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-3276ec19a9a9",
+      "kind": "animation-clip",
+      "name": "Hit",
+      "sourceIndex": 3,
+      "sourceKey": "animation-clip:Hit"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-3277e63cc016",
+      "kind": "animation-clip",
+      "name": "Idle",
+      "sourceIndex": 4,
+      "sourceKey": "animation-clip:Idle"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-3278a6f2f993",
+      "kind": "animation-clip",
+      "name": "Interact",
+      "sourceIndex": 5,
+      "sourceKey": "animation-clip:Interact"
+    },
+    {
+      "guid": "01a25f84-b1f5-7857-af05-3279ed1da705",
+      "kind": "animation-clip",
+      "name": "Walk",
+      "sourceIndex": 6,
+      "sourceKey": "animation-clip:Walk"
+    }
+  ]
+}

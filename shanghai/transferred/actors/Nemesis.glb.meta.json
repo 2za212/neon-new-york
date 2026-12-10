@@ -1,0 +1,219 @@
+{
+  "importSettings": {
+    "defaultSceneIndex": 0,
+    "diagnostics": {
+      "matrixTrsCoexistNodes": [],
+      "nodeNames": [
+        "head",
+        "neck_01",
+        "prop_l",
+        "hand_l",
+        "sleeve_l",
+        "lowerarm_l",
+        "upperarm_l",
+        "clavicle_l",
+        "hand_r",
+        "sleeve_r",
+        "lowerarm_r",
+        "upperarm_r",
+        "clavicle_r",
+        "spine_03",
+        "spine_02",
+        "spine_01",
+        "ball_l",
+        "foot_l",
+        "calf_l",
+        "thigh_l",
+        "ball_r",
+        "foot_r",
+        "calf_r",
+        "thigh_r",
+        "cloth_front_l",
+        "cloth_front_r",
+        "cloth_back_l",
+        "cloth_back_r",
+        "pelvis",
+        "root",
+        "SKM_Nemesis",
+        "Armature",
+        "WebMetersForwardZ"
+      ],
+      "unsupportedExtensions": []
+    }
+  },
+  "importer": "gltf",
+  "kind": "external-asset-package",
+  "schemaVersion": 1,
+  "source": "Nemesis.glb",
+  "sourceOverrideDescriptors": [
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:tripo_mesh_f7540cc1-760c-45ba-95ec-3121cc56c834"
+    }
+  ],
+  "sourceOverrides": {
+    "mesh:tripo_mesh_f7540cc1-760c-45ba-95ec-3121cc56c834": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a25f84-ac32-7e81-9d68-3effefbd9748",
+          "slotName": "tripo_mat_f7540cc1-760c-45ba-95ec-3121cc56c834",
+          "sourceKey": "material:tripo_mat_f7540cc1-760c-45ba-95ec-3121cc56c834"
+        }
+      ]
+    }
+  },
+  "subAssets": [
+    {
+      "guid": "01a25f84-ac32-7e81-9d68-3efec4f9d4ab",
+      "kind": "mesh",
+      "name": "tripo_mesh_f7540cc1-760c-45ba-95ec-3121cc56c834",
+      "sourceIndex": 0,
+      "sourceKey": "mesh:tripo_mesh_f7540cc1-760c-45ba-95ec-3121cc56c834"
+    },
+    {
+      "guid": "01a25f84-ac32-7e81-9d68-3effefbd9748",
+      "kind": "material",
+      "name": "tripo_mat_f7540cc1-760c-45ba-95ec-3121cc56c834",
+      "sourceIndex": 0,
+      "sourceKey": "material:tripo_mat_f7540cc1-760c-45ba-95ec-3121cc56c834"
+    },
+    {
+      "guid": "01a25f84-ac32-7e81-9d68-3f0097e0bc14",
+      "kind": "scene",
+      "name": "Scene",
+      "sourceIndex": 0,
+      "sourceKey": "scene:Scene"
+    },
+    {
+      "guid": "01a25f84-ac32-7e81-9d68-3f010aa55c59",
+      "kind": "texture",
+      "name": "T_00_normal",
+      "sourceIndex": 0,
+      "sourceKey": "texture:T_00_normal"
+    },
+    {
+      "guid": "01a25f84-ac32-7e81-9d68-3f02fa226cb9",
+      "kind": "texture",
+      "name": "T_00_base_color",
+      "sourceIndex": 1,
+      "sourceKey": "texture:T_00_base_color"
+    },
+    {
+      "guid": "01a25f84-ac32-7e81-9d68-3f0318efce47",
+      "kind": "texture",
+      "name": "T_00_roughness",
+      "sourceIndex": 2,
+      "sourceKey": "texture:T_00_roughness"
+    },
+    {
+      "guid": "01a25f84-ac32-7e81-9d68-3f04dc08a449",
+      "kind": "sampler",
+      "sourceIndex": 0,
+      "sourceKey": "sampler"
+    },
+    {
+      "guid": "01a25f84-ac32-7e81-9d68-3f0571783bda",
+      "kind": "skeleton",
+      "sourceIndex": 0,
+      "sourceKey": "skeleton"
+    },
+    {
+      "guid": "01a25f84-ac32-7e81-9d68-3f06013b98bf",
+      "kind": "skin",
+      "sourceIndex": 0,
+      "sourceKey": "skin"
+    },
+    {
+      "guid": "01a25f84-ac33-7d96-8554-13059ede26d9",
+      "kind": "animation-clip",
+      "name": "Attack",
+      "sourceIndex": 0,
+      "sourceKey": "animation-clip:Attack"
+    },
+    {
+      "guid": "01a25f84-ac33-7d96-8554-1306b9efa569",
+      "kind": "animation-clip",
+      "name": "Cast",
+      "sourceIndex": 1,
+      "sourceKey": "animation-clip:Cast"
+    },
+    {
+      "guid": "01a25f84-ac33-7d96-8554-1307ac03ad3e",
+      "kind": "animation-clip",
+      "name": "Death",
+      "sourceIndex": 2,
+      "sourceKey": "animation-clip:Death"
+    },
+    {
+      "guid": "01a25f84-ac33-7d96-8554-130813885459",
+      "kind": "animation-clip",
+      "name": "DivineExecution",
+      "sourceIndex": 3,
+      "sourceKey": "animation-clip:DivineExecution"
+    },
+    {
+      "guid": "01a25f84-ac33-7d96-8554-1309dd39b5ab",
+      "kind": "animation-clip",
+      "name": "Hit",
+      "sourceIndex": 4,
+      "sourceKey": "animation-clip:Hit"
+    },
+    {
+      "guid": "01a25f84-ac33-7d96-8554-130a71de207e",
+      "kind": "animation-clip",
+      "name": "Idle",
+      "sourceIndex": 5,
+      "sourceKey": "animation-clip:Idle"
+    },
+    {
+      "guid": "01a25f84-ac33-7d96-8554-130b9c59f4a0",
+      "kind": "animation-clip",
+      "name": "Interact",
+      "sourceIndex": 6,
+      "sourceKey": "animation-clip:Interact"
+    },
+    {
+      "guid": "01a25f84-ac33-7d96-8554-130c755760b4",
+      "kind": "animation-clip",
+      "name": "Walk",
+      "sourceIndex": 7,
+      "sourceKey": "animation-clip:Walk"
+    }
+  ]
+}

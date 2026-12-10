@@ -1,0 +1,262 @@
+[
+  {
+    "path": "./ue-voxel/attack.glb",
+    "key": "ue-voxel__attack",
+    "name": "A_Voxel_ChantStart_0"
+  },
+  {
+    "path": "./ue-voxel/charged-punch.glb",
+    "key": "ue-voxel__charged-punch",
+    "name": "A_Attack2_0"
+  },
+  {
+    "path": "./ue-voxel/death.glb",
+    "key": "ue-voxel__death",
+    "name": "A_Dead_0"
+  },
+  {
+    "path": "./ue-voxel/dodge-back.glb",
+    "key": "ue-voxel__dodge-back",
+    "name": "Monk__Anim_Monk_movev_B_0"
+  },
+  {
+    "path": "./ue-voxel/dodge-forward.glb",
+    "key": "ue-voxel__dodge-forward",
+    "name": "Monk__Anim_Monk_move_F_0"
+  },
+  {
+    "path": "./ue-voxel/dodge-left.glb",
+    "key": "ue-voxel__dodge-left",
+    "name": "Monk__Anim_Monk_move_L_0"
+  },
+  {
+    "path": "./ue-voxel/dodge-right.glb",
+    "key": "ue-voxel__dodge-right",
+    "name": "Monk__Anim_Monk_move_R_0"
+  },
+  {
+    "path": "./ue-voxel/hurt.glb",
+    "key": "ue-voxel__hurt",
+    "name": "A_Hurt_0"
+  },
+  {
+    "path": "./ue-voxel/idle.glb",
+    "key": "ue-voxel__idle",
+    "name": "IdleMonk__Anim_Monk_C_idle_0"
+  },
+  {
+    "path": "./ue-voxel/jump.glb",
+    "key": "ue-voxel__jump",
+    "name": "A_Voxel_Jump_0"
+  },
+  {
+    "path": "./ue-voxel/meditate-enter.glb",
+    "key": "ue-voxel__meditate-enter",
+    "name": "MonkH__Anim_Monk_sit_0"
+  },
+  {
+    "path": "./ue-voxel/meditate-idle.glb",
+    "key": "ue-voxel__meditate-idle",
+    "name": "MonkH__Anim_Monk_high_idle_0"
+  },
+  {
+    "path": "./ue-voxel/meditate-rise.glb",
+    "key": "ue-voxel__meditate-rise",
+    "name": "MonkH__Anim_Monk_sitrise_0"
+  },
+  {
+    "path": "./ue-voxel/punch.glb",
+    "key": "ue-voxel__punch",
+    "name": "A_Voxel_RightPunch_ShoulderLead_0"
+  },
+  {
+    "path": "./ue-voxel/run.glb",
+    "key": "ue-voxel__run",
+    "name": "Runrun_front_0"
+  },
+  {
+    "path": "./ue-voxel/skill-1.glb",
+    "key": "ue-voxel__skill-1",
+    "name": "A_SkillAttack1_0"
+  },
+  {
+    "path": "./ue-voxel/skill-2.glb",
+    "key": "ue-voxel__skill-2",
+    "name": "A_SkillAttack2_0"
+  },
+  {
+    "path": "./ue-voxel/skill-3.glb",
+    "key": "ue-voxel__skill-3",
+    "name": "A_SkillAttack3_0"
+  },
+  {
+    "path": "./ue-voxel/walk.glb",
+    "key": "ue-voxel__walk",
+    "name": "A_Voxel_WalkNeutral_0"
+  },
+  {
+    "path": "./ue-rapier/attack-1.glb",
+    "key": "ue-rapier__attack-1",
+    "name": "A_Voxel_Rapier_attack_01_0"
+  },
+  {
+    "path": "./ue-rapier/attack-2.glb",
+    "key": "ue-rapier__attack-2",
+    "name": "A_Voxel_Rapier_attack_02_0"
+  },
+  {
+    "path": "./ue-rapier/attack-3.glb",
+    "key": "ue-rapier__attack-3",
+    "name": "A_Voxel_Rapier_attack_03_0"
+  },
+  {
+    "path": "./ue-rapier/death.glb",
+    "key": "ue-rapier__death",
+    "name": "A_Voxel_Rapier_Dead1_0"
+  },
+  {
+    "path": "./ue-rapier/dodge-back.glb",
+    "key": "ue-rapier__dodge-back",
+    "name": "A_Voxel_Rapier_avoid_back_0"
+  },
+  {
+    "path": "./ue-rapier/dodge-forward.glb",
+    "key": "ue-rapier__dodge-forward",
+    "name": "A_Voxel_Rapier_avoid_front_0"
+  },
+  {
+    "path": "./ue-rapier/dodge-left.glb",
+    "key": "ue-rapier__dodge-left",
+    "name": "A_Voxel_Rapier_avoid_left_0"
+  },
+  {
+    "path": "./ue-rapier/dodge-right.glb",
+    "key": "ue-rapier__dodge-right",
+    "name": "A_Voxel_Rapier_avoid_right_0"
+  },
+  {
+    "path": "./ue-rapier/hurt.glb",
+    "key": "ue-rapier__hurt",
+    "name": "A_Voxel_Rapier_hit_light_F_body_0"
+  },
+  {
+    "path": "./ue-rapier/idle.glb",
+    "key": "ue-rapier__idle",
+    "name": "A_Voxel_Rapier_N_idle_0"
+  },
+  {
+    "path": "./ue-rapier/jump.glb",
+    "key": "ue-rapier__jump",
+    "name": "A_Voxel_Rapier_jump1_Z1_0"
+  },
+  {
+    "path": "./ue-rapier/knockdown.glb",
+    "key": "ue-rapier__knockdown",
+    "name": "A_Voxel_Rapier_hit_knockdown01_0"
+  },
+  {
+    "path": "./ue-rapier/locomotion-idle.glb",
+    "key": "ue-rapier__locomotion-idle",
+    "name": "A_Voxel_Rapier_idle_0"
+  },
+  {
+    "path": "./ue-rapier/move-run-back-left.glb",
+    "key": "ue-rapier__move-run-back-left",
+    "name": "A_Voxel_Rapier_move_run_backL_0"
+  },
+  {
+    "path": "./ue-rapier/move-run-back-right.glb",
+    "key": "ue-rapier__move-run-back-right",
+    "name": "A_Voxel_Rapier_move_run_backR_0"
+  },
+  {
+    "path": "./ue-rapier/move-run-back.glb",
+    "key": "ue-rapier__move-run-back",
+    "name": "A_Voxel_Rapier_move_run_back_0"
+  },
+  {
+    "path": "./ue-rapier/move-run-front-left.glb",
+    "key": "ue-rapier__move-run-front-left",
+    "name": "A_Voxel_Rapier_move_run_frontL_0"
+  },
+  {
+    "path": "./ue-rapier/move-run-front-right.glb",
+    "key": "ue-rapier__move-run-front-right",
+    "name": "A_Voxel_Rapier_move_run_frontR_0"
+  },
+  {
+    "path": "./ue-rapier/move-run-front.glb",
+    "key": "ue-rapier__move-run-front",
+    "name": "A_Voxel_Rapier_move_run_front_0"
+  },
+  {
+    "path": "./ue-rapier/move-run-left.glb",
+    "key": "ue-rapier__move-run-left",
+    "name": "A_Voxel_Rapier_move_run_left_0"
+  },
+  {
+    "path": "./ue-rapier/move-run-right.glb",
+    "key": "ue-rapier__move-run-right",
+    "name": "A_Voxel_Rapier_move_run_right_0"
+  },
+  {
+    "path": "./ue-rapier/move-walk-back-left.glb",
+    "key": "ue-rapier__move-walk-back-left",
+    "name": "A_Voxel_Rapier_move_walk_backL_0"
+  },
+  {
+    "path": "./ue-rapier/move-walk-back-right.glb",
+    "key": "ue-rapier__move-walk-back-right",
+    "name": "A_Voxel_Rapier_move_walk_backR_0"
+  },
+  {
+    "path": "./ue-rapier/move-walk-back.glb",
+    "key": "ue-rapier__move-walk-back",
+    "name": "A_Voxel_Rapier_move_walk_back_0"
+  },
+  {
+    "path": "./ue-rapier/move-walk-front-left.glb",
+    "key": "ue-rapier__move-walk-front-left",
+    "name": "A_Voxel_Rapier_move_walk_frontL_0"
+  },
+  {
+    "path": "./ue-rapier/move-walk-front-right.glb",
+    "key": "ue-rapier__move-walk-front-right",
+    "name": "A_Voxel_Rapier_move_walk_frontR_0"
+  },
+  {
+    "path": "./ue-rapier/move-walk-front.glb",
+    "key": "ue-rapier__move-walk-front",
+    "name": "A_Voxel_Rapier_move_walk_front_0"
+  },
+  {
+    "path": "./ue-rapier/move-walk-left.glb",
+    "key": "ue-rapier__move-walk-left",
+    "name": "A_Voxel_Rapier_move_walk_left_0"
+  },
+  {
+    "path": "./ue-rapier/move-walk-right.glb",
+    "key": "ue-rapier__move-walk-right",
+    "name": "A_Voxel_Rapier_move_walk_right_0"
+  },
+  {
+    "path": "./ue-rapier/rise.glb",
+    "key": "ue-rapier__rise",
+    "name": "A_Voxel_Rapier_rise1_0"
+  },
+  {
+    "path": "./ue-rapier/skill-1.glb",
+    "key": "ue-rapier__skill-1",
+    "name": "A_Voxel_Rapier_combo_01_0"
+  },
+  {
+    "path": "./ue-rapier/skill-2.glb",
+    "key": "ue-rapier__skill-2",
+    "name": "A_Voxel_Rapier_combo_02_0"
+  },
+  {
+    "path": "./ue-rapier/skill-3.glb",
+    "key": "ue-rapier__skill-3",
+    "name": "A_Voxel_Rapier_combo_03_0"
+  }
+]

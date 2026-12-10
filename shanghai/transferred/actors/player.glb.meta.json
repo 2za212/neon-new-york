@@ -1,0 +1,560 @@
+{
+  "importSettings": {
+    "defaultSceneIndex": 0,
+    "diagnostics": {
+      "matrixTrsCoexistNodes": [],
+      "nodeNames": [
+        "PlayerRig_0",
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "spine_04",
+        "spine_05",
+        "neck_01",
+        "neck_02",
+        "head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "lowerarm_twist_02_l",
+        "lowerarm_twist_01_l",
+        "hand_l",
+        "index_metacarpal_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "middle_metacarpal_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "pinky_metacarpal_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "ring_metacarpal_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "upperarm_twist_01_l",
+        "upperarm_twist_02_l",
+        "clavicle_r",
+        "upperarm_r",
+        "lowerarm_r",
+        "lowerarm_twist_02_r",
+        "lowerarm_twist_01_r",
+        "hand_r",
+        "pinky_metacarpal_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "ring_metacarpal_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "middle_metacarpal_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "index_metacarpal_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r",
+        "upperarm_twist_01_r",
+        "upperarm_twist_02_r",
+        "thigh_r",
+        "calf_r",
+        "foot_r",
+        "ball_r",
+        "calf_twist_02_r",
+        "calf_twist_01_r",
+        "thigh_twist_01_r",
+        "thigh_twist_02_r",
+        "thigh_l",
+        "calf_l",
+        "foot_l",
+        "ball_l",
+        "calf_twist_02_l",
+        "calf_twist_01_l",
+        "thigh_twist_01_l",
+        "thigh_twist_02_l"
+      ],
+      "unsupportedExtensions": []
+    }
+  },
+  "importer": "gltf",
+  "kind": "external-asset-package",
+  "schemaVersion": 1,
+  "source": "player.glb",
+  "sourceOverrideDescriptors": [
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:SKM_Reference_UniformVoxel"
+    }
+  ],
+  "sourceOverrides": {
+    "mesh:SKM_Reference_UniformVoxel": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a25f85-3698-79f1-b6ed-001b42a0667f",
+          "slotName": "M_UniformVoxel_Palette",
+          "sourceKey": "material:M_UniformVoxel_Palette"
+        }
+      ]
+    }
+  },
+  "subAssets": [
+    {
+      "guid": "01a25f85-3697-78a7-9ba2-bd891524c1c2",
+      "kind": "mesh",
+      "name": "SKM_Reference_UniformVoxel",
+      "sourceIndex": 0,
+      "sourceKey": "mesh:SKM_Reference_UniformVoxel"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-001b42a0667f",
+      "kind": "material",
+      "name": "M_UniformVoxel_Palette",
+      "sourceIndex": 0,
+      "sourceKey": "material:M_UniformVoxel_Palette"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-001cbc5590d1",
+      "kind": "scene",
+      "sourceIndex": 0,
+      "sourceKey": "scene"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-001d23df11f4",
+      "kind": "texture",
+      "name": "M_UniformVoxel_Palette_BaseColor",
+      "sourceIndex": 0,
+      "sourceKey": "texture:M_UniformVoxel_Palette_BaseColor"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-001e8e292eaa",
+      "kind": "sampler",
+      "sourceIndex": 0,
+      "sourceKey": "sampler"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-001fb7d74f15",
+      "kind": "skeleton",
+      "sourceIndex": 0,
+      "sourceKey": "skeleton"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-00208a374c08",
+      "kind": "skin",
+      "sourceIndex": 0,
+      "sourceKey": "skin"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-0021150e7260",
+      "kind": "animation-clip",
+      "name": "ue-voxel__attack",
+      "sourceIndex": 0,
+      "sourceKey": "animation-clip:ue-voxel__attack"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-002203b677d4",
+      "kind": "animation-clip",
+      "name": "ue-voxel__charged-punch",
+      "sourceIndex": 1,
+      "sourceKey": "animation-clip:ue-voxel__charged-punch"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-0023331ec78a",
+      "kind": "animation-clip",
+      "name": "ue-voxel__death",
+      "sourceIndex": 2,
+      "sourceKey": "animation-clip:ue-voxel__death"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-00249059f9bd",
+      "kind": "animation-clip",
+      "name": "ue-voxel__dodge-back",
+      "sourceIndex": 3,
+      "sourceKey": "animation-clip:ue-voxel__dodge-back"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-002509444c61",
+      "kind": "animation-clip",
+      "name": "ue-voxel__dodge-forward",
+      "sourceIndex": 4,
+      "sourceKey": "animation-clip:ue-voxel__dodge-forward"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-0026490386a8",
+      "kind": "animation-clip",
+      "name": "ue-voxel__dodge-left",
+      "sourceIndex": 5,
+      "sourceKey": "animation-clip:ue-voxel__dodge-left"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-002727c68de9",
+      "kind": "animation-clip",
+      "name": "ue-voxel__dodge-right",
+      "sourceIndex": 6,
+      "sourceKey": "animation-clip:ue-voxel__dodge-right"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-00287845f724",
+      "kind": "animation-clip",
+      "name": "ue-voxel__hurt",
+      "sourceIndex": 7,
+      "sourceKey": "animation-clip:ue-voxel__hurt"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-002905dcb23e",
+      "kind": "animation-clip",
+      "name": "ue-voxel__idle",
+      "sourceIndex": 8,
+      "sourceKey": "animation-clip:ue-voxel__idle"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-002a28fb55b5",
+      "kind": "animation-clip",
+      "name": "ue-voxel__jump",
+      "sourceIndex": 9,
+      "sourceKey": "animation-clip:ue-voxel__jump"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-002ba0b707fd",
+      "kind": "animation-clip",
+      "name": "ue-voxel__meditate-enter",
+      "sourceIndex": 10,
+      "sourceKey": "animation-clip:ue-voxel__meditate-enter"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-002c6000e44d",
+      "kind": "animation-clip",
+      "name": "ue-voxel__meditate-idle",
+      "sourceIndex": 11,
+      "sourceKey": "animation-clip:ue-voxel__meditate-idle"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-002dd91b5c8e",
+      "kind": "animation-clip",
+      "name": "ue-voxel__meditate-rise",
+      "sourceIndex": 12,
+      "sourceKey": "animation-clip:ue-voxel__meditate-rise"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-002e26c5ba50",
+      "kind": "animation-clip",
+      "name": "ue-voxel__punch",
+      "sourceIndex": 13,
+      "sourceKey": "animation-clip:ue-voxel__punch"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-002faac39c10",
+      "kind": "animation-clip",
+      "name": "ue-voxel__run",
+      "sourceIndex": 14,
+      "sourceKey": "animation-clip:ue-voxel__run"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-00303470e4c1",
+      "kind": "animation-clip",
+      "name": "ue-voxel__skill-1",
+      "sourceIndex": 15,
+      "sourceKey": "animation-clip:ue-voxel__skill-1"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-00316ea132d5",
+      "kind": "animation-clip",
+      "name": "ue-voxel__skill-2",
+      "sourceIndex": 16,
+      "sourceKey": "animation-clip:ue-voxel__skill-2"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-003255a72af7",
+      "kind": "animation-clip",
+      "name": "ue-voxel__skill-3",
+      "sourceIndex": 17,
+      "sourceKey": "animation-clip:ue-voxel__skill-3"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-003310dd4675",
+      "kind": "animation-clip",
+      "name": "ue-voxel__walk",
+      "sourceIndex": 18,
+      "sourceKey": "animation-clip:ue-voxel__walk"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-00349bc9d611",
+      "kind": "animation-clip",
+      "name": "ue-rapier__attack-1",
+      "sourceIndex": 19,
+      "sourceKey": "animation-clip:ue-rapier__attack-1"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-0035533aa3a4",
+      "kind": "animation-clip",
+      "name": "ue-rapier__attack-2",
+      "sourceIndex": 20,
+      "sourceKey": "animation-clip:ue-rapier__attack-2"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-00368d8e761c",
+      "kind": "animation-clip",
+      "name": "ue-rapier__attack-3",
+      "sourceIndex": 21,
+      "sourceKey": "animation-clip:ue-rapier__attack-3"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-0037e3428748",
+      "kind": "animation-clip",
+      "name": "ue-rapier__death",
+      "sourceIndex": 22,
+      "sourceKey": "animation-clip:ue-rapier__death"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-00382aebfb92",
+      "kind": "animation-clip",
+      "name": "ue-rapier__dodge-back",
+      "sourceIndex": 23,
+      "sourceKey": "animation-clip:ue-rapier__dodge-back"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-0039756cce16",
+      "kind": "animation-clip",
+      "name": "ue-rapier__dodge-forward",
+      "sourceIndex": 24,
+      "sourceKey": "animation-clip:ue-rapier__dodge-forward"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-003a277deb4a",
+      "kind": "animation-clip",
+      "name": "ue-rapier__dodge-left",
+      "sourceIndex": 25,
+      "sourceKey": "animation-clip:ue-rapier__dodge-left"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-003b186b9587",
+      "kind": "animation-clip",
+      "name": "ue-rapier__dodge-right",
+      "sourceIndex": 26,
+      "sourceKey": "animation-clip:ue-rapier__dodge-right"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-003cb2036030",
+      "kind": "animation-clip",
+      "name": "ue-rapier__hurt",
+      "sourceIndex": 27,
+      "sourceKey": "animation-clip:ue-rapier__hurt"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-003d105447d7",
+      "kind": "animation-clip",
+      "name": "ue-rapier__idle",
+      "sourceIndex": 28,
+      "sourceKey": "animation-clip:ue-rapier__idle"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-003ef3026a74",
+      "kind": "animation-clip",
+      "name": "ue-rapier__jump",
+      "sourceIndex": 29,
+      "sourceKey": "animation-clip:ue-rapier__jump"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-003fda60f8ed",
+      "kind": "animation-clip",
+      "name": "ue-rapier__knockdown",
+      "sourceIndex": 30,
+      "sourceKey": "animation-clip:ue-rapier__knockdown"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-0040f690349b",
+      "kind": "animation-clip",
+      "name": "ue-rapier__locomotion-idle",
+      "sourceIndex": 31,
+      "sourceKey": "animation-clip:ue-rapier__locomotion-idle"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-004138e73a33",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-run-back-left",
+      "sourceIndex": 32,
+      "sourceKey": "animation-clip:ue-rapier__move-run-back-left"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-004297efcc4c",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-run-back-right",
+      "sourceIndex": 33,
+      "sourceKey": "animation-clip:ue-rapier__move-run-back-right"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-0043211ce756",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-run-back",
+      "sourceIndex": 34,
+      "sourceKey": "animation-clip:ue-rapier__move-run-back"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-0044b8a9f8d2",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-run-front-left",
+      "sourceIndex": 35,
+      "sourceKey": "animation-clip:ue-rapier__move-run-front-left"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-0045778ee5cf",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-run-front-right",
+      "sourceIndex": 36,
+      "sourceKey": "animation-clip:ue-rapier__move-run-front-right"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-00469092f088",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-run-front",
+      "sourceIndex": 37,
+      "sourceKey": "animation-clip:ue-rapier__move-run-front"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-004778014285",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-run-left",
+      "sourceIndex": 38,
+      "sourceKey": "animation-clip:ue-rapier__move-run-left"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-00483eeac83e",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-run-right",
+      "sourceIndex": 39,
+      "sourceKey": "animation-clip:ue-rapier__move-run-right"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-004975389e9d",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-walk-back-left",
+      "sourceIndex": 40,
+      "sourceKey": "animation-clip:ue-rapier__move-walk-back-left"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-004a08b61fd0",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-walk-back-right",
+      "sourceIndex": 41,
+      "sourceKey": "animation-clip:ue-rapier__move-walk-back-right"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-004b295aefd1",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-walk-back",
+      "sourceIndex": 42,
+      "sourceKey": "animation-clip:ue-rapier__move-walk-back"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-004c71c49c82",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-walk-front-left",
+      "sourceIndex": 43,
+      "sourceKey": "animation-clip:ue-rapier__move-walk-front-left"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-004d2c42084d",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-walk-front-right",
+      "sourceIndex": 44,
+      "sourceKey": "animation-clip:ue-rapier__move-walk-front-right"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-004e2732fb23",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-walk-front",
+      "sourceIndex": 45,
+      "sourceKey": "animation-clip:ue-rapier__move-walk-front"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-004fb83c349e",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-walk-left",
+      "sourceIndex": 46,
+      "sourceKey": "animation-clip:ue-rapier__move-walk-left"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-00506824e657",
+      "kind": "animation-clip",
+      "name": "ue-rapier__move-walk-right",
+      "sourceIndex": 47,
+      "sourceKey": "animation-clip:ue-rapier__move-walk-right"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-0051012be0ba",
+      "kind": "animation-clip",
+      "name": "ue-rapier__rise",
+      "sourceIndex": 48,
+      "sourceKey": "animation-clip:ue-rapier__rise"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-0052c90abee8",
+      "kind": "animation-clip",
+      "name": "ue-rapier__skill-1",
+      "sourceIndex": 49,
+      "sourceKey": "animation-clip:ue-rapier__skill-1"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-005310e6795d",
+      "kind": "animation-clip",
+      "name": "ue-rapier__skill-2",
+      "sourceIndex": 50,
+      "sourceKey": "animation-clip:ue-rapier__skill-2"
+    },
+    {
+      "guid": "01a25f85-3698-79f1-b6ed-0054c31dbc57",
+      "kind": "animation-clip",
+      "name": "ue-rapier__skill-3",
+      "sourceIndex": 51,
+      "sourceKey": "animation-clip:ue-rapier__skill-3"
+    }
+  ]
+}

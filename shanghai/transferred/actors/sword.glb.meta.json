@@ -1,0 +1,89 @@
+{
+  "importSettings": {
+    "defaultSceneIndex": 0,
+    "diagnostics": {
+      "matrixTrsCoexistNodes": [],
+      "nodeNames": [],
+      "unsupportedExtensions": []
+    }
+  },
+  "importer": "gltf",
+  "kind": "external-asset-package",
+  "schemaVersion": 1,
+  "source": "sword.glb",
+  "sourceOverrideDescriptors": [
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:weapon"
+    }
+  ],
+  "sourceOverrides": {
+    "mesh:weapon": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a25f85-4122-73e6-ac13-2e64744a4a0c",
+          "slotName": "weapon",
+          "sourceKey": "material:weapon"
+        }
+      ]
+    }
+  },
+  "subAssets": [
+    {
+      "guid": "01a25f85-4122-73e6-ac13-2e6367e11d3a",
+      "kind": "mesh",
+      "name": "weapon",
+      "sourceIndex": 0,
+      "sourceKey": "mesh:weapon"
+    },
+    {
+      "guid": "01a25f85-4122-73e6-ac13-2e64744a4a0c",
+      "kind": "material",
+      "name": "weapon",
+      "sourceIndex": 0,
+      "sourceKey": "material:weapon"
+    },
+    {
+      "guid": "01a25f85-4122-73e6-ac13-2e65657c2c9a",
+      "kind": "scene",
+      "sourceIndex": 0,
+      "sourceKey": "scene"
+    }
+  ]
+}

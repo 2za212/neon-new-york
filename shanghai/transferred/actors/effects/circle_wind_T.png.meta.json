@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "external-asset-package",
+  "importer": "image",
+  "source": "circle_wind_T.png",
+  "importSettings": {
+    "colorSpace": "linear",
+    "mipmap": true,
+    "addressMode": "repeat",
+    "filterMode": "linear"
+  },
+  "subAssets": [
+    {
+      "guid": "01a25f86-ff06-7915-a572-a6f18166ad8d",
+      "sourceIndex": 0,
+      "kind": "texture",
+      "sourceKey": "image:texture"
+    }
+  ]
+}

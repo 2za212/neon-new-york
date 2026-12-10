@@ -1,0 +1,502 @@
+{
+  "version": 1,
+  "upAxis": "+Y",
+  "frontAxis": "+Z",
+  "unit": "meter",
+  "models": {
+    "CyberRat": {
+      "file": "CyberRat.glb",
+      "height": 0.9,
+      "rootBone": "root",
+      "rootNode": "WebMetersForwardZ",
+      "armatureNode": "Armature",
+      "rootMotion": "preserve-vertical-floor-fit; world-translation-is-AI-controlled",
+      "source": "CyberRat_Rigged.blend",
+      "sourceSha256": "1bf95b7e74e342febf48b2308dc748bd9e267bdab5819c482184708b050a3e3a",
+      "sourceUnchanged": true,
+      "triangles": 129999,
+      "textures": [
+        {
+          "name": "变异鼠_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "变异鼠_normal",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "变异鼠_rm",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
+      "clips": {
+        "Idle": "Idle",
+        "Walk": "Walk",
+        "Attack": "Attack",
+        "Cast": "Cast",
+        "Hit": "Hit",
+        "Death": "Death"
+      },
+      "durations": {
+        "Idle": 2,
+        "Walk": 1,
+        "Attack": 1.2,
+        "Cast": 1.5,
+        "Hit": 0.7,
+        "Death": 1.5
+      },
+      "bytes": 9433904,
+      "sourceForwardAxis": "-Y",
+      "assetFrontAxis": "-Z",
+      "modelYawOffset": 3.141592653589793
+    },
+    "RecyclingBoss": {
+      "file": "RecyclingBoss.glb",
+      "height": 1.6500000000000001,
+      "rootBone": "root",
+      "rootNode": "WebMetersForwardZ",
+      "armatureNode": "Armature",
+      "rootMotion": "preserve-vertical-floor-fit; world-translation-is-AI-controlled",
+      "source": "RecyclingBoss_Rigged.blend",
+      "sourceSha256": "ecfcf0dc2258cbf012b8be90b660c57bbd7a821f9931c9ee711d662b42e616bb",
+      "sourceUnchanged": true,
+      "triangles": 150000,
+      "textures": [
+        {
+          "name": "回收站老板_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "回收站老板_normal",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "回收站老板_rm",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
+      "clips": {
+        "Idle": "Idle",
+        "Walk": "Walk",
+        "Attack": "Attack",
+        "Hit": "Hit",
+        "Death": "Death",
+        "Interact": "Interact",
+        "Cast": "Cast",
+        "HammerSlam": "HammerSlam",
+        "ArmSweep": "ArmSweep",
+        "ExecutionHook": "ExecutionHook"
+      },
+      "durations": {
+        "Idle": 2,
+        "Walk": 1.3333333333333333,
+        "Attack": 1.2,
+        "Hit": 0.7,
+        "Death": 2,
+        "Interact": 2.4,
+        "Cast": 2,
+        "HammerSlam": 2.3666666666666667,
+        "ArmSweep": 1.9666666666666666,
+        "ExecutionHook": 2.2666666666666666
+      },
+      "bytes": 10006212,
+      "sourceForwardAxis": "-Y",
+      "assetFrontAxis": "-Z",
+      "modelYawOffset": 3.141592653589793
+    },
+    "OldZhuo": {
+      "file": "OldZhuo.glb",
+      "height": 1.6,
+      "rootBone": "root",
+      "rootNode": "WebMetersForwardZ",
+      "armatureNode": "Armature",
+      "rootMotion": "preserve-vertical-floor-fit; world-translation-is-AI-controlled",
+      "source": "OldZhuo_Rigged.blend",
+      "sourceSha256": "9b5150cd15f145db52020abccc1b755c1494bbee1c25d0e49b5f44346497a2b4",
+      "sourceUnchanged": true,
+      "triangles": 149999,
+      "textures": [
+        {
+          "name": "回收站老板_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "回收站老板_normal",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "回收站老板_rm",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_0_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_10_basecolor",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "name": "老卓_tripo_part_11_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_12_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_13_basecolor",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "name": "老卓_tripo_part_14_basecolor",
+          "width": 128,
+          "height": 128
+        },
+        {
+          "name": "老卓_tripo_part_1_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_2_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_3_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_4_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_5_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_6_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_7_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_8_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_9_basecolor",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
+      "clips": {
+        "Idle": "Idle",
+        "Walk": "Walk",
+        "Attack": "Attack",
+        "Hit": "Hit",
+        "Death": "Death",
+        "Interact": "Interact",
+        "Cast": "Cast"
+      },
+      "durations": {
+        "Idle": 2,
+        "Walk": 1.3333333333333333,
+        "Attack": 1.2,
+        "Hit": 0.7,
+        "Death": 2,
+        "Interact": 2.4,
+        "Cast": 2
+      },
+      "bytes": 13139512,
+      "sourceForwardAxis": "-Y",
+      "assetFrontAxis": "-Z",
+      "modelYawOffset": 3.141592653589793
+    },
+    "ThunderSpider": {
+      "file": "ThunderSpider.glb",
+      "height": 1.7,
+      "rootBone": "root",
+      "rootNode": "WebMetersForwardZ",
+      "armatureNode": "Armature",
+      "rootMotion": "preserve-vertical-floor-fit; world-translation-is-AI-controlled",
+      "source": "ThunderSpider_Rigged.blend",
+      "sourceSha256": "6901c32ef60c2614f78df74aeba478327ab0b814dbed9726356b70eaed1e5c39",
+      "sourceUnchanged": true,
+      "triangles": 180000,
+      "textures": [
+        {
+          "name": "多足机械生物3d模型_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "多足机械生物3d模型_normal",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "多足机械生物3d模型_rm",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
+      "clips": {
+        "Idle": "Idle",
+        "Walk": "Walk",
+        "Attack": "Attack",
+        "Hit": "Hit",
+        "Death": "Death",
+        "Cast": "Cast",
+        "Stomp": "Stomp",
+        "Siphon": "Siphon",
+        "BurstShot": "BurstShot"
+      },
+      "durations": {
+        "Idle": 2,
+        "Walk": 1,
+        "Attack": 1.3333333333333333,
+        "Hit": 0.8,
+        "Death": 2,
+        "Cast": 2,
+        "Stomp": 1.55,
+        "Siphon": 5.3,
+        "BurstShot": 2.85
+      },
+      "bytes": 12800044,
+      "sourceForwardAxis": "-Y",
+      "assetFrontAxis": "+Z",
+      "modelYawOffset": 0
+    },
+    "HoundKing": {
+      "file": "HoundKing.glb",
+      "height": 1.5,
+      "rootBone": "root",
+      "rootNode": "WebMetersForwardZ",
+      "armatureNode": "Armature",
+      "rootMotion": "preserve-vertical-floor-fit; world-translation-is-AI-controlled",
+      "source": "HoundKing_Rigged.blend",
+      "sourceSha256": "963bb264846e46b92b9fdac24f018c6e5b11fb4d3637eaf59da6bf557e5119e6",
+      "sourceUnchanged": true,
+      "triangles": 150000,
+      "textures": [
+        {
+          "name": "变异鼠_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "变异鼠_normal",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "变异鼠_rm",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "犬王_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "犬王_normal",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "犬王_rm",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
+      "clips": {
+        "Idle": "Idle",
+        "Walk": "Walk",
+        "Attack": "Attack",
+        "Cast": "Cast",
+        "Hit": "Hit",
+        "Death": "Death"
+      },
+      "durations": {
+        "Idle": 2,
+        "Walk": 1,
+        "Attack": 1.2,
+        "Cast": 1.5,
+        "Hit": 0.7,
+        "Death": 1.5
+      },
+      "bytes": 10394188,
+      "sourceForwardAxis": "-Y",
+      "assetFrontAxis": "-Z",
+      "modelYawOffset": 3.141592653589793
+    },
+    "Nemesis": {
+      "file": "Nemesis.glb",
+      "height": 1.8,
+      "rootBone": "root",
+      "rootNode": "WebMetersForwardZ",
+      "armatureNode": "Armature",
+      "rootMotion": "preserve-vertical-floor-fit; world-translation-is-AI-controlled",
+      "source": "Nemesis_Rigged.blend",
+      "sourceSha256": "341e6380d2ac13151495f84b96c9ad7f5d6ddf2d4de19a7c851845a4d6c64be8",
+      "sourceUnchanged": true,
+      "triangles": 160000,
+      "textures": [
+        {
+          "name": "主角仇人_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "主角仇人_normal",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "主角仇人_rm",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "回收站老板_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "回收站老板_normal",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "回收站老板_rm",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_0_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_10_basecolor",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "name": "老卓_tripo_part_11_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_12_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_13_basecolor",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "name": "老卓_tripo_part_14_basecolor",
+          "width": 128,
+          "height": 128
+        },
+        {
+          "name": "老卓_tripo_part_1_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_2_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_3_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_4_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_5_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_6_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_7_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_8_basecolor",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "老卓_tripo_part_9_basecolor",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
+      "clips": {
+        "Idle": "Idle",
+        "Walk": "Walk",
+        "Attack": "Attack",
+        "Hit": "Hit",
+        "Death": "Death",
+        "Interact": "Interact",
+        "Cast": "Cast",
+        "DivineExecution": "DivineExecution"
+      },
+      "durations": {
+        "Idle": 2,
+        "Walk": 1.3333333333333333,
+        "Attack": 1.2,
+        "Hit": 0.7,
+        "Death": 2,
+        "Interact": 2.4,
+        "Cast": 2,
+        "DivineExecution": 4.266666666666667
+      },
+      "bytes": 10298308,
+      "sourceForwardAxis": "-Y",
+      "assetFrontAxis": "-Z",
+      "modelYawOffset": 3.141592653589793
+    }
+  }
+}

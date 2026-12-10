@@ -1,0 +1,239 @@
+{
+  "importSettings": {
+    "defaultSceneIndex": 0,
+    "diagnostics": {
+      "matrixTrsCoexistNodes": [],
+      "nodeNames": [
+        "antenna_tag_L",
+        "antenna_L",
+        "upper_port_L",
+        "antenna_tag_R",
+        "antenna_R",
+        "upper_port_R",
+        "carapace",
+        "abdomen",
+        "mandible_tip_L",
+        "mandible_L",
+        "mandible_tip_R",
+        "mandible_R",
+        "head_sensor",
+        "leg_L_front_claw",
+        "leg_L_front_shin",
+        "leg_L_front_mid",
+        "leg_L_front_hip",
+        "leg_L_middle_claw",
+        "leg_L_middle_shin",
+        "leg_L_middle_mid",
+        "leg_L_middle_hip",
+        "leg_L_rear_claw",
+        "leg_L_rear_shin",
+        "leg_L_rear_mid",
+        "leg_L_rear_hip",
+        "leg_R_front_claw",
+        "leg_R_front_shin",
+        "leg_R_front_mid",
+        "leg_R_front_hip",
+        "leg_R_middle_claw",
+        "leg_R_middle_shin",
+        "leg_R_middle_mid",
+        "leg_R_middle_hip",
+        "leg_R_rear_claw",
+        "leg_R_rear_shin",
+        "leg_R_rear_mid",
+        "leg_R_rear_hip",
+        "side_arm_tip_L",
+        "side_arm_L",
+        "side_arm_tip_R",
+        "side_arm_R",
+        "chassis",
+        "root",
+        "SKM_ThunderSpider",
+        "Armature",
+        "WebMetersForwardZ"
+      ],
+      "unsupportedExtensions": []
+    }
+  },
+  "importer": "gltf",
+  "kind": "external-asset-package",
+  "schemaVersion": 1,
+  "source": "ThunderSpider.glb",
+  "sourceOverrideDescriptors": [
+    {
+      "payloadSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "materialSlotDefaultOverrides": {
+            "additionalProperties": {
+              "nullable": true,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "materialSlots": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "defaultMaterialGuid": {
+                  "type": "string"
+                },
+                "slotName": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slotName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "semantic": "mesh-material-slot-defaults",
+      "sourceKey": "mesh:tripo_mesh_27d9903d-7344-4b27-ae1d-9e2d8ab06039"
+    }
+  ],
+  "sourceOverrides": {
+    "mesh:tripo_mesh_27d9903d-7344-4b27-ae1d-9e2d8ab06039": {
+      "materialSlots": [
+        {
+          "defaultMaterialGuid": "01a25f85-4666-7488-8760-74f1e03645ae",
+          "slotName": "tripo_mat_27d9903d-7344-4b27-ae1d-9e2d8ab06039",
+          "sourceKey": "material:tripo_mat_27d9903d-7344-4b27-ae1d-9e2d8ab06039"
+        }
+      ]
+    }
+  },
+  "subAssets": [
+    {
+      "guid": "01a25f85-4666-7488-8760-74f0943cbe89",
+      "kind": "mesh",
+      "name": "tripo_mesh_27d9903d-7344-4b27-ae1d-9e2d8ab06039",
+      "sourceIndex": 0,
+      "sourceKey": "mesh:tripo_mesh_27d9903d-7344-4b27-ae1d-9e2d8ab06039"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-74f1e03645ae",
+      "kind": "material",
+      "name": "tripo_mat_27d9903d-7344-4b27-ae1d-9e2d8ab06039",
+      "sourceIndex": 0,
+      "sourceKey": "material:tripo_mat_27d9903d-7344-4b27-ae1d-9e2d8ab06039"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-74f2c55d43c5",
+      "kind": "scene",
+      "name": "Scene",
+      "sourceIndex": 0,
+      "sourceKey": "scene:Scene"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-74f3d84e2d7f",
+      "kind": "texture",
+      "name": "多足机械生物3d模型_normal",
+      "sourceIndex": 0,
+      "sourceKey": "texture:多足机械生物3d模型_normal"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-74f4f1c3890d",
+      "kind": "texture",
+      "name": "多足机械生物3d模型_basecolor",
+      "sourceIndex": 1,
+      "sourceKey": "texture:多足机械生物3d模型_basecolor"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-74f542d4504a",
+      "kind": "texture",
+      "name": "多足机械生物3d模型_rm",
+      "sourceIndex": 2,
+      "sourceKey": "texture:多足机械生物3d模型_rm"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-74f60c296627",
+      "kind": "sampler",
+      "sourceIndex": 0,
+      "sourceKey": "sampler"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-74f717e4a27b",
+      "kind": "skeleton",
+      "sourceIndex": 0,
+      "sourceKey": "skeleton"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-74f8181cb43f",
+      "kind": "skin",
+      "sourceIndex": 0,
+      "sourceKey": "skin"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-74f93e92bfc7",
+      "kind": "animation-clip",
+      "name": "Attack",
+      "sourceIndex": 0,
+      "sourceKey": "animation-clip:Attack"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-74fab4cab388",
+      "kind": "animation-clip",
+      "name": "BurstShot",
+      "sourceIndex": 1,
+      "sourceKey": "animation-clip:BurstShot"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-74fbee0ed71e",
+      "kind": "animation-clip",
+      "name": "Cast",
+      "sourceIndex": 2,
+      "sourceKey": "animation-clip:Cast"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-74fc71dca1ec",
+      "kind": "animation-clip",
+      "name": "Death",
+      "sourceIndex": 3,
+      "sourceKey": "animation-clip:Death"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-74fd05022402",
+      "kind": "animation-clip",
+      "name": "Hit",
+      "sourceIndex": 4,
+      "sourceKey": "animation-clip:Hit"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-74fe92931a48",
+      "kind": "animation-clip",
+      "name": "Idle",
+      "sourceIndex": 5,
+      "sourceKey": "animation-clip:Idle"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-74ff08327258",
+      "kind": "animation-clip",
+      "name": "Siphon",
+      "sourceIndex": 6,
+      "sourceKey": "animation-clip:Siphon"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-7500f369e556",
+      "kind": "animation-clip",
+      "name": "Stomp",
+      "sourceIndex": 7,
+      "sourceKey": "animation-clip:Stomp"
+    },
+    {
+      "guid": "01a25f85-4666-7488-8760-7501fd26ecb7",
+      "kind": "animation-clip",
+      "name": "Walk",
+      "sourceIndex": 8,
+      "sourceKey": "animation-clip:Walk"
+    }
+  ]
+}

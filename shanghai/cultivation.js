@@ -1,4 +1,5 @@
 import {renderFieldGuide} from './field-guide.js';
+import {transferredEntrances} from './transferred/host.js';
 import {atDesk,goldenTraits,quickItem,realmTraits as TRAITS,safeStudy} from './field-guide-rules.js';
 import {riftById} from './secret-realms.js';
 import {renderTechniques,renderInventory} from './cultivation-folios.js';
@@ -33,7 +34,7 @@ import {clearStreetBoom} from './street-walls.js';
 const identity=[0,0,0,1],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const visitStartDepth=5;
 const TITLES=['','去七街大厦天台','试一招','现场见习','第一次修炼','选择修行门路','炼气后期','出发前','外围勘察','争取核心','筑基准备','立下道基','试用新力量','独当一面','上海篇 · 初成'];
-export function cultivation({r,sim,ui,travel,cameraQ,city,residence}){
+export function cultivation({r,sim,ui,travel,cameraQ,city,residence,transferred}){
  const spellFx=realmCastFx(r);
  const pierGauge=createPierGauge(r);
  let cargoView=null;
@@ -120,6 +121,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city,residence}){
   storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
  }
  const store=createStore(storage,SAVE_KEY+(!gridPreview&&slot?'.'+slot:''),{suspendTasks:!gridPreview,startAtEarlyQi:!gridPreview});
+ let externallySuspended=false;
  let active=false,paused=false,ceremony=null,modal='',battle=null,settled=false,last='',lastSignature='',clock=0,hold=0,fx=0,actionTime=0;
  let p={x:0,z:4,yaw:Math.PI},keys=new Set(),figures=null,tells=[],projectiles=[],teacher,crew=[],gate,barrierLight,drawSword,target,ring,glow,aimLane,modelArea='',islandSite=0;
  let venue=null;
@@ -345,7 +347,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city,residence}){
 
  function pointAt(event){if(!cameraState)return;const bounds=document.getElementById('app').getBoundingClientRect();const {eye,base,pitch}=cameraState,nx=(event.clientX-bounds.left)/bounds.width*2-1,ny=1-(event.clientY-bounds.top)/bounds.height*2,t=Math.tan(Math.PI/6),cx=Math.cos(orbit),sx=Math.sin(orbit),cp=Math.cos(pitch),sp=Math.sin(pitch);const dx=-sx*cp+cx*nx*t*SCREEN_ASPECT-sx*sp*ny*t,dy=-sp+cp*ny*t,dz=-cx*cp-sx*nx*t*SCREEN_ASPECT-cx*sp*ny*t;if(dy>=-.001)return;const distance=(base[1]-eye[1])/dy,x=eye[0]+dx*distance-base[0],z=eye[2]+dz*distance-base[2],length=Math.hypot(x-p.x,z-p.z)||1;aimPoint={x:p.x+(x-p.x)*Math.min(1,8/length),z:p.z+(z-p.z)*Math.min(1,8/length)};}
  function startCamera(e){
-  if(!active||modal||ceremony||city.root.dataset.overlay)return;
+  if(!active||externallySuspended||modal||ceremony||city.root.dataset.overlay)return;
   sound.unlock();
   if(e.pointerType==='touch'&&e.target.closest?.('[data-code=KeyQ]')&&aiming){
    aimTouch={id:e.pointerId,x:e.clientX,y:e.clientY};
@@ -356,7 +358,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city,residence}){
   drag=e.pointerId;lastPointer=[e.clientX,e.clientY];e.target.setPointerCapture(drag);
  }
  function moveCamera(e){
-  if(!active||modal||ceremony)return;
+  if(!active||externallySuspended||modal||ceremony)return;
   if(aiming&&aimTouch?.id===e.pointerId){
    const dx=e.clientX-aimTouch.x,dz=e.clientY-aimTouch.y;
    const scale=Math.min(.13,8/(Math.hypot(dx,dz)||1));
@@ -374,7 +376,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city,residence}){
   if(drag===e.pointerId)drag=null;
   if(aimTouch?.id===e.pointerId)aimTouch=null;
  }
- const pointerListeners=[['pointerdown',startCamera],['pointermove',moveCamera],['pointerup',endCamera],['pointercancel',endCamera],['lostpointercapture',endCamera],['contextmenu',e=>{if(active)e.preventDefault();}]];
+ const pointerListeners=[['pointerdown',startCamera],['pointermove',moveCamera],['pointerup',endCamera],['pointercancel',endCamera],['lostpointercapture',endCamera],['contextmenu',e=>{if(active&&!externallySuspended)e.preventDefault();}]];
  for(const [name,fn] of pointerListeners)window.addEventListener(name,fn);
  root.addEventListener('click',()=>{sound.unlock();sound.play('confirm');});
  const buttons=[];
@@ -614,6 +616,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city,residence}){
       modalButton(name,()=>id==='guide'&&d.tasksSuspended?openGuide('realm'):panel(id)).className='menu-tile';
      }
      modalButton('走上街道',()=>streetTo(s().city?.site||destination(modelArea),{restore:true})).className='menu-tile';
+     if(transferred?.available)for(const entrance of transferredEntrances)modalButton(entrance.title,()=>{void openTransferred(entrance.mode);}).className='menu-tile';
     }
     modalButton('画质 · '+(reducedEffects?'流畅':'标准'),toggleGraphics);
     modalButton(sound.muted?'开启音效':'关闭音效',()=>sound.toggle());modalButton('继续游戏',closePanel).className='primary resume';modalButton('导出存档',exportSave);modalButton('导入修行存档',chooseSave);if(battle&&!(entry?.rift&&battle.outcome==='won'))modalButton('退出到上海漫游',()=>{modal='';paused=false;leave();});}
@@ -655,7 +658,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city,residence}){
    hud.choices.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
   }else available[0]?.fn();
  }
- function key(code,down,repeat=false){if(!active)return false;if(down)sound.unlock();if(!down)keys.delete(code);if(code==='Escape'&&down&&!repeat){if(modal)closePanel();else panel('pause');return true;}if(modal||ceremony)return true;if(code==='KeyQ'&&battle&&!battle.outcome){if(down&&!repeat){aiming=true;aimPoint=null;note('拖动瞄准，松开施放。轻点可自动索敌。');}else if(!down&&aiming){aiming=false;battle.command('special',{},aimPoint);aimPoint=null;}return true;}if(down)keys.add(code);if(down&&!repeat){
+ function key(code,down,repeat=false){if(!active||externallySuspended)return false;if(down)sound.unlock();if(!down)keys.delete(code);if(code==='Escape'&&down&&!repeat){if(modal)closePanel();else panel('pause');return true;}if(modal||ceremony)return true;if(code==='KeyQ'&&battle&&!battle.outcome){if(down&&!repeat){aiming=true;aimPoint=null;note('拖动瞄准，松开施放。轻点可自动索敌。');}else if(!down&&aiming){aiming=false;battle.command('special',{},aimPoint);aimPoint=null;}return true;}if(down)keys.add(code);if(down&&!repeat){
   const guideKey={KeyL:'tasks',KeyH:'inbox',KeyN:'events',KeyO:'craft'}[code];
   if(guideKey){openGuide(guideKey);return true;}
   const panelKey={KeyC:'skills',KeyX:'skills',KeyI:'profile',KeyB:'bag',KeyM:'map'}[code];
@@ -824,7 +827,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city,residence}){
   p.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*16));
   return Math.abs(p.x)<1.18&&Math.abs(p.z-exitZ)<.78;
  }
- function tick(dt){if(!active)return false;clock+=dt;prep();
+ function tick(dt){if(!active)return false;if(externallySuspended)return true;clock+=dt;prep();
   const homeVisit=modelArea==='home'&&!battle;
   const venueVisit=cargoFloor||battle?null:venue;
   const startX=p.x,startZ=p.z;
@@ -994,5 +997,9 @@ export function cultivation({r,sim,ui,travel,cameraQ,city,residence}){
    if(clock>=nextHudUpdate||!lastSignature)renderUI();else if(hold)updateHold();
    return true;
  }
- return {open,enterRift,startSiteJob,previewEncounter(){if(gridPreview){open();begin(previewId);}},enterSite,locked,questTitle:()=>ROUTE_TITLES[quest(s())]||TITLES[quest(s())],command:commit,commandError:()=>last,prepareAudio:sound.prepare,effectSound(kind){const resumed=sound.unlock();if(resumed)void resumed.then(()=>sound.play(kind));else sound.play(kind);},data:s,resume(){if(riftById[s().active?.id]&&!commit('recover'))return;if(s().city?.mode==='rooftop'){city.enterRoof(true);return;}if(s().city?.mode==='street'){city.show(s().city.target,{restore:true});}else open();},active:()=>active,key,tick,blur(){stop();if(active)panel('pause');},inspect:()=>({active,paused,modal,aiming,orbit,ceremony:ceremony?.label,quest:s().tasksSuspended?null:quest(s()),area:modelArea,feet:active?cameraState?.feet??null:null,instance:instanceLabel||null,streetBattle:outdoor(modelArea)&&!cargoFloor?battleBase:null,cargoGate:cargoFloor?{x:sideGate.x,z:sideGate.z,phase:cargoRelease!==null?'open':cargoChoice||'waiting',distance:Math.hypot(p.x-sideGate.x,p.z-sideGate.z)}:null,position:[p.x,p.z],goal:modelArea==='home'?Math.hypot(p.x+3.1,p.z+2.23):Math.hypot(p.x,p.z+3),discoveredRifts:Object.keys(s().discoveredRifts||{}),stage:s().stage,branch:s().branch,coreForm:s().coreForm,goldenTrait:s().goldenTrait,realmCap:stats(s()).cap,xp:s().xp,credits:s().credits,hp:battle?.p.hp??s().hp,mp:battle?.p.mp??s().mp,flags:{...s().flags},items:{...s().items},equipped:{...s().equipped},jobs:{...s().jobs},accepted:s().flags.accepted,trait:s().trait,wins:[...s().wins],samples:[...s().samples],battle:battle?{id:s().active?.id,outcome:battle.outcome,dodgeCasts:battle.dodgeCasts,hits:[...battle.hits],time:battle.seconds,branchHits:{...battle.branchHits},used:{...battle.used},cooldowns:{...battle.cd},player:{...battle.p},enemies:battle.enemies.map(e=>({kind:e.kind,rank:e.rank,theme:e.theme,attack:e.attack,x:e.x,z:e.z,hp:e.hp,phase:e.phase,time:e.time,duration:e.duration,yaw:e.yaw})),score:[...battle.score]}:null}),dispose(){closeCargoFloor();hide();sound.dispose();for(const [name,fn] of pointerListeners)window.removeEventListener(name,fn);root.remove();}};
+ function canEnterTransferred(){return !battle&&!ceremony&&!externallySuspended;}
+ function openTransferred(mode){if(!transferred?.available||!canEnterTransferred())return false;return transferred.enter(mode);}
+ function suspendForTransferred(){const snapshot={hidden:root.hidden};externallySuspended=true;stop();root.hidden=true;return snapshot;}
+ function resumeFromTransferred(snapshot){externallySuspended=false;root.hidden=snapshot?.hidden??!active;lastSignature='';}
+ return {open,enterRift,startSiteJob,canEnterTransferred,transferredAvailable:()=>!!transferred?.available,openTransferred,suspendForTransferred,resumeFromTransferred,previewEncounter(){if(gridPreview){open();begin(previewId);}},enterSite,locked,questTitle:()=>ROUTE_TITLES[quest(s())]||TITLES[quest(s())],command:commit,commandError:()=>last,prepareAudio:sound.prepare,effectSound(kind){const resumed=sound.unlock();if(resumed)void resumed.then(()=>sound.play(kind));else sound.play(kind);},data:s,resume(){if(riftById[s().active?.id]&&!commit('recover'))return;if(s().city?.mode==='rooftop'){city.enterRoof(true);return;}if(s().city?.mode==='street'){city.show(s().city.target,{restore:true});}else open();},active:()=>active,key,tick,blur(){stop();if(active&&!externallySuspended)panel('pause');},inspect:()=>({active,paused,suspended:externallySuspended,modal,aiming,orbit,ceremony:ceremony?.label,quest:s().tasksSuspended?null:quest(s()),area:modelArea,feet:active?cameraState?.feet??null:null,instance:instanceLabel||null,streetBattle:outdoor(modelArea)&&!cargoFloor?battleBase:null,cargoGate:cargoFloor?{x:sideGate.x,z:sideGate.z,phase:cargoRelease!==null?'open':cargoChoice||'waiting',distance:Math.hypot(p.x-sideGate.x,p.z-sideGate.z)}:null,position:[p.x,p.z],goal:modelArea==='home'?Math.hypot(p.x+3.1,p.z+2.23):Math.hypot(p.x,p.z+3),discoveredRifts:Object.keys(s().discoveredRifts||{}),stage:s().stage,branch:s().branch,coreForm:s().coreForm,goldenTrait:s().goldenTrait,realmCap:stats(s()).cap,xp:s().xp,credits:s().credits,hp:battle?.p.hp??s().hp,mp:battle?.p.mp??s().mp,flags:{...s().flags},items:{...s().items},equipped:{...s().equipped},jobs:{...s().jobs},accepted:s().flags.accepted,trait:s().trait,wins:[...s().wins],samples:[...s().samples],battle:battle?{id:s().active?.id,outcome:battle.outcome,dodgeCasts:battle.dodgeCasts,hits:[...battle.hits],time:battle.seconds,branchHits:{...battle.branchHits},used:{...battle.used},cooldowns:{...battle.cd},player:{...battle.p},enemies:battle.enemies.map(e=>({kind:e.kind,rank:e.rank,theme:e.theme,attack:e.attack,x:e.x,z:e.z,hp:e.hp,phase:e.phase,time:e.time,duration:e.duration,yaw:e.yaw})),score:[...battle.score]}:null}),dispose(){closeCargoFloor();hide();sound.dispose();for(const [name,fn] of pointerListeners)window.removeEventListener(name,fn);root.remove();}};
 }

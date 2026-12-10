@@ -1,0 +1,271 @@
+import * as T from 'three';
+import {loadPlayerAvatar} from './legacy/nyc-player-avatar.js';
+import {createInputs} from './legacy/nyc-controls.js';
+import {createEquipment} from './legacy/nyc-equipment.js';
+import {createArtLoadout} from './legacy/combat-skills/loadout.js';
+import {createArtLoadoutUI} from './legacy/combat-skills/loadout-ui.js';
+import {skillBindings} from './legacy/combat-skills/runtime.js';
+import {prepareReturningBlade} from './legacy/combat-skills/returning-blade.js';
+import {createEnemyArena} from './legacy/enemy-system/arena.js';
+import {createImpactAudio} from './legacy/enemy-system/impact-audio.js';
+import {cameraClearance} from './legacy/nyc-motor.js';
+import {findDungeonCameraFallback} from './legacy/enemy-system/dungeon-camera.js';
+import {configureLegacyAssets,legacyAssetDiagnostics} from './legacy/native-assets.js';
+
+const modes=new Map([['practice','practice'],['enemy-arena','practice'],['arena','practice'],
+  ['dungeon','dungeon'],['dungeon-1','dungeon'],['memory-cave','memory-cave'],['memory-cave-boss','memory-cave-boss']]);
+export function transferredMode(value='practice'){
+  const mode=modes.get(value);if(!mode)throw new Error('Unknown transferred encounter: '+value);return mode;
+}
+
+// Own only the transferred interface. The city retains its canvas, renderer,
+// timeline and return coordinates. Legacy selectors resolve inside this host.
+function createHost(canvas){
+  const doc=canvas.ownerDocument,root=doc.createElement('section'),style=doc.createElement('style');
+  root.className='transferred-ui';root.dataset.transferredHost='';root.hidden=true;
+  root.innerHTML=`<div class="transferred-toolbar"><button type="button" data-transfer="weapon">装备细剑</button><button type="button" data-transfer="arts">功法背包 · B</button><button type="button" data-transfer="pause">暂停 · Esc</button><button type="button" data-transfer="exit">返回上海</button></div>
+    <section id="pause" hidden><div class="menu-card"><h2>游戏暂停</h2><p class="menu-subtitle">副本演练</p><button id="resume" type="button">继续 →</button><button id="reset" type="button">重新挑战</button><button type="button" data-transfer="pause-exit">返回上海</button></div></section>
+    <section id="art-bar" aria-label="已携带功法" hidden><div data-art-slots></div><button type="button" data-art-open>功法背包 · B</button></section>
+    <dialog id="art-dialog" aria-labelledby="art-title"><header><small id="art-count"></small><h2 id="art-title">功法背包</h2><button type="button" data-art-close>返回</button></header><p>先选栏位，再选择功法；选择已携带功法可交换位置。</p><div class="art-picker"></div><div class="art-list"></div><footer><span class="art-status" role="status"></span><button type="button" data-art-clear>卸下当前栏位</button></footer></dialog>
+    <div id="loading" class="transferred-loading" hidden role="status"><p>正在准备副本与角色动画…</p><button type="button" data-transfer="cancel">返回上海</button></div>`;
+  style.textContent=`.transferred-ui[hidden]{display:none!important}.transferred-ui{position:fixed;inset:0;z-index:70;pointer-events:none;color:#e6eee9;font:14px/1.5 system-ui}.transferred-ui button,.transferred-ui select{pointer-events:auto;font:inherit;min-height:40px;border:1px solid #729295;border-radius:3px;color:#e6eee9;background:#1c343deF;padding:7px 12px;cursor:pointer}.transferred-ui button:disabled{opacity:.45;cursor:default}.transferred-toolbar{position:absolute;right:14px;top:14px;display:flex;gap:8px;z-index:72}.transferred-ui #pause{position:fixed;inset:0;display:grid;place-items:center;background:#0710199c;pointer-events:auto;z-index:110}.transferred-ui #pause[hidden]{display:none}.transferred-ui .menu-card{display:flex;flex-direction:column;gap:9px;padding:24px;width:min(390px,90vw);background:#182d36;border:1px solid #729295}.transferred-ui .menu-card h2,.transferred-ui .menu-subtitle{margin:0}.transferred-ui #art-bar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto;z-index:73}.transferred-ui #art-bar[hidden]{display:none}.transferred-ui [data-art-slots]{display:flex;gap:7px}.transferred-ui [data-art-slots] button{min-width:95px;display:flex;flex-direction:column}.transferred-ui #art-dialog{width:min(880px,94vw);max-height:88vh;overflow:auto;border:1px solid #729295;background:#152933;color:#e6eee9;padding:22px;pointer-events:auto}.transferred-ui #art-dialog::backdrop{background:#050a10b0}.transferred-ui #art-dialog header{display:flex;align-items:center;gap:18px}.transferred-ui #art-dialog h2{margin:0;flex:1}.transferred-ui .art-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:15px 0}.transferred-ui .art-list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.transferred-ui .art-list button,.transferred-ui .art-picker button{display:flex;flex-direction:column;text-align:left}.transferred-ui .art-list span{font-size:12px;color:#a9c4c7}.transferred-ui [aria-pressed=true]{border-color:#edbf80;background:#3b4848}.transferred-ui #art-dialog footer{display:flex;justify-content:space-between;gap:10px;margin-top:16px}.transferred-loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:18px;background:#0b1722d9;pointer-events:auto;z-index:120}.transferred-loading[hidden]{display:none}@media(max-width:760px){.transferred-toolbar{right:8px;top:8px;gap:4px}.transferred-toolbar button{padding:5px 8px;font-size:12px}.transferred-ui #art-bar{bottom:10px;gap:4px}.transferred-ui [data-art-slots]{gap:4px}.transferred-ui [data-art-slots] button{min-width:58px;font-size:12px;padding:5px}.transferred-ui .art-list{grid-template-columns:repeat(2,1fr)}}`;
+  doc.body.append(root);doc.head.append(style);
+  const scoped={body:root,head:doc.head,defaultView:doc.defaultView,createElement:doc.createElement.bind(doc),
+    querySelector:root.querySelector.bind(root),querySelectorAll:root.querySelectorAll.bind(root)};
+  return {root,document:scoped,find:selector=>root.querySelector(selector),dispose(){root.remove();style.remove();}};
+}
+
+/** Pure Three simulation + host input. Rendering belongs to the native bridge. */
+export function createTransferredSession({canvas,actors,world,assets,onExit=()=>{},onPause=()=>{},
+  onWorldChanged=()=>{},onStateChanged=()=>{},onEquipmentChanged=()=>{},cityMaterials,
+  avatar:providedAvatar,equipment:providedEquipment,artLoadout:providedLoadout,bossOpeningSkill}={}){
+  if(!canvas?.ownerDocument)throw new TypeError('Transferred session requires the host canvas.');
+  const doc=canvas.ownerDocument,win=doc.defaultView,host=createHost(canvas);
+  const camera=new T.PerspectiveCamera(55,1,.14,600),drawCamera=camera.clone();
+  const parking=new T.Scene(),audio=createImpactAudio();
+  const target=new T.Vector3(),currentTarget=new T.Vector3(),desired=new T.Vector3(),orbit=new T.Vector3(),lookTarget=new T.Vector3();
+  const cleanup=[];let restoreAssets,initPromise,avatar=providedAvatar,equipment=providedEquipment,loadout=providedLoadout;
+  let arena=null,inputs=null,artPanel=null,active=false,loading=false,paused=false,disposed=false,generation=0,mode='practice';
+  let yaw=0,pitch=.215,zoom=6.95,cameraDistance=zoom,aimView=0,spiritTilt=0,revealCancelled=false,lastWorld=null,hudTime=0;
+  const focus=()=>canvas.focus({preventScroll:true});
+  function listen(node,type,handler,options){node.addEventListener(type,handler,options);cleanup.push(()=>node.removeEventListener(type,handler,options));}
+  function clearInput(){inputs?.clear();arena?.combat?.clearBufferedDodge?.();arena?.settleImpact();}
+  function notifyWorld(){
+    if(arena?.world===lastWorld)return;lastWorld=arena?.world??null;
+    if(lastWorld)onWorldChanged({scene:lastWorld.scene,world:lastWorld,mode:arena.getState().mode});
+  }
+  function resetView(nextMode=mode,facing=Math.PI){
+    const cave=nextMode==='memory-cave'||nextMode==='memory-cave-boss',island=cave&&arena?.caveViewState?.zone==='boss';
+    yaw=facing-Math.PI;pitch=cave?(island ? .12 : .09):.215;zoom=cameraDistance=cave?(island?8.3:5.9):6.95;
+    aimView=spiritTilt=0;revealCancelled=false;inputs?.clear();notifyWorld();
+    if(arena?.motor){avatar.group.position.copy(arena.motor.position);currentTarget.copy(arena.motor.position).y+=1.25;positionCamera(0,true);}
+  }
+  async function init(){
+    if(disposed)throw new Error('Transferred session has been disposed.');
+    if(initPromise)return initPromise;
+    initPromise=(async()=>{
+      restoreAssets??=configureLegacyAssets(actors);
+      await actors.preload?.();
+      avatar??=await loadPlayerAvatar(parking);
+      if(disposed)throw new Error('Transferred session was disposed while loading.');
+      if(!avatar.getActionDuration||avatar.group.userData.avatar?.source==='original')throw new Error('原生角色与完整 UE 动画尚未就绪。');
+      if(!avatar.hasWeapon?.('rapier'))throw new Error('原生细剑动画、通知或贴图未完整加载，请检查资产诊断。');
+      loadout??=createArtLoadout(skillBindings);
+      equipment??=createEquipment({canChange:()=>!active||!!arena?.combat?.canChangeEquipment()&&!arena.loading&&!arena.caveInputLocked,
+        apply:weapon=>avatar.setWeapon?.(weapon)===true});
+      avatar.setWeapon(equipment.weapon??null);loadout.setWeapon(equipment.weapon??null);
+      const blade=await prepareReturningBlade(null);
+      if(disposed)throw new Error('Transferred session was disposed while loading.');
+      const mysticContext={renderer:null,camera,assets:{blade,bladeFailed:false}};
+      arena=createEnemyArena({avatar,mysticContext,equipment,impactAudio:audio,cityMaterials,bossOpeningSkill,
+        uiDocument:host.document,focusCanvas:focus,
+        onExit:()=>leave({reason:'exit'}),onCaveExit:destination=>leave({reason:'cave-exit',destination}),
+        onPause:()=>setPaused(!paused),onCaveInvestigated:()=>inputs?.clear(),onDungeonRestart:resetView});
+      refreshEquipment();return api;
+    })().catch(error=>{initPromise=null;throw error;});
+    return initPromise;
+  }
+  function refreshEquipment(){
+    const weapon=equipment?.weapon??null,button=host.find('[data-transfer=weapon]');
+    button.textContent=weapon==='rapier'?'卸下细剑':'装备细剑';button.setAttribute('aria-pressed',String(weapon==='rapier'));
+    button.disabled=!avatar?.hasWeapon?.('rapier')||!equipment?.canChange();
+    inputs?.setWeapon(weapon);loadout?.setWeapon(weapon);
+  }
+  function setWeapon(value){
+    if(!equipment||!equipment.setWeapon(value))return false;
+    avatar.setWeapon(value);clearInput();refreshEquipment();onEquipmentChanged(value);return true;
+  }
+  function setPaused(value){
+    paused=!!value;host.find('#pause').hidden=!paused||!active;host.root.classList.toggle('is-paused',paused);
+    clearInput();inputs?.mouseLook?.setEnabled(active&&!paused&&!arena?.loading&&!arena?.caveInputLocked);
+    if(paused&&active)host.find('#resume').focus({preventScroll:true});else if(active)focus();
+    onPause(paused);
+  }
+  function attachInput(){
+    const owners=[...new Set([doc.head,doc.body,canvas.parentElement,
+      host.find('[data-art-slots]'),host.find('.art-picker'),host.find('.art-list'),host.find('#resume')?.parentElement].filter(Boolean))];
+    const before=new Map(owners.map(node=>[node,new Set(node.children)]));
+    try{
+      inputs=createInputs(canvas,{punchEnabled:true,combatEnabled:true,artLoadout:loadout,onMouseUnlock(){
+        if(inputs?.cancelSkill()){inputs.setSkillAiming(false);return;}
+        if(active&&!paused)setPaused(true);
+      }});
+      inputs.setWeapon(equipment.weapon);inputs.mouseLook.setEnabled(false);
+      artPanel=createArtLoadoutUI({loadout,inputs,canvas,document:host.document,enabled:true,
+        canOpen:()=>active&&!loading&&!arena.loading&&!arena.caveInputLocked,isPaused:()=>paused,setPaused});
+    }catch(error){
+      artPanel?.dispose?.();artPanel=null;inputs?.dispose();inputs=null;
+      for(const node of owners)for(const child of [...node.children])if(!before.get(node).has(child))child.remove();
+      throw error;
+    }
+  }
+  async function enter(nextMode='practice',{enemyType}={}){
+    if(disposed)throw new Error('Transferred session has been disposed.');
+    if(active)return false;
+    mode=transferredMode(nextMode);const serial=++generation;active=loading=true;paused=false;host.root.hidden=false;
+    host.find('#loading').hidden=false;host.find('#pause').hidden=true;
+    try{
+      await init();if(serial!==generation||!active)return false;
+      attachInput();arena.prepare(mode);arena.world.scene.add(avatar.group);avatar.clearAction();resetView(mode);
+      const ready=arena.enter();notifyWorld();
+      await ready;if(serial!==generation||!active)return false;
+      if(enemyType&&mode==='practice')await arena.select(enemyType);
+      resetView(mode);refreshEquipment();focus();return true;
+    }catch(error){
+      if(serial===generation){
+        try{leave({reason:'load-error',error});}
+        catch(cleanupError){onStateChanged({error:error.message,cleanupError:cleanupError.message});}
+      }
+      throw error;
+    }
+    finally{if(serial===generation){loading=false;host.find('#loading').hidden=true;}}
+  }
+  function leave({reason='exit',destination,error,notify=true}={}){
+    if(!active&&!loading)return false;
+    const state=getState();++generation;active=loading=false;paused=false;
+    artPanel?.dispose?.();artPanel=null;inputs?.dispose();inputs=null;
+    arena?.leave();avatar?.clearAction();if(avatar?.group)parking.add(avatar.group);
+    host.find('#art-bar').hidden=true;host.find('#pause').hidden=true;host.find('#loading').hidden=true;
+    host.root.hidden=true;host.root.classList.remove('is-paused');lastWorld=null;audio.reset();
+    if(notify)onExit({reason,destination,error,state,weapon:equipment?.weapon??null,loadout:loadout?.slots??[]});
+    return true;
+  }
+  async function retry(){
+    if(!active||loading||arena.loading)return false;
+    const serial=generation;clearInput();setPaused(false);loading=true;host.find('#loading').hidden=false;
+    try{await arena.reset();if(serial!==generation||!active)return false;resetView(arena.getState().mode);return true;}
+    finally{if(serial===generation){loading=false;host.find('#loading').hidden=true;}}
+  }
+  function positionCamera(dt,snap=false){
+    if(!arena?.motor)return;
+    const motor=arena.motor,p=motor.position,size=canvas.getBoundingClientRect(),aspect=size.width/Math.max(1,size.height);
+    target.copy(p).y+=1.25;if(snap)currentTarget.copy(target);else currentTarget.lerp(target,1-Math.exp(-dt*18));
+    const aiming=!!arena.combat.skillAiming&&!paused;
+    aimView=T.MathUtils.lerp(aimView,Number(aiming),1-Math.exp(-dt*12));
+    const aimPitch=pitch+aimView*.22;
+    orbit.set(Math.sin(yaw)*Math.cos(aimPitch),Math.sin(aimPitch),Math.cos(yaw)*Math.cos(aimPitch));
+    desired.copy(currentTarget).addScaledVector(orbit,zoom*(aspect<1?1.12:1));
+    desired.x+=Math.cos(yaw)*.76*aimView;desired.z-=Math.sin(yaw)*.76*aimView;
+    if(aimView>.001)orbit.subVectors(desired,currentTarget).normalize();
+    let solids=arena.world.colliders,allowed=cameraClearance(currentTarget,desired,solids);
+    if(allowed<1.1){const fallback=findDungeonCameraFallback(currentTarget,desired,arena.world);if(fallback){desired.copy(fallback.position);orbit.subVectors(desired,currentTarget).normalize();allowed=cameraDistance=fallback.distance;solids=fallback.colliders;}}
+    if(snap||allowed<cameraDistance)cameraDistance=allowed;else cameraDistance=T.MathUtils.lerp(cameraDistance,allowed,1-Math.exp(-dt*5));
+    camera.position.copy(currentTarget).addScaledVector(orbit,cameraDistance);
+    for(let i=0;i<2;i++){
+      camera.position.y=Math.max(camera.position.y,motor.groundAt(camera.position.x,camera.position.z,currentTarget.y)+.28);
+      const distance=currentTarget.distanceTo(camera.position),safe=cameraClearance(currentTarget,camera.position,solids);
+      if(safe>=distance-.0001)break;camera.position.lerp(currentTarget,1-safe/Math.max(distance,.0001));cameraDistance=Math.min(cameraDistance,safe);
+    }
+    lookTarget.copy(currentTarget);lookTarget.y+=Math.max(0,-pitch-.08)*3.2;
+    lookTarget.x+=Math.cos(yaw)*.66*aimView;lookTarget.z-=Math.sin(yaw)*.66*aimView;
+    const spirit=arena.spiritViewState,defaultFov=aspect<1?64:55;let fov=defaultFov,lift=0;
+    if(spirit){
+      const dx=spirit.origin.x-camera.position.x,dz=spirit.origin.z-camera.position.z,distance=Math.hypot(dx,dz);
+      const facing=-(Math.sin(yaw)*dx+Math.cos(yaw)*dz)/Math.max(distance,.01);
+      const focus=spirit.phase==='forming'?T.MathUtils.smoothstep(spirit.progress,0,.5):1;
+      const overhead=spirit.skill==='seal'&&spirit.phase==='windup'?T.MathUtils.smoothstep(spirit.progress,0,.42):0;
+      const frameBoss=T.MathUtils.smoothstep(facing,.48,.92)*focus*(1-aimView);
+      fov+=frameBoss*(3+3*overhead+14*(1-T.MathUtils.smoothstep(distance,28,69)));
+      lift=frameBoss*Math.min(.81,(20+5*overhead)/Math.max(distance,1));
+    }
+    camera.aspect=aspect;camera.fov=snap?fov:T.MathUtils.lerp(camera.fov,fov,1-Math.exp(-dt*4));camera.updateProjectionMatrix();
+    spiritTilt=T.MathUtils.lerp(spiritTilt,lift,1-Math.exp(-dt*4));
+    if(arena.caveViewState?.zone==='boss')lookTarget.y+=spiritTilt*cameraDistance;
+    camera.lookAt(lookTarget);camera.updateMatrixWorld();avatar.group.visible=cameraDistance>.62;
+  }
+  function tick(dt,{realDt=dt,advance=true,input,impulse:externalImpulse}={}){
+    if(!active||!arena||loading)return false;
+    const step=Math.min(.05,Math.max(0,Number(dt)||0)),running=advance&&!paused&&!doc.hidden;
+    inputs?.mouseLook.setEnabled(running&&!arena.loading&&!arena.caveInputLocked&&!artPanel?.opened);
+    if(running){
+      const combatDt=arena.frameDelta(step,Math.max(step,realDt)),impulse=externalImpulse??inputs.consume();
+      if(!arena.caveInputLocked){
+        yaw-=(impulse.lookX??0)*.0038;pitch=T.MathUtils.clamp(pitch+(impulse.lookY??0)*.0032,-.65,.92);
+        zoom=T.MathUtils.clamp(zoom+(impulse.zoom??0)*.004,2.7,12);
+        const spirit=arena.spiritViewState;
+        if(spirit?.phase==='forming'){
+          if(impulse.lookX||impulse.lookY)revealCancelled=true;
+          if(!revealCancelled){const p=arena.motor.position,azimuth=Math.atan2(p.x-spirit.origin.x,p.z-spirit.origin.z),delta=Math.atan2(Math.sin(azimuth-yaw),Math.cos(azimuth-yaw));yaw+=delta*(1-Math.exp(-step*2.4));}
+        }
+      }
+      if(impulse.mystic?.aimed)positionCamera(0);
+      const previousMotor=arena.motor;
+      let state=previousMotor.update(combatDt,arena.beforeMove(combatDt,input??inputs.state,impulse,yaw),yaw);
+      state.heading=arena.update(combatDt,state,true);
+      if(arena.motor!==previousMotor)state=arena.motor.update(0,{moveX:0,moveZ:0},yaw);
+      avatar.group.position.copy(arena.motor.position);
+      avatar.update({...state,dt:combatDt,verticalSpeed:arena.motor.velocity.y,velocityX:state.travelX,velocityZ:state.travelZ,speed:Math.hypot(state.travelX,state.travelZ)});
+      positionCamera(step);
+    }else{inputs.clear();arena.update(0,{heading:avatar.group.rotation.y},false);}
+    notifyWorld();inputs.setSkillAiming(running&&!arena.loading&&!!arena.combat.skillAiming);
+    arena.afterAvatar(yaw,running&&!arena.loading);
+    arena.withCamera(camera,()=>{drawCamera.copy(camera);drawCamera.updateMatrixWorld();});
+    arena.world.scene.updateMatrixWorld(true);
+    hudTime+=step;if(hudTime>.08){hudTime=0;refreshEquipment();onStateChanged(getState());}
+    return true;
+  }
+  function getState(){
+    return {active,loading:loading||!!arena?.loading,paused,mode,weapon:equipment?.weapon??null,loadout:loadout?.slots??[],
+      position:arena?.motor?.position?.toArray()??null,yaw,pitch,zoom,cameraDistance,
+      camera:{position:drawCamera.position.toArray(),quaternion:drawCamera.quaternion.toArray(),fov:drawCamera.fov,aspect:drawCamera.aspect},
+      combat:arena?.combat?.getState(),arena:arena?.getState(),assets:legacyAssetDiagnostics()};
+  }
+  function key(event){
+    if(!active||event.isComposing||event.repeat||event.ctrlKey||event.altKey||event.metaKey)return;
+    if(event.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;
+    if(artPanel?.opened)return;
+    if(event.code==='Escape'){
+      event.preventDefault();event.stopImmediatePropagation();
+      if(inputs?.cancelSkill()){inputs.setSkillAiming(false);return;}setPaused(!paused);return;
+    }
+    if(loading||paused||!arena)return;
+    if(event.code==='KeyF'){
+      event.preventDefault();event.stopImmediatePropagation();
+      if(arena.investigateCave())clearInput();else arena.combat.meditate?.();
+    }else if(event.code==='KeyE'&&arena.interact({quiet:true})){
+      event.preventDefault();event.stopImmediatePropagation();clearInput();
+    }
+  }
+  listen(win,'keydown',key,true);
+  listen(win,'blur',()=>{if(active){clearInput();setPaused(true);}});
+  listen(doc,'visibilitychange',()=>{if(doc.hidden&&active){clearInput();setPaused(true);}});
+  listen(canvas,'pointerdown',()=>{if(active)void audio.unlock();},{passive:true});
+  listen(win,'keydown',()=>{if(active)void audio.unlock();});
+  host.find('#resume').onclick=()=>{setPaused(false);};
+  host.find('#reset').onclick=()=>{void retry().catch(error=>onStateChanged({error:error.message}));};
+  host.find('[data-transfer=pause]').onclick=()=>setPaused(!paused);
+  host.find('[data-transfer=weapon]').onclick=()=>setWeapon(equipment?.weapon==='rapier'?null:'rapier');
+  host.find('[data-transfer=arts]').onclick=()=>artPanel?.open();
+  for(const selector of ['[data-transfer=exit]','[data-transfer=pause-exit]','[data-transfer=cancel]'])host.find(selector).onclick=()=>leave();
+  function dispose(){
+    if(disposed)return;leave({notify:false});disposed=true;++generation;
+    cleanup.splice(0).forEach(remove=>remove());arena?.dispose();audio.dispose();avatar?.group?.removeFromParent();host.dispose();restoreAssets?.();
+  }
+  const api={init,enter,leave,retry,reset:retry,tick,dispose,getState,inspect:getState,setPaused,setWeapon,
+    interact:()=>active&&arena?.interact(),investigate:()=>active&&arena?.investigateCave(),
+    get active(){return active;},get loading(){return loading||!!arena?.loading;},get paused(){return paused;},
+    get scene(){return active?arena?.world?.scene??null:null;},get camera(){return drawCamera;},get aimCamera(){return camera;},
+    get avatar(){return avatar;},get arena(){return arena;},get motor(){return arena?.motor;},get combat(){return arena?.combat;},
+    get equipment(){return equipment;},get artLoadout(){return loadout;},get host(){return host.root;}};
+  return api;
+}
