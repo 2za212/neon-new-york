@@ -3,7 +3,7 @@ import * as T from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {Transform,Children,Name} from '@forgeax/engine/scene';
 import {AnimationTargetId} from '@forgeax/engine/animation';
-import {MeshFilter,MeshRenderer} from '@forgeax/engine/render';
+import {MeshFilter,MeshRenderer,Visibility,VisibilityStateValue} from '@forgeax/engine/render';
 import type {AnimationTargetIdValue,AssetHandle} from '@forgeax/engine/types';
 import {Skin} from '@forgeax/engine/skinning';
 import type {World} from '@forgeax/engine/ecs';
@@ -77,6 +77,8 @@ describe('native actor migration',()=>{
   const mixer=new T.AnimationMixer(a);mixer.clipAction(view.animations[0]!).play();mixer.update(.5);
   loader.syncActor(a);loader.syncActor(b);
   expect(loader.diagnostics().instances).toBe(2);
+  const writes=loader.diagnostics().transformWrites;
+  loader.syncActor(a);loader.syncActor(b);expect(loader.diagnostics().transformWrites).toBe(writes);
   const transforms=[...records.values()].map(record=>record.get(Transform) as {pos:number[];quat:number[];scale:number[]});
   expect(transforms.some(t=>t.pos[0]===12&&Math.abs(t.scale[0]!-47/1.8)<.000001)).toBe(true);
   expect(transforms.some(t=>Math.abs(t.quat[1]!-Math.sin(Math.PI/8))<.000001)).toBe(true);
@@ -107,7 +109,18 @@ describe('native actor migration',()=>{
   expect(Array.from(attributes.skinWeight)).toEqual([1,0,0,0,1,0,0,0,1,0,0,0]);
   colours.setX(0,.4);colours.needsUpdate=true;loader.syncActor(a);
   expect((assets.replace as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(1);
-  loader.releaseActor(a);loader.releaseActor(b);loader.dispose();
+  loader.releaseActor(a);expect(loader.diagnostics().runtimeMeshes).toBe(1);
+  loader.releaseActor(b);expect(loader.diagnostics().runtimeMeshes).toBe(0);loader.dispose();
   expect((assets.release as ReturnType<typeof vi.fn>).mock.calls.some(([id])=>id===runtime[0])).toBe(true);
+ });
+ it('keeps an unequipped hand attachment hidden through its descendant mesh and restores it on equip',async()=>{
+  const {world,assets,records}=fixture(),loader=createNativeActorLoader(world,assets);
+  const mount=new T.Group(),sword=(await loader.loadGLTF('ue-rapier/sword.glb')).scene;mount.add(sword);mount.visible=false;
+  loader.syncActor(sword);
+  const root=[...records.values()].find(row=>!row.has(Name))!,mesh=[...records.values()].find(row=>row.has(MeshRenderer))!;
+  const intent=(row:Map<unknown,unknown>)=>(row.get(Visibility) as {state:number}).state;
+  expect(intent(root)).toBe(VisibilityStateValue.hidden);expect(intent(mesh)).toBe(VisibilityStateValue.inherited);
+  mount.visible=true;loader.syncActor(sword);expect(intent(root)).toBe(VisibilityStateValue.inherited);
+  mount.visible=false;loader.syncActor(sword);expect(intent(root)).toBe(VisibilityStateValue.hidden);loader.dispose();
  });
 });

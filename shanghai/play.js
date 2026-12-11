@@ -1,5 +1,6 @@
+import './transferred/trial-hud.css';
 import {SCREEN_ASPECT,mountLandscape} from './landscape.js';
-import {createTransferredHost,observeResidentRender,transferredEntrances} from './transferred/host.js';
+import {createTransferredHost,observeResidentRender} from './transferred/host.js';
 import {mountStick,movementAxes} from './gamepad.js';
 import {createHomeOpening} from './home-opening.js';
 import {landings,onFreightDeck,freightLifts,freightLiftSigns,freightCameraBoom} from './freight-deck.js';
@@ -70,7 +71,7 @@ export function startGame(sim,render,{startEncounter,transferred}={}){
  let boom=null,followY=null;
  let mode='',motor=inside,yaw=.252,pitch=.16,heading=0,impulse={},lastAct=null,actTime=0,held=new Set(),heldSkills=new Map(),history=[],fights=0,drag=null,ready=false,headline='',elapsed=0;
  const crowd=pedestrians(r.model,r.pose);
- const scene=battleDraw(r),avatar={group:new Pose(),walkingSpeed:1.35,getActionDuration:k=>duration[k]||0,playAction(k,options={}){if(!duration[k])return false;lastAct=k;actTime=0;r.motion(k,true,(options.reverse?-1:1)*duration[k]/(options.duration||duration[k]));return true;},clearAction(){lastAct=null;},getActionProgress:k=>k===lastAct?actTime/(duration[k]||1):null};
+ const scene=battleDraw(r,{showHandWeapon:!transferred}),avatar={group:new Pose(),walkingSpeed:1.35,getActionDuration:k=>duration[k]||0,playAction(k,options={}){if(!duration[k])return false;lastAct=k;actTime=0;r.motion(k,true,(options.reverse?-1:1)*duration[k]/(options.duration||duration[k]));return true;},clearAction(){lastAct=null;},getActionProgress:k=>k===lastAct?actTime/(duration[k]||1):null};
  for(const name of ['hand_l','hand_r']){const hand=new Pose();hand.name=name;hand.isBone=true;hand.getWorldPosition=out=>{const p=r.hand(name);return p?out.set(...p).sub(skyOrigin):out.copy(avatar.group.position).add(new Vec(0,1.1,0));};avatar.group.add(hand);}
  const combat=createCombat({scene,world:airWorld,motor:air,avatar,effects:scene.effects,patrolHome:new Vec(0,0,-3.4),mysticContext:{session:sim,assets:{blade:true},allowEmptyDash:true,camera:{aimDistance:(ground,range)=>clamp(5/Math.tan(Math.max(.12,pitch+.20)),1,range)},onCast:id=>{sim.cast(id);history.push(id);}}});
  const ui=document.createElement('section');ui.id='native-shanghai';ui.innerHTML='<div class="place"><b id="native-site"></b><small id="native-info"></small></div><div class="actions"><button data-act="cultivation">上海篇 · 开始修行</button><button data-act="chapter">上海篇 · 觉醒前夜</button><button data-act="interact">互动 E</button><button data-act="camera">角色眼高 V</button><button data-act="walk">逛七街夜市</button><button data-act="view">江湾全景</button><select data-act="lookout" aria-label="城市观景点"></select></div><div class="skills"></div><div class="hint"></div>';
@@ -159,7 +160,7 @@ export function startGame(sim,render,{startEncounter,transferred}={}){
  const leaving=opening.phase==='leave';
  act.hidden=mode==='home'?(leaving?!(journey.data().stage>0&&near(spawn,1.7)):!near(spawn,1.7)):mode==='street'?!near(gate,4.5):mode!=='sky';
  const text=loc+sub;if(text!==previousText){label.textContent=loc;info.textContent=sub;hint.textContent=leaving?'':mode==='sky'?'WASD 移动 · R/F 升降 · J 普攻 · K 闪避 · 1–7 技能':'WASD 移动 · 拖动转向 · Shift 跑 · 空格跳 · E 互动';previousText=text;}}
- const story=chapter({r,sim,ui,travel,street,height,cameraQ,startEncounter,free:()=>travel("home",spawn)});const oldChapter=ui.querySelector("[data-act=chapter]");oldChapter.onclick=story.open;
+ const story=chapter({r,sim,ui,travel,street,height,cameraQ,startEncounter,showHandWeapon:!transferred,free:()=>travel("home",spawn)});const oldChapter=ui.querySelector("[data-act=chapter]");oldChapter.onclick=story.open;
  function prepareExit(){
   if(cityAssets!=='idle'||doorstepStarted)return;
   doorstepStarted=true;
@@ -188,24 +189,16 @@ export function startGame(sim,render,{startEncounter,transferred}={}){
  r.view.install([...pieces,...signs.filter(p=>p.position[0]>10000)],
   [...rooftopPieces(sign),...schoolGate(sign),...serviceFront(),...feederCrossing(),...freightLiftSigns(sign),...approach,...signs.filter(p=>p.position[0]<=10000)]);
  const residence={motor:inside,colliders,walkSpeed:residenceWalkSpeed,resumeWalking:resumeResidenceWalk};
- const journey=cultivation({r,sim,ui,travel,cameraQ,city,residence,transferred:{available:!!transferred,enter:openTransferred}});ui.querySelector('[data-act=cultivation]').onclick=()=>{if(!openAtResidence())journey.resume();};
- const transferMenu=document.createElement('details');transferMenu.className='native-expeditions';transferMenu.hidden=!transferred;
- transferMenu.innerHTML='<summary>副本与试炼</summary><div class="native-expedition-list"></div><p role="status"></p>';
- const transferStyle=document.createElement('style');transferStyle.textContent='.native-expeditions{position:fixed;z-index:19;top:14px;left:50%;transform:translateX(-50%);width:154px;color:#e7eee8;font:13px/1.5 system-ui;pointer-events:auto}.native-expeditions[hidden]{display:none}.native-expeditions>summary{padding:8px 14px;border:1px solid #738c8d;border-radius:4px;background:#142a34ef;cursor:pointer;text-align:center}.native-expeditions[open]{width:min(330px,80vw);background:#142a34f5;padding:0 10px 10px;border:1px solid #738c8d;border-radius:4px}.native-expeditions[open]>summary{border:0;border-bottom:1px solid #536f76}.native-expedition-list{display:grid;gap:7px;padding-top:9px}.native-expedition-list button{pointer-events:auto;cursor:pointer;min-height:42px;border:1px solid #738c8d;border-radius:3px;color:#eef3e9;background:#233b46;text-align:left;padding:6px 10px;font:inherit}.native-expedition-list small{display:block;color:#b3cdca;font-size:11px}.native-expedition-list button:disabled{opacity:.45;cursor:default}.native-expeditions p{font-size:12px;margin:7px 2px 0}.native-expeditions p:empty{display:none}';
- transferMenu.append(transferStyle);(gameUI||document.body).append(transferMenu);
- const transferStatus=transferMenu.querySelector('p'),transferButtons=[];
- for(const entrance of transferredEntrances){const button=document.createElement('button');button.type='button';button.dataset.transferredMode=entrance.mode;button.innerHTML='<strong>'+entrance.title+'</strong><small>'+entrance.detail+'</small>';button.onclick=()=>{void openTransferred(entrance.mode);};transferMenu.querySelector('.native-expedition-list').append(button);transferButtons.push(button);}
- const weaponButton=document.createElement('button');weaponButton.type='button';weaponButton.dataset.transferredWeapon='';weaponButton.onclick=async()=>{
-  if(!transferred?.setWeapon)return;const weapon=transferred.getState?.().weapon==='rapier'?null:'rapier';
-  try{const accepted=await transferred.setWeapon(weapon);transferStatus.textContent=accepted===false?'请落地并结束当前动作后再更换武器。':'';updateTransferMenu();}
-  catch(error){transferStatus.textContent=error.message;}
- };transferMenu.querySelector('.native-expedition-list').append(weaponButton);
+ const journey=cultivation({r,sim,ui,travel,cameraQ,city,residence,transferred:{
+  available:!!transferred,enter:openTransferred,weapon:()=>transferred?.weapon,
+  toggleWeapon:()=>transferred?.setWeapon(transferred.weapon==='rapier'?null:'rapier')
+ }});ui.querySelector('[data-act=cultivation]').onclick=()=>{if(!openAtResidence())journey.resume();};
  const transferHost=createTransferredHost(transferred,{
   capture:()=>({mode,motor,position:motor.position.clone(),velocity:motor.velocity.clone(),heading,yaw,pitch,eyeLevel,boom,followY,freightLevel,skyFrame,
    uiHidden:ui.hidden,cityHidden:city.root.hidden,journey:null}),
   suspend(snapshot){
    held.clear();heldSkills.clear();impulse={};drag=null;homeStick.reset();city.stick.reset();combat.clearInput();
-   snapshot.journey=journey.suspendForTransferred();ui.hidden=city.root.hidden=true;transferMenu.open=false;transferMenu.hidden=true;
+   snapshot.journey=journey.suspendForTransferred();ui.hidden=city.root.hidden=true;
    r.setTransferredActive?.(true);
   },
   restore(snapshot){
@@ -213,21 +206,14 @@ export function startGame(sim,render,{startEncounter,transferred}={}){
    motor.position.copy(snapshot.position);motor.velocity.copy(snapshot.velocity);held.clear();heldSkills.clear();impulse={};drag=null;
    ui.hidden=snapshot.uiHidden;city.root.hidden=snapshot.cityHidden;journey.resumeFromTransferred(snapshot.journey);
    resident?.reset();previousText='';r.setTransferredActive?.(false);sim.position(motor.position.x,motor.position.y,motor.position.z);
-   transferMenu.hidden=!transferred;canvas.focus?.({preventScroll:true});updateTransferMenu();
+   canvas.focus?.({preventScroll:true});
   },
-  onError(error){transferMenu.open=true;transferStatus.textContent='副本载入失败：'+error.message;},
+  onError(error){journey.transferFeedback('副本载入失败：'+error.message);},
  });
  function canOpenTransferred(){return !!transferred&&ready&&!(opening.phase&&opening.phase!=='leave')&&!story.active()&&!freight.moving&&journey.canEnterTransferred()&&!(mode==='sky'&&combat.getState().role);}
  async function openTransferred(selected){
-  if(!canOpenTransferred()){transferStatus.textContent='请结束当前对话、仪式或战斗动作后进入副本。';return false;}
-  transferStatus.textContent='';return transferHost.enter(selected);
- }
- function updateTransferMenu(){
-  transferMenu.hidden=!transferred||transferHost.active;
-  for(const button of transferButtons)button.disabled=!canOpenTransferred();
-  const weapon=transferred?.getState?.().weapon??null;
-  weaponButton.textContent=weapon==='rapier'?'卸下细剑 · 当前持剑':'装备细剑 · 当前徒手';weaponButton.setAttribute('aria-pressed',String(weapon==='rapier'));
-  weaponButton.hidden=!transferred?.setWeapon;
+  if(!canOpenTransferred()){journey.transferFeedback('请结束当前对话、仪式或战斗动作后进入。');return false;}
+  return transferHost.enter(selected);
  }
  function key(code,down,repeat=false){
   if(transferHost.active)return;
@@ -235,7 +221,9 @@ export function startGame(sim,render,{startEncounter,transferred}={}){
    if(code==='KeyE'&&down&&!repeat)opening.confirm();
    return;
   }
-  if(city.key(code,down,repeat)||journey.key(code,down,repeat)||story.key(code,down,repeat))return;if(down)held.add(code);else held.delete(code);const slot=Number(code.slice(5))-1;if(code.startsWith('Digit')&&skillBindings[slot]&&mode==='sky'){const sk=skillBindings[slot];if(down&&!repeat){if(sk.hold)heldSkills.set(code,performance.now());else impulse.mystic={id:sk.id}}if(!down&&heldSkills.has(code)){impulse.mystic={id:sk.id,aimed:performance.now()-heldSkills.get(code)>350};heldSkills.delete(code);}return;}if(!down||repeat)return;if(code==='KeyV')cameraToggle();if(code==='KeyE')interact();if(code==='Space')impulse.jump=true;if(code==='KeyJ')impulse.slash=true;if(code==='KeyU')impulse.punch=true;if(code==='KeyK')impulse.dodge=held.has('KeyA')?'left':held.has('KeyD')?'right':held.has('KeyS')?'back':'forward';
+  if(city.key(code,down,repeat)||journey.key(code,down,repeat)||story.key(code,down,repeat))return;
+  if(code==='Escape'&&down&&!repeat&&canOpenTransferred()){city.menu();return;}
+  if(down)held.add(code);else held.delete(code);const slot=Number(code.slice(5))-1;if(code.startsWith('Digit')&&skillBindings[slot]&&mode==='sky'){const sk=skillBindings[slot];if(down&&!repeat){if(sk.hold)heldSkills.set(code,performance.now());else impulse.mystic={id:sk.id}}if(!down&&heldSkills.has(code)){impulse.mystic={id:sk.id,aimed:performance.now()-heldSkills.get(code)>350};heldSkills.delete(code);}return;}if(!down||repeat)return;if(code==='KeyV')cameraToggle();if(code==='KeyE')interact();if(code==='Space')impulse.jump=true;if(code==='KeyJ')impulse.slash=true;if(code==='KeyU')impulse.punch=true;if(code==='KeyK')impulse.dodge=held.has('KeyA')?'left':held.has('KeyD')?'right':held.has('KeyS')?'back':'forward';
  }
  const movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
  const kd=e=>{if(e.repeat&&movementKeys.has(e.code))return;if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;if(e.code!=='Escape'&&e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;if(['Space','Enter'].includes(e.code)&&e.target.closest?.('button,a'))return;key(e.code,true,e.repeat);if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&!e.target.closest?.('[role=dialog]'))e.preventDefault();},ku=e=>key(e.code,false);
@@ -281,7 +269,9 @@ export function startGame(sim,render,{startEncounter,transferred}={}){
  oldChapter.hidden=!legacyTasksActive;
  let enterChapter=entry==='prologue'&&legacyTasksActive;
  let previewBattle=entry;
- const startsJourney=!transferredStart&&(entry==='cultivation'||entry==='school'||entry==='prologue'&&!legacyTasksActive||(!query.has('play')&&!query.has('view')&&!query.has('walk')&&mode==='home'));
+ // Previously shared ?walk=1 links open the normal save or a new game's
+ // bedroom introduction. Only the named market shortcut opts into free roam.
+ const startsJourney=!transferredStart&&(entry==='cultivation'||entry==='school'||entry==='prologue'&&!legacyTasksActive||(!query.has('play')&&!query.has('view')&&query.get('walk')!=='market'&&mode==='home'));
  function openAtResidence(){
   const saved=journey.data();
   if(saved.city?.mode==='doorway'){
@@ -380,7 +370,7 @@ export function startGame(sim,render,{startEncounter,transferred}={}){
  sim.attach(dt=>{
   if(enterTransferred&&ready&&!gameUI?.inert){const selected=enterTransferred;enterTransferred=null;void openTransferred(selected);}
   if(transferHost.tick(Math.min(.05,dt)))return;
-  resident?.beginFrame();cityFrame(dt);updateTransferMenu();
+  resident?.beginFrame();cityFrame(dt);
   const pose=resident?.sample(dt);
   if(transferred?.streetTick&&pose)transferred.streetTick({...pose,mode,yaw,pitch,cultivation:journey.active(),city:city.active()});
  });
@@ -390,5 +380,5 @@ export function startGame(sim,render,{startEncounter,transferred}={}){
   const sz=Math.sin(roll/2),cz=Math.cos(roll/2);
   return [cy*sx*cz+sy*cx*sz,sy*cx*cz-cy*sx*sz,cy*cx*sz-sy*sx*cz,cy*cx*cz+sy*sx*sz];
  }
- return {enterTransferred:openTransferred,leaveTransferred:()=>transferHost.leave(),inspect:()=>({transferred:transferHost.inspect(),city:city.inspect(),cultivation:journey.inspect(),prologue:story.inspect(),mode,ready:ready&&(mode==='home'||cityAssets==='ready'),cityAssets,eyeLevel,position:motor.position.toArray(),heading,yaw,fights,history,combat:mode==='sky'?combat.getState():null}),dispose(){transferHost.dispose();transferMenu.remove();opening.finish();releaseScreen();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('pagehide',blur);window.removeEventListener('hashchange',openSurveyView);city.dispose();journey.dispose();story.dispose();sim.attach(undefined);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku,true);window.removeEventListener('blur',blur);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('lostpointercapture',up);canvas.removeEventListener('pointercancel',up);ui.remove();}};
+ return {enterTransferred:openTransferred,leaveTransferred:()=>transferHost.leave(),inspect:()=>({transferred:transferHost.inspect(),city:city.inspect(),cultivation:journey.inspect(),prologue:story.inspect(),opening:opening.phase,mode,ready:ready&&(mode==='home'||cityAssets==='ready'),cityAssets,eyeLevel,position:motor.position.toArray(),heading,yaw,fights,history,combat:mode==='sky'?combat.getState():null}),dispose(){transferHost.dispose();opening.finish();releaseScreen();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('pagehide',blur);window.removeEventListener('hashchange',openSurveyView);city.dispose();journey.dispose();story.dispose();sim.attach(undefined);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku,true);window.removeEventListener('blur',blur);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('lostpointercapture',up);canvas.removeEventListener('pointercancel',up);ui.remove();}};
 }

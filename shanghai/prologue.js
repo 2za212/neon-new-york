@@ -17,7 +17,7 @@ const fresh=()=>({metPassenger:false,askedStaff:false,delivered:false,resume:nul
 function read(){try{return {...fresh(),...JSON.parse(localStorage.getItem(saveKey)||'{}')};}catch{return fresh();}}
 const market={start:[121,-187],target:[114,-189.8]},dock={start:[128,160],target:[128,165.5]};
 const names={arrival:'上海 · 市立七街中学',breath:'体育馆 · 觉醒检测',practice:'体育馆 · 准备区',duel:'体育馆 · 剑道',ledger:'诸天万界系统 · 上海',market:'七街 · 旧交易所夜市',dock:'滨江 · 渡口',beast:'渡口 · 浮桥泊位'};
-export function chapter({r,sim,ui,travel,street,height,cameraQ,free,startEncounter}){
+export function chapter({r,sim,ui,travel,street,height,cameraQ,free,startEncounter,showHandWeapon=true}){
  let data=read(),phase='',actor,local,az=0,face=Math.PI,charge=0,holding=false,score=[0,0],enemy={x:0,z:0},exchange,pointDelay=0,dodgeX=0,dodgeZ=0,impactTime=0,impactX=0,impactY=0,impactZ=0,pending=null,impacts=0,avoided=0,counters=0,cool=0,evade=0,swing=0,charged=0,heldAttack=false,hitCount=0,hp=3,choice=null,last='',renderKey='',clock=0,actors=null;
  let passengerDeparture=-100,props,backdrop='',age=0,cutAge=5,tapAge=10,edgeGlow=0,notes=fightNotes(),lesson=null,firstHand=false;
  let bufferedSword=null,bodyYaw=null,frameTarget=null,frameDistance=0,contactCue=null,landedChains=0,chainArmed=false;
@@ -342,7 +342,7 @@ export function chapter({r,sim,ui,travel,street,height,cameraQ,free,startEncount
    const movingSword=swing>0,arc=movingSword?Math.sin((1-clamp(swing/.54,0,1))*Math.PI):0;
    const reach=.55+arc*.31,bladeYaw=bodyYaw+(movingSword&&phase!=='practice'?.8-1.5*arc:0);
    tip=[p.x+ox+.20*Math.cos(face)+Math.sin(bladeYaw)*(reach*1.10+.075),p.y+1+arc*.10,p.z-.20*Math.sin(face)+Math.cos(bladeYaw)*(reach*1.10+.075),bladeYaw];
-   r.pose(actors.blade,[p.x+ox+.20*Math.cos(face)+Math.sin(bladeYaw)*reach*.60,p.y+1.00+arc*.10,p.z-.20*Math.sin(face)+Math.cos(bladeYaw)*reach*.60],[0,Math.sin(bladeYaw/2),0,Math.cos(bladeYaw/2)],[.046,.046,reach]);
+   if(showHandWeapon)r.pose(actors.blade,[p.x+ox+.20*Math.cos(face)+Math.sin(bladeYaw)*reach*.60,p.y+1.00+arc*.10,p.z-.20*Math.sin(face)+Math.cos(bladeYaw)*reach*.60],[0,Math.sin(bladeYaw/2),0,Math.cos(bladeYaw/2)],[.046,.046,reach]);
   }else r.pose(actors.blade,[0,-900,0],[0,0,0,1],[.01,.01,.01]);
   props.draw({phase:phase==='ledger'?backdrop:['brief','rescue','inspection'].includes(phase)?'retry':phase,clock,age:phase==='ledger'?5:age,p,charge:holding?charge:0,cut:data.cut,cutAge,tapAge,flow:phase==='practice'&&!data.cut&&!swing?1:Math.min(1,edgeGlow*8),tip,dockY:dockFloor,restored:data.dock==='done'});
   const target=new Vec(p.x+ox,p.y+1.0,p.z);if(fight()){target.x+=clamp((enemy.x-p.x)*.43,-1.6,1.6);target.z+=clamp((enemy.z-p.z)*.43,-1.6,1.6);}let offset=local?4.35:phase==='beast'?4.9:3.65;

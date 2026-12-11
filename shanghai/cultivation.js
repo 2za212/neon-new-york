@@ -190,7 +190,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city,residence,transferred}
  function stop(){battle?.clearInput();keys.clear();stick.reset();hold=0;aiming=false;aimPoint=null;drag=null;aimTouch=null;}
  function prep(){
   if(figures)return;
-  figures=Array.from({length:4},()=>({}));drawSword=swordRenderer(figureRenderer);
+  figures=Array.from({length:4},()=>({}));drawSword=swordRenderer(figureRenderer,{showHandWeapon:!transferred?.available});
   ring=r.model('ring','#80c9c7',true);glow=r.model('ring','#e5c088',true);aimLane=r.model('cube','#8bbab9',true);
   tells=Array.from({length:4},()=>[]);projectiles=Array.from({length:6},()=>[]);
  }
@@ -616,7 +616,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city,residence,transferred}
       modalButton(name,()=>id==='guide'&&d.tasksSuspended?openGuide('realm'):panel(id)).className='menu-tile';
      }
      modalButton('走上街道',()=>streetTo(s().city?.site||destination(modelArea),{restore:true})).className='menu-tile';
-     if(transferred?.available)for(const entrance of transferredEntrances)modalButton(entrance.title,()=>{void openTransferred(entrance.mode);}).className='menu-tile';
+     if(transferred?.available)buildTransferMenu((title,action)=>{const b=modalButton(title,action);b.className='menu-tile';return b;});
     }
     modalButton('画质 · '+(reducedEffects?'流畅':'标准'),toggleGraphics);
     modalButton(sound.muted?'开启音效':'关闭音效',()=>sound.toggle());modalButton('继续游戏',closePanel).className='primary resume';modalButton('导出存档',exportSave);modalButton('导入修行存档',chooseSave);if(battle&&!(entry?.rift&&battle.outcome==='won'))modalButton('退出到上海漫游',()=>{modal='';paused=false;leave();});}
@@ -998,8 +998,23 @@ export function cultivation({r,sim,ui,travel,cameraQ,city,residence,transferred}
    return true;
  }
  function canEnterTransferred(){return !battle&&!ceremony&&!externallySuspended;}
+ function transferFeedback(text){note(text);if(city.active())city.transferFeedback(text);}
+ function buildTransferMenu(add){
+  for(const entrance of transferredEntrances){
+   const button=add(entrance.title,()=>{void openTransferred(entrance.mode);});
+   button.dataset.transferredMode=entrance.mode;button.disabled=!canEnterTransferred();
+  }
+  const label=()=>transferred.weapon()==='rapier'?'卸下细剑':'装备细剑';
+  const button=add(label(),async()=>{
+   button.disabled=true;
+   try{if(await transferred.toggleWeapon()===false)transferFeedback('请落地并结束当前动作后再更换武器。');}
+   catch(error){transferFeedback(error.message);}
+   finally{for(const current of document.querySelectorAll('[data-transferred-weapon]')){current.textContent=label();current.disabled=false;}}
+  });
+  button.dataset.transferredWeapon='';
+ }
  function openTransferred(mode){if(!transferred?.available||!canEnterTransferred())return false;return transferred.enter(mode);}
  function suspendForTransferred(){const snapshot={hidden:root.hidden};externallySuspended=true;stop();root.hidden=true;return snapshot;}
  function resumeFromTransferred(snapshot){externallySuspended=false;root.hidden=snapshot?.hidden??!active;lastSignature='';}
- return {open,enterRift,startSiteJob,canEnterTransferred,transferredAvailable:()=>!!transferred?.available,openTransferred,suspendForTransferred,resumeFromTransferred,previewEncounter(){if(gridPreview){open();begin(previewId);}},enterSite,locked,questTitle:()=>ROUTE_TITLES[quest(s())]||TITLES[quest(s())],command:commit,commandError:()=>last,prepareAudio:sound.prepare,effectSound(kind){const resumed=sound.unlock();if(resumed)void resumed.then(()=>sound.play(kind));else sound.play(kind);},data:s,resume(){if(riftById[s().active?.id]&&!commit('recover'))return;if(s().city?.mode==='rooftop'){city.enterRoof(true);return;}if(s().city?.mode==='street'){city.show(s().city.target,{restore:true});}else open();},active:()=>active,key,tick,blur(){stop();if(active&&!externallySuspended)panel('pause');},inspect:()=>({active,paused,suspended:externallySuspended,modal,aiming,orbit,ceremony:ceremony?.label,quest:s().tasksSuspended?null:quest(s()),area:modelArea,feet:active?cameraState?.feet??null:null,instance:instanceLabel||null,streetBattle:outdoor(modelArea)&&!cargoFloor?battleBase:null,cargoGate:cargoFloor?{x:sideGate.x,z:sideGate.z,phase:cargoRelease!==null?'open':cargoChoice||'waiting',distance:Math.hypot(p.x-sideGate.x,p.z-sideGate.z)}:null,position:[p.x,p.z],goal:modelArea==='home'?Math.hypot(p.x+3.1,p.z+2.23):Math.hypot(p.x,p.z+3),discoveredRifts:Object.keys(s().discoveredRifts||{}),stage:s().stage,branch:s().branch,coreForm:s().coreForm,goldenTrait:s().goldenTrait,realmCap:stats(s()).cap,xp:s().xp,credits:s().credits,hp:battle?.p.hp??s().hp,mp:battle?.p.mp??s().mp,flags:{...s().flags},items:{...s().items},equipped:{...s().equipped},jobs:{...s().jobs},accepted:s().flags.accepted,trait:s().trait,wins:[...s().wins],samples:[...s().samples],battle:battle?{id:s().active?.id,outcome:battle.outcome,dodgeCasts:battle.dodgeCasts,hits:[...battle.hits],time:battle.seconds,branchHits:{...battle.branchHits},used:{...battle.used},cooldowns:{...battle.cd},player:{...battle.p},enemies:battle.enemies.map(e=>({kind:e.kind,rank:e.rank,theme:e.theme,attack:e.attack,x:e.x,z:e.z,hp:e.hp,phase:e.phase,time:e.time,duration:e.duration,yaw:e.yaw})),score:[...battle.score]}:null}),dispose(){closeCargoFloor();hide();sound.dispose();for(const [name,fn] of pointerListeners)window.removeEventListener(name,fn);root.remove();}};
+ return {open,enterRift,startSiteJob,transferFeedback,buildTransferMenu,canEnterTransferred,transferredAvailable:()=>!!transferred?.available,openTransferred,suspendForTransferred,resumeFromTransferred,previewEncounter(){if(gridPreview){open();begin(previewId);}},enterSite,locked,questTitle:()=>ROUTE_TITLES[quest(s())]||TITLES[quest(s())],command:commit,commandError:()=>last,prepareAudio:sound.prepare,effectSound(kind){const resumed=sound.unlock();if(resumed)void resumed.then(()=>sound.play(kind));else sound.play(kind);},data:s,resume(){if(riftById[s().active?.id]&&!commit('recover'))return;if(s().city?.mode==='rooftop'){city.enterRoof(true);return;}if(s().city?.mode==='street'){city.show(s().city.target,{restore:true});}else open();},active:()=>active,key,tick,blur(){stop();if(active&&!externallySuspended)panel('pause');},inspect:()=>({active,paused,suspended:externallySuspended,modal,aiming,orbit,ceremony:ceremony?.label,quest:s().tasksSuspended?null:quest(s()),area:modelArea,feet:active?cameraState?.feet??null:null,instance:instanceLabel||null,streetBattle:outdoor(modelArea)&&!cargoFloor?battleBase:null,cargoGate:cargoFloor?{x:sideGate.x,z:sideGate.z,phase:cargoRelease!==null?'open':cargoChoice||'waiting',distance:Math.hypot(p.x-sideGate.x,p.z-sideGate.z)}:null,position:[p.x,p.z],goal:modelArea==='home'?Math.hypot(p.x+3.1,p.z+2.23):Math.hypot(p.x,p.z+3),discoveredRifts:Object.keys(s().discoveredRifts||{}),stage:s().stage,branch:s().branch,coreForm:s().coreForm,goldenTrait:s().goldenTrait,realmCap:stats(s()).cap,xp:s().xp,credits:s().credits,hp:battle?.p.hp??s().hp,mp:battle?.p.mp??s().mp,flags:{...s().flags},items:{...s().items},equipped:{...s().equipped},jobs:{...s().jobs},accepted:s().flags.accepted,trait:s().trait,wins:[...s().wins],samples:[...s().samples],battle:battle?{id:s().active?.id,outcome:battle.outcome,dodgeCasts:battle.dodgeCasts,hits:[...battle.hits],time:battle.seconds,branchHits:{...battle.branchHits},used:{...battle.used},cooldowns:{...battle.cd},player:{...battle.p},enemies:battle.enemies.map(e=>({kind:e.kind,rank:e.rank,theme:e.theme,attack:e.attack,x:e.x,z:e.z,hp:e.hp,phase:e.phase,time:e.time,duration:e.duration,yaw:e.yaw})),score:[...battle.score]}:null}),dispose(){closeCargoFloor();hide();sound.dispose();for(const [name,fn] of pointerListeners)window.removeEventListener(name,fn);root.remove();}};
 }

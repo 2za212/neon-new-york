@@ -49,8 +49,7 @@ export default async function transferredPlaythrough(play){
     await play.screenshot(name);evidence.captures.push(name);await record(name);
   }
   async function menu(){
-    const details=page.locator('.native-expeditions');
-    if(!await details.evaluate(node=>node.open))await details.locator('summary').click();
+    if(!await page.locator('[data-transferred-mode="practice"]:visible').count())await page.keyboard.press('Escape');
   }
   async function pauseEncounter(){
     await release();
@@ -110,7 +109,7 @@ export default async function transferredPlaythrough(play){
       await menu();
       if(native(await state()).weapon!=='rapier')await page.locator('[data-transferred-weapon]').click();
       await wait(s=>native(s)?.weapon==='rapier');
-      await page.locator('.native-expeditions>summary').click();
+      await page.keyboard.press('Escape');
       await advance(.18,true);
       assert.ok(native(await state()).streetNative?.nativeActors>0,'The street still lacks its shared native UE actor');
       await picture('01-shanghai-shared-rapier');

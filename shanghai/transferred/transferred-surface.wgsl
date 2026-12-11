@@ -8,6 +8,21 @@ fn noise2(p:vec2<f32>)->f32{let i=floor(p);let f=fract(p);let u=f*f*(3.-2.*f);re
 // width here so no derivative is evaluated inside per-instance control flow.
 fn band(d:f32,w:f32)->f32{return 1.-smoothstep(w,w+max(.002,abs(w)*.12),abs(d));}
 fn fogNoise(p:vec2<f32>)->f32{return .54*noise2(p)+.28*noise2(p*2.09+8.)+.13*noise2(p*4.13+17.)+.05*noise2(p*8.23);}
+// Original jade projection noise, shared by the robe, its filaments and the
+// individually seeded cloud banks. The rotation keeps the layers from tiling.
+fn jadeHash(p:vec2<f32>)->f32{
+ var a=fract(p.xyx*vec3<f32>(.1031,.11369,.13787));
+ a+=dot(a,a.yzx+19.19);return fract((a.x+a.y)*a.z);
+}
+fn jadeNoise(p:vec2<f32>)->f32{
+ let i=floor(p);let a=fract(p);let u=a*a*(3.-2.*a);
+ return mix(mix(jadeHash(i),jadeHash(i+vec2<f32>(1.,0.)),u.x),
+  mix(jadeHash(i+vec2<f32>(0.,1.)),jadeHash(i+1.),u.x),u.y);
+}
+fn jadeMist(p:vec2<f32>)->f32{
+ let h=vec2<f32>(.8*p.x+.6*p.y,-.6*p.x+.8*p.y)*2.08+1.7;
+ return .56*jadeNoise(p)+.29*jadeNoise(h)+.15*jadeNoise(h*2.05+3.4);
+}
 fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let uv=input.uv0;let q=uv*2.-1.;let rad=length(q);let ang=atan2(q.y,q.x+.00001);
  let tm=material.p0.x;let phase=material.p0.y;let opacity=material.p0.z;let subtype=material.p0.w;
@@ -52,8 +67,14 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   alpha=hem*a*opacity*smoothstep(0.,.62,remaining)*select(1.,clearBody,material.waveA.x>.5&&material.waveB.w>0.);
  }
  else if(mode<5.5){let st=material.uvTransform.xy+uv*material.uvTransform.zw;let mask=textureSampleLevel(mainTexture,mainTexture_sampler,st,0.).r;let flow=textureSampleLevel(detailTexture,detailTexture_sampler,st-vec2<f32>(phase*.5,0.),0.).r;alpha*=mask*select(.42*mix(.45,1.,flow),.75*input.vertexColor.a,subtype>.5);}
- else if(mode<6.5){let mask=textureSampleLevel(mainTexture,mainTexture_sampler,uv,0.).r;let mist=fogNoise(uv*vec2<f32>(5.2,3.4)+vec2<f32>(tm*.025,-tm*.035));alpha*=mask*(.45+.55*mist);color=mix(color,other,mist*.45);}
- else if(mode<7.5){let p=uv*vec2<f32>(6.8,3.7)+vec2<f32>(material.p3.w,tm*-.18);let n=fogNoise(p+vec2<f32>(.65*noise2(p*.64+tm*.11),.38*noise2(p.yx+material.p3.w)));let side=abs(q.x);let bank=(1.-smoothstep(.32,1.,side))*(1.-smoothstep(.23,.98,uv.y+.36*(.5-n)));let body=(1.-smoothstep(.7,1.,side))*(1.-smoothstep(.60,1.,uv.y));let veil=material.p3.z;let silver=clamp(n*.94+pow(max(0.,1.-side),3.)*.29,0.,1.);color=mix(mix(vec3<f32>(.0018,.0022,.0045),vec3<f32>(.036,.043,.062),n*n*n),mix(vec3<f32>(.25,.33,.37),vec3<f32>(.71,.76,.79),silver),material.p3.y);alpha*=mix(bank*smoothstep(.19,.76,n),body*(.89+.1*n),veil)*smoothstep(.015,.18,uv.y);}
+ else if(mode<6.5){
+  let p=uv*vec2<f32>(9.,5.)+vec2<f32>(tm*.22,tm*.06);
+  let bank=.65*noise2(p)+.25*noise2(p*2.23+tm*.3)+.1*noise2(p*4.32);
+  let edge=clamp(length((uv-vec2<f32>(.5,.49))*vec2<f32>(1.5,1.)),0.,1.);
+  alpha=clamp(opacity+(1.-opacity)*opacity*(edge+.3*bank),0.,1.);
+  color=mix(vec3<f32>(.69,.75,.76),vec3<f32>(.92,.94,.925),bank);
+ }
+ else if(mode<7.5){let p=uv*vec2<f32>(6.8,3.7)+vec2<f32>(material.p3.w,tm*-.18);let n=fogNoise(p+vec2<f32>(.65*noise2(p*.64+tm*.11),.38*noise2(p.yx+material.p3.w)));let side=abs(q.x);let bank=(1.-smoothstep(.32,1.,side))*(1.-smoothstep(.23,.98,uv.y+.36*(.5-n)));let body=(1.-smoothstep(.7,1.,side))*(1.-smoothstep(.60,1.,uv.y));let veil=material.p3.z;let silver=clamp(n*.94+pow(max(0.,1.-side),3.)*.29,0.,1.);color=mix(mix(vec3<f32>(.0018,.0022,.0045),vec3<f32>(.036,.043,.062),n*n*n),mix(vec3<f32>(.25,.33,.37),vec3<f32>(.71,.76,.79),silver),material.p3.y);let distance=input.uv1.x;let haze=smoothstep(18.,46.,distance);let eye=smoothstep(1.2,5.8,distance)*smoothstep(.55,2.7,input.uv1.y);alpha=min(.985,alpha*mix(bank*smoothstep(.19,.76,n),body*(.89+.1*n),veil))*eye*smoothstep(.015,.18,uv.y)*smoothstep(-.09,.57,input.positionWS.y+(n-.5)*.27)*(1.-.79*haze);color=mix(color,material.tint.rgb,.72*haze);}
  else if(mode<8.5){let s=q.x;alpha*=exp(-s*s*7.)*(1.-smoothstep(.64,1.,abs(s)))*smoothstep(0.,.22,uv.y)*(1.-smoothstep(.88,1.,uv.y));}
  else if(mode<9.5){let v=normalize(input.viewDirectionWS);let haze=pow(max(0.,1.-abs(v.y)),2.);let clouds=fogNoise(v.xz*4.+vec2<f32>(tm*.004,0.));color=mix(other,color,clamp(v.y*.6+.45,0.,1.))+hot*haze*(.10+.13*clouds);alpha=1.;}
  else if(mode<10.5){let p=input.positionWS.xz;let n=noise2(p*.8+vec2<f32>(tm*.16,-tm*.11));let fissure=exp(-abs(sin(p.x*.62+p.y*.74+n*4.))*7.);color=mix(vec3<f32>(.19,.009,.004),vec3<f32>(2.4,.56,.015),fissure*.8+n*.25);alpha=1.;}
@@ -70,44 +91,154 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  else if(mode<21.5){let ring=band(rad-.9,.015)+band(rad-.77,.016)*smoothstep(.24,.72,cos(ang*8.-tm*.72));let ray=smoothstep(.78,.94,cos(ang*8.-tm*.72))*(1.-smoothstep(.63,.74,rad))*smoothstep(.49,.65,rad);color*=1.1+.3*ring;alpha*=min(1.,ring+ray+.09*(1.-smoothstep(.2,.9,rad)));}
  else if(mode<22.5){
   let wp=input.positionWS;let p=wp-material.anchorA.xyz;let n=normalize(input.vertexNormalWS);let view=normalize(input.viewDirectionWS);
-  let s=p.xy+vec2<f32>(.31*p.z,.12*p.z);let vapor=noise2(s*.64+vec2<f32>(.16*tm,-.22*tm));let cut=p.y+2.5*vapor+1.25*sin(p.x*.49+tm*.64);
+  let s=p.xy+vec2<f32>(.31*p.z,.12*p.z);let vapor=jadeNoise(s*.64+vec2<f32>(.16*tm,-.22*tm));let cut=p.y+2.5*vapor+1.25*sin(p.x*.49+tm*.64);
   if(cut<-.25){discard;}let waist=smoothstep(-.25,8.5,cut);let front=max(length((p-vec3<f32>(0.,13.,2.))*vec3<f32>(.036,.025,.036)),smoothstep(12.,47.,p.y)*.98);
   let edge=smoothstep(.10,1.,phase)-clamp(front,.06,.95)+(vapor-.5)*.15;let reveal=mix(smoothstep(-.06,.07,edge),1.,smoothstep(.91,1.,phase));
   let src=textureSampleLevel(mainTexture,mainTexture_sampler,uv,0.).rgb;let value=pow(clamp(dot(src,vec3<f32>(.23,.68,.09)),.0001,1.),.52);
   let rim=pow(1.-clamp(dot(n,view),0.,1.),2.1);let sideLight=clamp(.46+.52*dot(n,normalize(vec3<f32>(-.48,.78,.65))),0.,1.);let shade=clamp(.66*value+.23*sideLight+.09*vapor,0.,1.);
   let t=tm*.34;var flow=s*vec2<f32>(.145,.102);flow.x+=.76*sin(flow.y*.92-t)+.27*sin(flow.y*2.+t*.7);flow.y-=t;
-  let curl=fogNoise(flow);let mass=smoothstep(.31,.76,curl);let sheath=exp(-abs(curl-.60)*26.);let strand=exp(-abs(sin(flow.x*3.8+flow.y*1.7+curl*12.-t))*12.);
+  let curl=jadeMist(flow);let mass=smoothstep(.31,.76,curl);let sheath=exp(-abs(curl-.60)*26.);let strand=exp(-abs(sin(flow.x*3.8+flow.y*1.7+curl*12.-t))*12.);
   let eyeScale=vec3<f32>(.58,2.6,.91);let eye=min(length((wp-material.waveA.xyz)*eyeScale),length((wp-material.waveB.xyz)*eyeScale));let eyeLight=exp(-eye*eye*1.3)*smoothstep(.15,.8,n.z);
   let h=abs(wp-material.anchorB.xyz);let heart=exp(-dot(h,h)*.31);let f=(wp-(material.waveA.xyz+material.waveB.xyz)*.5)*vec3<f32>(.082,.10,.145);let face=exp(-dot(f,f));
   color=mix(vec3<f32>(.019,.32,.205),vec3<f32>(.23,.87,.50),shade)+vec3<f32>(.28,.53,.40)*(sheath*.85+strand*.65+rim*.86);
   color=mix(color,mix(vec3<f32>(.008,.13,.102),vec3<f32>(.17,.64,.34),shade),face*.58)+vec3<f32>(.68,1.35,.84)*(eyeLight+heart*(.49+.34*material.p1.x));
+  let grain=jadeHash(floor((s+.43*p.z)*5.6));let glint=smoothstep(.989,1.,grain)*(.22+.78*pow(.5+.5*sin(t*4.7+grain*810.+p.x*.75),4.));
+  color+=vec3<f32>(.28,.53,.40)*glint+vec3<f32>(.31,.79,.46)*(1.-smoothstep(.03,.22,abs(edge)))*(1.-smoothstep(.82,1.,phase));
   color+=vec3<f32>(.12,.32,.18)*(subtype*(.4+rim)+material.p1.x*rim*.45);
-  alpha=reveal*waist*opacity*clamp(.07+.27*mass+.39*sheath+.18*strand+.31*rim+.27*face+.72*eyeLight+.47*heart,.045,.91);
+  alpha=reveal*waist*opacity*clamp(.07+.27*mass+.39*sheath+.18*strand+.31*rim+.27*face+.12*smoothstep(.20,.87,value)*face+.72*eyeLight+.47*heart+.44*glint,.045,.91);
   if(alpha<.015){discard;}
  }
  else if(mode<23.5){
-  let p=q*vec2<f32>(1.4,1.);let r=length(p-vec2<f32>(0.,.16));let a=atan2(p.y,p.x+.00001);let n=fogNoise(p*3.3+vec2<f32>(tm*.13,-tm*.13));
-  let ring=.60+.024*sin(a*5.+tm*.13)+.015*sin(a*11.-tm*.13)+.07*(n-.5);
-  let wake=exp(-abs(r-ring)*16.)*(.23+.77*n);let rail=exp(-abs(r-ring+.012*sin(a*19.+tm*.18))*185.);
-  let bank=(1.-smoothstep(.08,.94,dot(q,q)+(n-.52)*.76))*(.08+.47*smoothstep(.3,.69,n));
-  let strength=select(wake*.29+rail*.17+exp(-r*4.)*.15,bank,material.p1.z>.5);
-  color=mix(vec3<f32>(.008,.23,.12),vec3<f32>(.25,.72,.45),n);alpha*=strength*smoothstep(.025,.65,phase)*(1.+.27*material.p1.x+.22*subtype);
+  let p=q*vec2<f32>(1.4,1.)-vec2<f32>(0.,.16);let r=length(p);let a=atan2(p.y,p.x+.00001);let t=tm*.13;
+  let n=.62*jadeNoise(p*3.3+vec2<f32>(t,-t))+.38*jadeNoise(p*8.9+vec2<f32>(-t,.5*t));
+  let ring=.60+.024*sin(a*5.+t)+.015*sin(a*11.-t)+.07*(n-.5);
+  let wake=exp(-abs(r-ring)*16.)*(.23+.77*n);
+  let rail=exp(-abs(r-ring+.012*sin(19.*a+1.4*t))*185.)*smoothstep(.24,.75,.5+.5*sin(3.*a-1.8*t)+.7*(n-.5));
+  let dust=exp(-abs(r-ring-.09)*43.)*n*n*n;let runnel=.22*exp(-abs(r-ring-.08*sin(2.*a+n*5.+t))*32.);
+  alpha*=smoothstep(.08,.9,phase)*(wake*.29+rail*.17+dust*.65+.66*runnel+exp(-r*4.)*.15)*(1.-smoothstep(.80,1.,abs(q.y)))*(1.+.27*material.p1.x+.22*subtype);
+  color=mix(vec3<f32>(.008,.23,.12),vec3<f32>(.18,.72,.41),rail);
  }
  else if(mode<24.5){
-  let n=normalize(input.vertexNormalWS);let v=normalize(input.viewDirectionWS);let d=normalize(input.positionWS-material.anchorA.xyz);let side=pow(1.-abs(dot(n,v)),1.65);
+  let n=normalize(input.vertexNormalWS);let v=normalize(input.viewDirectionWS);let d=normalize(input.positionOS);let side=pow(1.-abs(dot(n,v)),1.65);
   let lat=asin(clamp(d.y,0.,1.));let longitude=atan2(d.z,d.x+.00001);let inlay=exp(-abs(sin(longitude*4.))*max(.15,cos(lat))*48.)+exp(-abs(sin(lat*9.))*34.);
-  let fade=1.-smoothstep(.47,.96,phase);let pulse=exp(-abs(lat-(1.7-phase*4.))*9.);color=mix(vec3<f32>(.97,.46,.035),vec3<f32>(1.,.92,.49),min(1.,side+inlay+pulse));alpha=fade*min(.96,.09+.54*side+.44*inlay+.42*pulse);
+  let fade=1.-smoothstep(.47,.96,phase);let pulse=exp(-abs(lat-(1.7-phase*4.))*9.);color=mix(vec3<f32>(.97,.46,.035),vec3<f32>(1.,.92,.49),min(1.,side+inlay+pulse));let crack=abs(sin(longitude*10.+lat*12.+noise2(d.xz*8.)*5.));let damage=exp(-crack*26.)*smoothstep(.21,.49,phase);color=mix(vec3<f32>(.97,.46,.035),vec3<f32>(1.,.92,.49),min(1.,side+inlay+damage+pulse));alpha=fade*min(.96,.09+.54*side+.44*inlay+.5*damage+.42*pulse)*(.86+.14*material.p1.x);
  }
  else if(mode<25.5){let filament=.5+.5*cos(uv.x*37.);color=mix(vec3<f32>(.07,.59,.48),vec3<f32>(.71,1.,.75),filament);alpha=(.60-.37*uv.y)*(.55+.4*filament);}
  else if(mode<26.5){let rim=smoothstep(.33,.70,abs(input.uv1.x));color=mix(vec3<f32>(.03,.001,.009),vec3<f32>(.90,.026,.069),rim);alpha=input.uv1.y*(1.-.25*abs(input.uv1.x));}
  else if(mode<27.5){let h=input.uv1.x;let theta=input.uv1.y;let heat=clamp(1.-h+.2*cos(theta*3.-h*12.+tm*4.),0.,1.);color=mix(vec3<f32>(.035,.70,.42),vec3<f32>(1.,.97,.55),smoothstep(.18,.86,heat));alpha=.58+.34*heat;}
  else if(mode<28.5){let travelling=fract(uv.x*1.7-tm+input.uv1.x*.23);let trail=pow(1.-travelling,2.2);let edge=1.-smoothstep(.25,1.,abs(q.y));let ends=smoothstep(0.,.11,uv.x)*(1.-smoothstep(.93,1.,uv.x));color=mix(vec3<f32>(.055,.52,.37),vec3<f32>(.81,1.,.78),trail*.88+uv.x*.10);alpha=(.23+trail*.77)*edge*ends*(.56+.44*material.p3.x);}
- else if(mode<29.5){let r=uv.y;let edge=pow(max(0.,1.-r),2.);color=mix(vec3<f32>(.02,.56,.35),vec3<f32>(.75,1.,.73),edge);alpha=opacity*edge;}
+ else if(mode<29.5){
+  let ridge=exp(-pow((uv.y-.16)*7.2,2.));let crest=.5+.5*sin(uv.x*100.+tm*3.);
+  color=mix(vec3<f32>(.05,.49,.41),vec3<f32>(.80,1.,.81),ridge);
+  alpha=material.p1.z*(.09+.36*(1.-uv.y)+ridge*.5)*(.80+.2*crest);
+ }
  else if(mode<30.5){let p=uv-.5;let age=material.p1.x;let z=p.y-(p.x*.71+.007*sin(p.x*37.)+.005*sin(p.x*83.));let line=exp(-abs(z)*(141.-min(age,1.)*42.));let broad=exp(-abs(z)*39.)*.31;let branch=exp(-139.*abs(z-.082*sin(p.x*8.1)))*exp(-7.*abs(p.x-.14))*.34;color=mix(vec3<f32>(.48,.063,.075),vec3<f32>(1.82,.67,.24),exp(-age*5.)*line);alpha=(line+broad+branch)*(1.-smoothstep(.380,.493,abs(p.x)))*(1.-smoothstep(.48,1.45,age));}
  else if(mode<31.5){let p=input.positionWS.xz-material.anchorA.xz;let r=length(p);let a=atan2(p.y,p.x+.00001);let wet=smoothstep(.30,.76,noise2(input.positionWS.xz*vec2<f32>(8.,17.)));let m=.43+.57*pow(.5+.5*cos(a*9.+material.p1.x*3.+r*2.),2.);let body=exp(-r*r*.88)*(.15+wet*.51);let ring=exp(-14.*abs(r-material.p1.z))*m*(.30+.7*wet)*smoothstep(.04,.46,material.p1.z);alpha=material.p1.y*(body+ring*.90)*(1.-smoothstep(.37,.5,max(abs(uv.x-.5),abs(uv.y-.5))));}
  else if(mode<32.5){let d=input.positionWS-material.anchorA.xyz;let axis=material.waveA.xyz;let along=dot(d,axis);let width=dot(d,vec3<f32>(-axis.z,0.,axis.x));let slice=width-(.014*sin(along*31.)+.019*sin(along*13.));let core=exp(-abs(slice)*173.);let rough=exp(-abs(slice)*36.)*.68*(.76+.24*sin(along*117.));let spill=exp(-abs(slice)*14.)*.14;color=mix(vec3<f32>(.021,.014,.030),vec3<f32>(.98,.22,.29),(core*.69+rough*.31+spill)*exp(-material.p1.w*6.));alpha=(core+rough+spill)*(1.-smoothstep(.38,1.03,abs(along)))*material.p2.x;}
  else if(mode<33.5){let d=input.positionWS-material.anchorA.xyz;let aim=material.waveA.xyz;let a=dot(d,aim);let side=dot(d,vec3<f32>(-aim.z,0.,aim.x));let pulse=material.p2.y;let dry=noise2(input.positionWS.xz*vec2<f32>(6.,7.));let pulled=exp(-13.*abs(a-(length(material.anchorB.xz-material.anchorA.xz)*.75+max(0.,pulse)*1.8)+.65*side*side));let fluid=(.25+.75*dry)*exp(-side*side*3.8)*pulled*exp(-5.*max(0.,pulse))*smoothstep(-.22,-.11,pulse);let ring=exp(-13.*abs(length(input.positionWS.xz-material.anchorB.xz)-max(0.,pulse)*2.2))*smoothstep(.03,.20,pulse)*exp(-1.9*max(0.,pulse));let glint=smoothstep(.53,.78,noise2(input.positionWS.xz*vec2<f32>(7.,29.)))*exp(-.45*side*side)*smoothstep(-.1,.4,a)*(1.-smoothstep(2.1,3.7,a));color=mix(vec3<f32>(.062,.112,.13),vec3<f32>(.24,.47,.52),fluid)+vec3<f32>(.38,.20,.09)*min(1.,ring);alpha=.23*glint+.72*fluid+.23*ring;}
  else if(mode<34.5){let d=input.positionWS-material.anchorA.xyz;let hit=input.positionWS-material.anchorB.xyz;let x=dot(d,material.waveB.xyz);let z=dot(d,material.waveA.xyz);let body=exp(-x*x*4.6-z*z*1.9);let tight=exp(-x*x*54.-z*z*2.1);let pool=exp(-dot(hit.xz,hit.xz)*1.52);let stone=hash2(floor(input.positionWS.xz*vec2<f32>(7.,14.)));let ripple=.35+.65*pow(.5+.5*sin(input.positionWS.z*117.+input.positionWS.x*22.+stone*2.1),3.);let wet=smoothstep(.19,.78,stone)*ripple*smoothstep(.022,.07,abs(fract(input.positionWS.z)-.5));color=color*(.61+1.46*tight*wet)+vec3<f32>(2.28,.92,.21)*pool*material.p2.w*.64;alpha=((body*.09+tight*wet*.43)*material.p2.z+pool*material.p2.w*(.14+.44*wet))*(1.-smoothstep(.36,.50,max(abs(uv.x-.5),abs(uv.y-.5))));}
- else{let facing=abs(dot(normalize(input.viewDirectionWS),normalize(input.vertexNormalWS)));color=mix(vec3<f32>(3.4,.65,.07),vec3<f32>(4.,2.85,1.35),facing);alpha=material.p3.x*(.25+.75*facing);}
+ else if(mode<35.5){let facing=abs(dot(normalize(input.viewDirectionWS),normalize(input.vertexNormalWS)));color=mix(vec3<f32>(3.4,.65,.07),vec3<f32>(4.,2.85,1.35),facing);alpha=material.p3.x*(.25+.75*facing);}
+ else if(mode<36.5){
+  let st=material.uvTransform.xy+uv*material.uvTransform.zw;
+  let source=textureSampleLevel(mainTexture,mainTexture_sampler,st,0.).rgb*color;
+  let mask=.73*material.p1.x;
+  return SurfaceData(source*(1.-mask),input.vertexNormalWS,material.p1.z,material.p1.y,vec3<f32>(.19,.22,.235)*mask,1.-mask,1.,0.);
+ }
+ else if(mode<37.5){
+  let seed=input.uv1.x;let t=tm*.21;let d=dot(q,q);if(d>1.13){discard;}
+  let drift=vec2<f32>(t*.7-seed,t*.57+seed*.7);
+  let curl=vec2<f32>(jadeNoise(q*2.1+drift),jadeNoise(q*2.4-drift.yx));
+  let rolling=jadeMist(q*2.8+curl*1.5+vec2<f32>(seed,-t));
+  let bank=1.-smoothstep(.08,.94,d+(rolling-.52)*.76);let plume=smoothstep(.30,.69,rolling);
+  let lace=exp(-abs(rolling-.62)*21.)*plume;
+  alpha*=bank*(.08+.47*plume+.23*lace)*mix(.93,.69,material.p1.z)*smoothstep(.025,.61,phase)*(1.+.16*material.p1.x);
+  color=mix(vec3<f32>(.035,.28,.205),vec3<f32>(.25,.70,.45),plume+.12*lace);
+ }
+ else if(mode<38.5){
+  let t=uv.y;let x=q.x;let n=jadeNoise(vec2<f32>(uv.x*3.+3.*t,t*6.-tm*.22));
+  let edge=abs(x+.23*sin(t*9.-tm*.4)+.24*(n-.5));let body=exp(-edge*edge*6.)*mix(.35,1.,n);
+  let contour=exp(-abs(edge-.28-.09*sin(t*8.-tm*.24))*30.);let strands=pow(.5+.5*sin(25.*x+7.*t+4.*n-tm*.8),6.);
+  alpha*=(.31*body+.38*contour+.17*strands*body)*(1.+.55*material.p1.x)*smoothstep(0.,.19,t)*(1.-smoothstep(.74,1.,t))*smoothstep(.07,.65,phase);
+  color=mix(vec3<f32>(.015,.43,.13),vec3<f32>(.25,.93,.47),contour+material.p1.w*.3);
+ }
+ else if(mode<39.5){
+  let p=input.positionOS;let veins=pow(max(0.,sin(p.y*12.+p.x*5.-tm*12.+1.8*sin(7.*p.x+tm*2.))),9.);
+  let edge=1.-smoothstep(.08,.24,abs(p.z-.011));color=mix(vec3<f32>(.03,.48,.34),vec3<f32>(.74,1.,.74),veins*.94+step(.11,p.z)*.18);
+  alpha*=.36+.22*edge+.33*veins;
+ }
+ else if(mode<40.5){
+  let p=input.positionOS.xy;let smoke=noise2(p*4.+vec2<f32>(tm*.18,-tm*.30))*.65+noise2(p*10.-tm*.22)*.35;
+  let filaments=pow(max(0.,cos(22.*p.y+8.*p.x+6.*smoke-tm*1.65)),13.);
+  let edge=1.-smoothstep(0.,.045,min(abs(input.positionOS.z+.028),abs(input.positionOS.z-.132)));
+  let c1=exp(-abs(length((p-vec2<f32>(-.34,-.21))/vec2<f32>(.30,.39))-1.)*48.)*smoothstep(-.46,-.17,p.x);
+  let c2=exp(-abs(length((p-vec2<f32>(.04,.25))/vec2<f32>(.56,.49))-1.)*48.)*(1.-smoothstep(0.,.32,p.y));
+  let centre=length((p-vec2<f32>(.01,-.15))*vec2<f32>(1.,1.12));let vortex=exp(-abs(sin(centre*27.+atan2(p.y+.15,p.x+.001)*2.-tm*2.))*8.)*(1.-smoothstep(.10,.42,centre));
+  let imprint=max(max(c1,c2),vortex);let dense=smoothstep(.30,.76,smoke);
+  color=mix(vec3<f32>(.014,.17,.22),vec3<f32>(.105,.65,.48),dense)+vec3<f32>(.47,.82,.57)*(filaments*.63+imprint*.87+edge*.47)+vec3<f32>(.54,.30,.10)*material.p1.x*vortex;
+  alpha*=min(.94,.13+dense*.28+filaments*.35+imprint*.53+edge*.22);
+ }
+ else if(mode<41.5){
+  let rim=pow(1.-abs(dot(normalize(input.vertexNormalWS),normalize(input.viewDirectionWS))),2.3);
+  let longitude=pow(max(0.,cos(uv.x*50.265+2.2*sin(uv.y*9.))),30.);let rings=pow(max(0.,cos(uv.y*38.-tm*(2.+4.*material.p3.x))),13.);
+  color=mix(vec3<f32>(.055,.42,.60),vec3<f32>(.55,.99,.9),rim+.18*rings);
+  alpha=.035+.57*rim+.16*longitude+.11*rings;
+ }
+ else if(mode<42.5){
+  let rim=pow(1.-abs(dot(normalize(input.vertexNormalWS),normalize(input.viewDirectionWS))),2.);
+  let rings=pow(max(0.,sin(uv.y*28.+2.4*sin(uv.x*12.-tm*3.)-tm*7.)),4.);
+  color=mix(vec3<f32>(.06,.55,.46),vec3<f32>(.89,1.,.78),.25+.48*rings+.27*rim);alpha=.90+.1*rim;
+ }
+ else if(mode<43.5){
+  let n=normalize(vec3<f32>(input.positionOS.x,0.,input.positionOS.z)+vec3<f32>(0.,.00001,0.));
+  let facet=.5+.5*dot(n,normalize(vec3<f32>(-.6,.25,.7)));
+  let current=pow(max(0.,cos(uv.x*56.55+4.*uv.y+2.*sin(8.*uv.y-tm*7.))),8.);
+  let upward=pow(max(0.,cos(uv.y*27.+uv.x*7.-tm*15.)),10.);
+  color=mix(mix(vec3<f32>(.015,.29,.25),vec3<f32>(.22,.83,.57),facet),vec3<f32>(.82,1.,.73),.5*current+.22*upward+.20*(1.-uv.y));alpha=.50+.20*facet+.26*current;
+ }
+ else if(mode<44.5){
+  let strand=smoothstep(.34,.91,cos(uv.x*18.8496));let glow=pow(max(0.,cos(uv.y*9.-tm*5.)),4.);
+  color=mix(color,hot,glow*.76);alpha=strand*sin(uv.y*3.14159)*(.56+.42*glow);
+ }
+ else if(mode<45.5){let beam=.12+.56*pow(max(0.,cos(uv.x*18.8496+uv.y*2.-tm*1.1)),9.);alpha=beam*pow(1.-uv.y,1.3)*smoothstep(0.,.06,uv.y);}
+ else if(mode<46.5){
+  let burst=smoothstep(0.,.03,tm)*(1.-smoothstep(.25,1.,tm));let rim=exp(-abs(rad-tm*.98)*33.);
+  let sparks=pow(max(0.,cos(ang*39.+sin(ang*18.)*3.)),12.)*exp(-abs(rad-tm*.87)*9.);
+  color=mix(vec3<f32>(.21,.77,.59),vec3<f32>(.98,.98,.75),rim);alpha=min(1.,burst*(rim+sparks+exp(-rad*rad*3.)*(1.-tm)*.55));
+ }
+ else if(mode<47.5){
+  let p=input.positionOS;let fan=pow(max(0.,sin(p.y*12.+atan2(p.z,p.x+.000001)*18.)),7.);
+  color=mix(vec3<f32>(.38,.93,.76),vec3<f32>(1.,.98,.75),fan);alpha=(1.-smoothstep(.03,.78,tm))*(.30+.7*fan)*(.25+.67*(1.-abs(p.y)));
+ }
+ else if(mode<48.5){
+  let a=uv.x*6.283185;let h=uv.y;let drift=tm*.41;
+  let fold=noise2(vec2<f32>(cos(a)*7.+sin(a)*9.+h*.7,h*6.-drift))+.26*noise2(vec2<f32>(cos(a)*23.-sin(a)*19.,h*17.-drift*2.));
+  let flow=vec2<f32>(cos(a)*19.+sin(a)*14.+h*2.2,h*7.-drift);
+  let eddy=noise2(flow*1.7+vec2<f32>(3.*fold,-1.4*fold));let broken=noise2(flow*4.5+2.9*eddy);
+  let filament=pow(.5+.5*sin(h*37.-drift*4.+fold*8.+3.2*eddy+cos(a*13.+h*5.)),8.);let lip=smoothstep(.80,.99,h);
+  let foam=pow(max(0.,cos(h*52.+sin(a*36.+fold*2.)*2.5-drift*5.+4.*eddy)),4.)*lip;
+  let spray=exp(-abs(broken-.58)*19.)*smoothstep(.60,.94,h)*(1.-smoothstep(.92,1.,h)*.45);
+  let bright=smoothstep(.16,.97,fold);let glancing=pow(1.-abs(dot(input.geometricNormalWS,normalize(input.viewDirectionWS))),2.);
+  color=mix(vec3<f32>(.004,.001,.007),vec3<f32>(.18,.002,.017),bright*bright)+vec3<f32>(.36,.006,.017)*(filament*(.14+.78*eddy)+.32*lip)+vec3<f32>(.86,.084,.065)*(foam*(.18+.71*broken)+spray*.49+glancing*.16);
+  alpha*=smoothstep(0.,.075,h)*(.73+.23*bright)*(.90+.10*lip);
+ }
+ else if(mode<49.5){
+  let d=normalize(input.positionOS);let p=vec2<f32>(d.x*3.8+d.z*1.45,d.y*4.+d.z*.91);
+  let cloud=noise2(p+vec2<f32>(.04*tm,0.))*.64+.36*noise2(p*2.7+vec2<f32>(0.,tm*.052));
+  let glow=exp(-abs(d.y-.055-.11*cloud)*5.);
+  color=mix(vec3<f32>(.021,.001,.010),vec3<f32>(.14,.003,.022),cloud)+vec3<f32>(.27,.014,.023)*glow*(.48+.52*cloud);alpha*=.94;
+ }
+ else if(mode<50.5){
+  let perimeter=.94+.029*sin(3.*ang)+.034*sin(5.*ang)+.016*cos(9.*ang);let r=rad/perimeter;if(r>1.){discard;}
+  let noise=noise2(q*8.+vec2<f32>(.16*tm,-.11*tm));let edge=1.-material.p3.x+.022*(noise-.5);
+  let mask=smoothstep(edge-.045,edge+.045,r);let foam=exp(-abs(r-edge)*37.);let ridge=pow(.5+.5*sin(r*65.-tm*5.+9.*noise),12.);
+  color=mix(vec3<f32>(.055,.001,.009),vec3<f32>(.31,.010,.026),noise+ridge*.2)+vec3<f32>(.66,.049,.047)*(foam+.15*ridge);alpha*=min(.87,.64*mask+.32*foam);
+ }
+ else{
+  let d=normalize(input.positionOS);let p=vec2<f32>(d.x+.57*d.z,d.y)*vec2<f32>(4.4,9.2);
+  let n=.60*noise2(p)+.27*noise2(2.1*p+8.)+.13*noise2(4.17*p+2.);let h=d.y+.065*d.x+.09*d.z;
+  let haze=exp(-abs(h+.10+.065*n)*4.8);
+  color=mix(vec3<f32>(.012,.020,.043),vec3<f32>(.044,.058,.093),smoothstep(-.6,.6,d.y))+haze*mix(vec3<f32>(.041,.072,.111),vec3<f32>(.16,.125,.19),n);
+  color+=exp(-abs(h-.14-.14*n)*17.)*(.16+.84*n)*vec3<f32>(.101,.105,.155)+exp(-abs(h+.27+.11*n)*15.)*vec3<f32>(.049,.069,.095);alpha=1.;
+ }
  return surfaceEmissionOnly(input,color,clamp(alpha,0.,1.));
 }

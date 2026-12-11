@@ -404,6 +404,7 @@ function createIslandHall(scene){
       gl_FragColor=vec4(col,1.);
       #include <colorspace_fragment>
     }`});
+  sky.userData.effectFamily="island-sky";
   place(scene,new T.SphereGeometry(125,24,12),sky,0,0,0);
   const islandMat=rockMat('white',{vertexColors:true,side:T.DoubleSide});
   const main=place(scene,islandGeometry(layout.width,layout.depth,23,0,52),islandMat,0,0,0);

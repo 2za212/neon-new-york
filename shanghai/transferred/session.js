@@ -1,3 +1,4 @@
+import {statusMarkup} from '../status-markup.js';
 import * as T from 'three';
 import {loadPlayerAvatar} from './legacy/nyc-player-avatar.js';
 import {createInputs} from './legacy/nyc-controls.js';
@@ -22,14 +23,15 @@ export function transferredMode(value='practice'){
 // timeline and return coordinates. Legacy selectors resolve inside this host.
 function createHost(canvas){
   const doc=canvas.ownerDocument,root=doc.createElement('section'),style=doc.createElement('style');
-  root.className='transferred-ui';root.dataset.transferredHost='';root.hidden=true;
-  root.innerHTML=`<div class="transferred-toolbar"><button type="button" data-transfer="weapon">装备细剑</button><button type="button" data-transfer="arts">功法背包 · B</button><button type="button" data-transfer="pause">暂停 · Esc</button><button type="button" data-transfer="exit">返回上海</button></div>
-    <section id="pause" hidden><div class="menu-card"><h2>游戏暂停</h2><p class="menu-subtitle">副本演练</p><button id="resume" type="button">继续 →</button><button id="reset" type="button">重新挑战</button><button type="button" data-transfer="pause-exit">返回上海</button></div></section>
-    <section id="art-bar" aria-label="已携带功法" hidden><div data-art-slots></div><button type="button" data-art-open>功法背包 · B</button></section>
+  root.id='trial-hud';root.className='scroll-hud transferred-ui';root.dataset.transferredHost='';root.hidden=true;
+  root.innerHTML=`${statusMarkup('',false)}
+    <nav class="nav" aria-label="副本菜单"><button type="button" data-transfer="arts"><i class="glyph satchel"></i><span>功法背包</span></button><button type="button" data-transfer="pause"><i class="glyph tiles"></i><span>菜单</span></button></nav>
+    <section id="pause" class="modal scroll menu-card" data-page="pause" role="dialog" aria-label="副本菜单" hidden><header class="sheet-heading"><h2>已暂停</h2></header><p class="menu-subtitle"></p><button id="resume" class="primary resume" type="button">继续游戏</button><button type="button" class="menu-tile" data-transfer="weapon">装备细剑</button><button id="reset" type="button">重新挑战</button><button type="button" data-transfer="pause-exit">返回上海</button></section>
+    <div id="art-bar" class="action-wheel" hidden><div data-art-slots class="combat-dock"></div></div>
     <dialog id="art-dialog" aria-labelledby="art-title"><header><small id="art-count"></small><h2 id="art-title">功法背包</h2><button type="button" data-art-close>返回</button></header><p>先选栏位，再选择功法；选择已携带功法可交换位置。</p><div class="art-picker"></div><div class="art-list"></div><footer><span class="art-status" role="status"></span><button type="button" data-art-clear>卸下当前栏位</button></footer></dialog>
-    <div id="loading" class="transferred-loading" hidden role="status"><p>正在准备副本与角色动画…</p><button type="button" data-transfer="cancel">返回上海</button></div>`;
-  style.textContent=`.transferred-ui[hidden]{display:none!important}.transferred-ui{position:fixed;inset:0;z-index:70;pointer-events:none;color:#e6eee9;font:14px/1.5 system-ui}.transferred-ui button,.transferred-ui select{pointer-events:auto;font:inherit;min-height:40px;border:1px solid #729295;border-radius:3px;color:#e6eee9;background:#1c343deF;padding:7px 12px;cursor:pointer}.transferred-ui button:disabled{opacity:.45;cursor:default}.transferred-toolbar{position:absolute;right:14px;top:14px;display:flex;gap:8px;z-index:72}.transferred-ui #pause{position:fixed;inset:0;display:grid;place-items:center;background:#0710199c;pointer-events:auto;z-index:110}.transferred-ui #pause[hidden]{display:none}.transferred-ui .menu-card{display:flex;flex-direction:column;gap:9px;padding:24px;width:min(390px,90vw);background:#182d36;border:1px solid #729295}.transferred-ui .menu-card h2,.transferred-ui .menu-subtitle{margin:0}.transferred-ui #art-bar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto;z-index:73}.transferred-ui #art-bar[hidden]{display:none}.transferred-ui [data-art-slots]{display:flex;gap:7px}.transferred-ui [data-art-slots] button{min-width:95px;display:flex;flex-direction:column}.transferred-ui #art-dialog{width:min(880px,94vw);max-height:88vh;overflow:auto;border:1px solid #729295;background:#152933;color:#e6eee9;padding:22px;pointer-events:auto}.transferred-ui #art-dialog::backdrop{background:#050a10b0}.transferred-ui #art-dialog header{display:flex;align-items:center;gap:18px}.transferred-ui #art-dialog h2{margin:0;flex:1}.transferred-ui .art-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:15px 0}.transferred-ui .art-list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.transferred-ui .art-list button,.transferred-ui .art-picker button{display:flex;flex-direction:column;text-align:left}.transferred-ui .art-list span{font-size:12px;color:#a9c4c7}.transferred-ui [aria-pressed=true]{border-color:#edbf80;background:#3b4848}.transferred-ui #art-dialog footer{display:flex;justify-content:space-between;gap:10px;margin-top:16px}.transferred-loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:18px;background:#0b1722d9;pointer-events:auto;z-index:120}.transferred-loading[hidden]{display:none}@media(max-width:760px){.transferred-toolbar{right:8px;top:8px;gap:4px}.transferred-toolbar button{padding:5px 8px;font-size:12px}.transferred-ui #art-bar{bottom:10px;gap:4px}.transferred-ui [data-art-slots]{gap:4px}.transferred-ui [data-art-slots] button{min-width:58px;font-size:12px;padding:5px}.transferred-ui .art-list{grid-template-columns:repeat(2,1fr)}}`;
-  doc.body.append(root);doc.head.append(style);
+    <div id="loading" class="ceremony" hidden role="status"><p>正在准备副本与角色动画…</p><button type="button" data-transfer="cancel">返回上海</button></div>`;
+  style.textContent=`.transferred-ui #art-dialog{width:min(880px,94vw);max-height:88vh;overflow:auto;border:1px solid #729295;background:#152933;color:#e6eee9;padding:22px;pointer-events:auto}.transferred-ui #art-dialog::backdrop{background:#050a10b0}.transferred-ui #art-dialog header{display:flex;align-items:center;gap:18px}.transferred-ui #art-dialog h2{margin:0;flex:1}.transferred-ui .art-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:15px 0}.transferred-ui .art-list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.transferred-ui .art-list button,.transferred-ui .art-picker button{display:flex;flex-direction:column;text-align:left}.transferred-ui .art-list span{font-size:12px;color:#a9c4c7}.transferred-ui [aria-pressed=true]{border-color:#edbf80;background:#3b4848}.transferred-ui #art-dialog footer{display:flex;justify-content:space-between;gap:10px;margin-top:16px}`;
+  (doc.getElementById?.('game-ui')??doc.body).append(root);doc.head.append(style);
   const scoped={body:root,head:doc.head,defaultView:doc.defaultView,createElement:doc.createElement.bind(doc),
     querySelector:root.querySelector.bind(root),querySelectorAll:root.querySelectorAll.bind(root)};
   return {root,document:scoped,find:selector=>root.querySelector(selector),dispose(){root.remove();style.remove();}};
@@ -37,7 +39,7 @@ function createHost(canvas){
 
 /** Pure Three simulation + host input. Rendering belongs to the native bridge. */
 export function createTransferredSession({canvas,actors,world,assets,onExit=()=>{},onPause=()=>{},
-  onWorldChanged=()=>{},onStateChanged=()=>{},onEquipmentChanged=()=>{},cityMaterials,
+  onWorldChanged=()=>{},onStateChanged,onEquipmentChanged=()=>{},cityMaterials,
   avatar:providedAvatar,equipment:providedEquipment,artLoadout:providedLoadout,bossOpeningSkill}={}){
   if(!canvas?.ownerDocument)throw new TypeError('Transferred session requires the host canvas.');
   const doc=canvas.ownerDocument,win=doc.defaultView,host=createHost(canvas);
@@ -87,26 +89,26 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
   }
   function refreshEquipment(){
     const weapon=equipment?.weapon??null,button=host.find('[data-transfer=weapon]');
-    button.textContent=weapon==='rapier'?'卸下细剑':'装备细剑';button.setAttribute('aria-pressed',String(weapon==='rapier'));
+    const label=weapon==='rapier'?'卸下细剑':'装备细剑';if(button.textContent!==label){button.textContent=label;button.setAttribute('aria-pressed',String(weapon==='rapier'));}
     button.disabled=!avatar?.hasWeapon?.('rapier')||!equipment?.canChange();
-    inputs?.setWeapon(weapon);loadout?.setWeapon(weapon);
+    if(button.dataset.weapon!==(weapon??'')){button.dataset.weapon=weapon??'';inputs?.setWeapon(weapon);loadout?.setWeapon(weapon);}
   }
   function setWeapon(value){
     if(!equipment||!equipment.setWeapon(value))return false;
     avatar.setWeapon(value);clearInput();refreshEquipment();onEquipmentChanged(value);return true;
   }
   function setPaused(value){
-    paused=!!value;host.find('#pause').hidden=!paused||!active;host.root.classList.toggle('is-paused',paused);
+    paused=!!value;host.find('#pause').hidden=!paused||!active;host.root.classList.toggle('is-paused',paused);host.root.dataset.panel=String(paused);
     clearInput();inputs?.mouseLook?.setEnabled(active&&!paused&&!arena?.loading&&!arena?.caveInputLocked);
     if(paused&&active)host.find('#resume').focus({preventScroll:true});else if(active)focus();
     onPause(paused);
   }
   function attachInput(){
-    const owners=[...new Set([doc.head,doc.body,canvas.parentElement,
+    const owners=[...new Set([doc.head,doc.body,canvas.parentElement,host.root,
       host.find('[data-art-slots]'),host.find('.art-picker'),host.find('.art-list'),host.find('#resume')?.parentElement].filter(Boolean))];
     const before=new Map(owners.map(node=>[node,new Set(node.children)]));
     try{
-      inputs=createInputs(canvas,{punchEnabled:true,combatEnabled:true,artLoadout:loadout,onMouseUnlock(){
+      inputs=createInputs(canvas,{hudRoot:host.root,attackLabel:'',punchEnabled:true,combatEnabled:true,artLoadout:loadout,onMouseUnlock(){
         if(inputs?.cancelSkill()){inputs.setSkillAiming(false);return;}
         if(active&&!paused)setPaused(true);
       }});
@@ -122,7 +124,8 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
   async function enter(nextMode='practice',{enemyType}={}){
     if(disposed)throw new Error('Transferred session has been disposed.');
     if(active)return false;
-    mode=transferredMode(nextMode);const serial=++generation;active=loading=true;paused=false;host.root.hidden=false;
+    mode=transferredMode(nextMode);const serial=++generation;active=loading=true;paused=false;host.root.dataset.panel='false';host.root.hidden=false;
+    const portrait=doc.querySelector('#cultivation .realm-seal img')?.getAttribute?.('src');if(portrait)host.find('.realm-seal img').src=portrait;
     host.find('#loading').hidden=false;host.find('#pause').hidden=true;
     try{
       await init();if(serial!==generation||!active)return false;
@@ -134,7 +137,7 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
     }catch(error){
       if(serial===generation){
         try{leave({reason:'load-error',error});}
-        catch(cleanupError){onStateChanged({error:error.message,cleanupError:cleanupError.message});}
+        catch(cleanupError){onStateChanged?.({error:error.message,cleanupError:cleanupError.message});}
       }
       throw error;
     }
@@ -220,8 +223,7 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
     notifyWorld();inputs.setSkillAiming(running&&!arena.loading&&!!arena.combat.skillAiming);
     arena.afterAvatar(yaw,running&&!arena.loading);
     arena.withCamera(camera,()=>{drawCamera.copy(camera);drawCamera.updateMatrixWorld();});
-    arena.world.scene.updateMatrixWorld(true);
-    hudTime+=step;if(hudTime>.08){hudTime=0;refreshEquipment();onStateChanged(getState());}
+    hudTime+=step;if(hudTime>.08){hudTime=0;refreshEquipment();onStateChanged?.(getState());}
     return true;
   }
   function getState(){
@@ -232,7 +234,7 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
   }
   function key(event){
     if(!active||event.isComposing||event.repeat||event.ctrlKey||event.altKey||event.metaKey)return;
-    if(event.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;
+    if(event.code!=='Escape'&&event.target?.closest?.('input,textarea,select,[contenteditable=true]'))return;
     if(artPanel?.opened)return;
     if(event.code==='Escape'){
       event.preventDefault();event.stopImmediatePropagation();
@@ -252,11 +254,11 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
   listen(canvas,'pointerdown',()=>{if(active)void audio.unlock();},{passive:true});
   listen(win,'keydown',()=>{if(active)void audio.unlock();});
   host.find('#resume').onclick=()=>{setPaused(false);};
-  host.find('#reset').onclick=()=>{void retry().catch(error=>onStateChanged({error:error.message}));};
+  host.find('#reset').onclick=()=>{void retry().catch(error=>onStateChanged?.({error:error.message}));};
   host.find('[data-transfer=pause]').onclick=()=>setPaused(!paused);
   host.find('[data-transfer=weapon]').onclick=()=>setWeapon(equipment?.weapon==='rapier'?null:'rapier');
   host.find('[data-transfer=arts]').onclick=()=>artPanel?.open();
-  for(const selector of ['[data-transfer=exit]','[data-transfer=pause-exit]','[data-transfer=cancel]'])host.find(selector).onclick=()=>leave();
+  for(const selector of ['[data-transfer=pause-exit]','[data-transfer=cancel]'])host.find(selector).onclick=()=>leave();
   function dispose(){
     if(disposed)return;leave({notify:false});disposed=true;++generation;
     cleanup.splice(0).forEach(remove=>remove());arena?.dispose();audio.dispose();avatar?.group?.removeFromParent();host.dispose();restoreAssets?.();

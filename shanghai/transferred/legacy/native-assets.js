@@ -9,21 +9,22 @@ export function configureLegacyAssets(next){
   const previous=provider;provider=next;failures.length=0;
   return ()=>{if(provider===next)provider=previous;};
 }
-function call(method,path){
-  if(!provider?.[method])throw new Error('Native asset provider has no '+method+': '+path);
-  try{return provider[method](path);}
+export const legacyAssetOwner=()=>provider;
+function call(method,path,owner){
+  if(!owner?.[method])throw new Error('Native asset provider has no '+method+': '+path);
+  try{return owner[method](path);}
   catch(error){failures.push({method,path,message:error.message});throw error;}
 }
-async function read(method,path){
-  try{return await call(method,path);}
+async function read(method,path,owner=provider){
+  try{return await call(method,path,owner);}
   catch(error){if(!failures.some(value=>value.path===path&&value.message===error.message))failures.push({method,path,message:error.message});throw error;}
 }
-export const loadNativeGLTF=path=>read('loadGLTF',path);
+export const loadNativeGLTF=(path,owner)=>read('loadGLTF',path,owner);
 export const loadNativeJSON=path=>read('loadJSON',path);
 export const loadNativeTexture=path=>read('loadTexture',path);
 export const loadNativeAudio=path=>read('loadAudio',path);
-export async function nativeJSONResponse(path){
-  const data=await loadNativeJSON(path);
+export async function nativeJSONResponse(path,owner){
+  const data=await read('loadJSON',path,owner);
   return {ok:true,status:200,json:async()=>data};
 }
 export function loadNativeTextureSync(path){

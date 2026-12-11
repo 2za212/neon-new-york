@@ -5,6 +5,7 @@ export type ShanghaiEncounter = {
 };
 export type ShanghaiTransferredController = {
   readonly active: boolean;
+  readonly weapon?: null | 'rapier';
   enter(mode: string): Promise<boolean>;
   leave(): unknown;
   tick(dt: number): void;
@@ -12,7 +13,7 @@ export type ShanghaiTransferredController = {
   setPaused?(paused: boolean): void;
   setWeapon?(weapon: null | 'rapier'): boolean | Promise<boolean>;
   streetTick?(state: {
-    dt: number; position: number[]; heading: number; visible: boolean; grounded: boolean;
+    dt: number; position: number[]; heading: number; visible: boolean; grounded: boolean; nativePose: boolean;
     lean: number; bow: number; mode: string; action: string | null;
     motion: {role: string; restart: boolean; rate: number; seek: number; serial: number};
     motionSerial: number; verticalSpeed: number; velocityX: number; velocityZ: number;

@@ -18,6 +18,18 @@ function source(file:string){
  return {json,values};
 }
 describe('native actor author-source closure',()=>{
+ it('uses the Shanghai resident topology for combat, with the original UE player fit and socket skeleton',()=>{
+  const player=source('player').json,resident=source('../../actors/resident').json;
+  const mesh=(model:typeof player)=>model.meshes[0].primitives[0];
+  const positions=(model:typeof player)=>model.accessors[mesh(model).attributes.POSITION];
+  expect(positions(player).count).toBe(positions(resident).count);
+  expect(player.accessors[mesh(player).indices].count).toBe(resident.accessors[mesh(resident).indices].count);
+  expect(positions(player).count).toBeLessThan(100000);
+  expect(positions(player).min[1]).toBeCloseTo(.00250002742,8);
+  expect(positions(player).max[1]).toBeCloseTo(1.59749842,7);
+  const jointNames=(model:typeof player)=>model.skins[0].joints.map((index:number)=>model.nodes[index].name);
+  expect(jointNames(player)).toEqual(jointNames(resident));expect(jointNames(player)).toContain('hand_r');
+ });
  it('keeps all 52 player and 46 enemy motion clips with real changing joint keys',()=>{
   let count=0;
   for(const [file,asset]of Object.entries(actorAssets)){

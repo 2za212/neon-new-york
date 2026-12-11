@@ -2,7 +2,7 @@
 
 当前整合分支为 `feat/shanghai-combat-dungeons`，场景基线为远端 `art/shanghai-full-scene@0046e8e`（2026-12-10 上海全城外观与碰撞更新）。旧改动另外保存在 `feat/enemy-test-arena@2191499` 与 `feat/memory-cave-spirit@cf51919`，方便逐项追溯。
 
-在上海页面顶部打开“副本与试炼”，可进入回收通道、记忆洞窟或敌人试炼场，也可装备/卸下细剑。街区及修行的暂停菜单同样有入口。进入后上海原有探索、剧情、相机和输入暂停；返回时恢复进入前的现场，装备和四栏功法保留。街区人物和副本人物共用 UE 导出的角色与动画，角色只有一份装备状态。
+从上海网页正常进入即可播放新档住宅序幕。按 Esc 或在队友的街区、修行界面点“菜单”，可进入回收通道、记忆洞窟或敌人试炼场，也可装备、卸下细剑。试炼场的“菜单”里可以选择测试敌人，B 打开四栏功法背包。返回上海后会恢复进入前的位置、装备和功法。地面持剑使用 UE 重定向动作，城市徒手及展翼身法使用上海原生人物和动作。
 
 仍使用工程原有的 `pnpm dev` 启动方式与同一个 ForgeAX 原生画布。快速入口为 `?play=enemy-arena`、`?play=dungeon-1`、`?play=memory-cave`；`?play=memory-cave-boss` 可直接检查虚空岛神念战。
 
@@ -41,3 +41,5 @@ node --test shanghai/transferred/session.test.mjs shanghai/transferred/legacy/*.
 目前涵盖 229 项流程、碰撞、攻击判定、元素剑气、六招神念和生命周期检查。原生画面的验收记录如下。
 
 2026-12-10 整合验收：工程 206 项测试与上述 229 项逻辑检查通过，正式原生构建通过。输入流程已记录三段挥剑、Q/E/R、水火剑气、实际敌人扣血、暂停、上海回程、回收通道重试和洞窟入口；最后用 `scripts/transferred-boss-playthrough.mjs` 对修复后的蒙皮材质和光照交接复测，28 步通过，1280×720 / 1280×600 均已采图，浏览器 console/page 错误均为 0。副本各关卡的完整通关状态由逻辑回归覆盖。本地实机证据位于 `artifacts/play/scripts/transferred-boss-playthrough/`。
+
+2026-12-11 使用 `scripts/merged-scene-regression.mjs` 完成了 107 步本地硬件渲染验收。覆盖住宅序幕、持剑展翼与卸剑、试炼场六种敌人的切换、五门功法连续施放、穿过白雾换房和无敌尊上的涤魂潮。两个验收尺寸均通过布局检查。截图与报告保存在 `artifacts/play/scripts/merged-scene-regression/`。同期通过 215 项工程测试和 229 项玩法测试。

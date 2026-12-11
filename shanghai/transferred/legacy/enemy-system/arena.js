@@ -12,10 +12,11 @@ import {createMemoryCaveProgress} from './memory-cave-progress.mjs';
 import {CAVE_LAYOUT} from './memory-cave-layout.mjs';
 import {getCaveWave,getCaveEnemyDefinition} from './memory-cave-encounters.js';
 import {loadCaveSpiritEncounter} from './cave-spirit-encounter.js';
-import {createMemoryCaveOverlay} from './memory-cave-overlay.js';
+import {createCaveMistPass,createMemoryCaveOverlay} from './memory-cave-overlay.js';
 import {createDungeonRun,separateDungeonEnemies,dungeonSectors} from './dungeon.js';
 import {loadEnemyAvatar,loadEnemyManifest} from './avatar.js';
-import {createEnemyReadout,createArenaZones} from './readouts.js';
+import {createArenaZones} from './field-surfaces.js';
+import {createAttackTelegraph} from './attack-telegraph.js';
 import {createArenaUI} from './arena-ui.js';
 import {createEnemyEffects} from './effects.js';
 import {createImpactFeedback,describeImpact} from './impact.js';
@@ -39,6 +40,7 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
   const opponents=[],units=[],friends=[],status=createStatusSet(),rooms=new Map();
   const memoryCave=createMemoryCaveProgress();
   const caveOverlay=createMemoryCaveOverlay({document:uiDocument});
+  const caveMist=createCaveMistPass();
   const caveWaves=new Set(),cavePending=new Set();
   let caveNotice=null,caveNoticeTime=0,caveLoadError=false,appliedCaveState=null,spirit=null;
   let groundPitch=0,groundRoll=0;
@@ -142,8 +144,8 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
       patrolPoints:mode==='practice'&&id==='Patrol'?[{x:-3,y:0,z:-5},{x:3,y:0,z:-5}]:[],
     });
     const label=run&&id==='Overseer'?'重型清道夫':definition.name.split('·')[0];
-    const readout=createEnemyReadout(world.scene,label,model.height,{crowd:!!run||cave});
-    const unit={agent,model,readout,caveRole,caveWave,deadTime:0};world.scene.add(model.group);
+    const warning=createAttackTelegraph(world.scene);
+    const unit={agent,model,warning,caveRole,caveWave,deadTime:0};world.scene.add(model.group);
     const target={id:unitId,name:label,actor:model.group,rig:model.group.children[0],height:model.height,hitRadius:definition.hitRadius??0,maxHP:definition.maxHP,
       get hp(){return agent.hp;},get state(){return agent.state;},
       receiveDamage(amount,context){
@@ -152,21 +154,21 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
         if(dealt>0){
           const hit=describeImpact({skill:context?.skill,amount:dealt,nominal:amount,from:context?.source??motor.position,
             to:agent.position,heading:context?.heading,armored,killed:agent.hp<=0,target:unitId});
-          model.hit(hit);readout.hit(hit);
+          model.hit(hit);
           enemyEffects.contact(agent.position,model.height,hit);
           impacts.record(hit);
         }
         return dealt;
       }};
     if(definition.friendly)friends.push(unit);else{units.push(unit);opponents.push(target);}
-    model.update(0,agent.getState());readout.update(agent.getState());
+    model.update(0,agent.getState());warning.update(agent.getState());
     if(reinforcement||run||cave)agent.alertToTarget();
     return unit;
   }
   function clearUnits(){
     spirit?.dispose();spirit=null;
     retinueCast=null;terminalImpactTime=groundPitch=groundRoll=0;
-    for(const unit of [...units,...friends]){unit.model.dispose();unit.readout.dispose();}
+    for(const unit of [...units,...friends]){unit.model.dispose();unit.warning.dispose();}
     units.length=friends.length=opponents.length=0;zones?.clear();enemyEffects?.reset();attackSlots.reset();
   }
   function warmRetinue(){
@@ -186,7 +188,7 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
       const unit=units[i];
       if(unit.caveRole!=='rite-add')continue;
       unit.agent.standDown();
-      unit.model.dispose();unit.readout.dispose();
+      unit.model.dispose();unit.warning.dispose();
       const target=opponents.findIndex(o=>o.id===unit.agent.id);
       if(target>=0)opponents.splice(target,1);
       units.splice(i,1);
@@ -279,7 +281,7 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
     if(mode!=='memory-cave')ui.message('正在载入敌人模型与动画…');
     await reset();
   }
-  function leave(){active=false;++token;loading=false;cavePending.clear();caveWaves.clear();caveOverlay.hide();ui.setLoading(false);combat?.clearSceneEffects();avatar.clearAction();status.clear();clearUnits();impacts.reset();ui.showHurt(0);run=null;ui.hide();}
+  function leave(){active=false;++token;loading=false;cavePending.clear();caveWaves.clear();caveOverlay.hide();caveMist.hide();ui.setLoading(false);combat?.clearSceneEffects();avatar.clearAction();status.clear();clearUnits();impacts.reset();ui.showHurt(0);run=null;ui.hide();}
   async function reset(){
     if(mode==='memory-cave'){
       const {state}=memoryCave.retry();
@@ -453,7 +455,7 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
     caveOverlay.update(state);
     if(!combat.playerHP||caveLoadError)ui.setCaveHint(null,null);
     const alive=units.filter(unit=>unit.agent.hp>0);
-    ui.setCaveBattle({phase:state.phase,hp:combat.playerHP,loading,error:caveLoadError,trials:alive.filter(unit=>unit.caveWave!=='ranged').length,boss:spirit?.getState(),position:motor.position,yaw:viewYaw});
+    ui.setCaveBattle({phase:state.phase,hp:combat.playerHP,maxHP:combat.maxPlayerHP,loading,error:caveLoadError,trials:alive.filter(unit=>unit.caveWave!=='ranged').length,boss:spirit?.getState(),position:motor.position,yaw:viewYaw});
   }
   function interact({quiet=false}={}){
     if(mode!=='practice'||loading||player.hp<=0)return false;
@@ -517,12 +519,12 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
     if(run&&advance&&!loading&&!finished)advanceDungeon(dt);
     const states=[];
     for(const unit of [...units,...friends]){
-      const {agent,model,readout}=unit,state=agent.getState();
+      const {agent,model,warning}=unit,state=agent.getState();
       if(fighting&&state.hp<=0&&advance)unit.deadTime+=dt;
       model.group.visible=unit.deadTime<2.2;
       if(model.group.visible)model.update(advance?dt:0,state);
       if(model.siphonSocket&&state.telegraph?.kind==='Siphon'){unit.siphonOrigin??=new T.Vector3();state.siphonOrigin=model.siphonSocket.getWorldPosition(unit.siphonOrigin);}
-      readout.update(state,advance&&!loading?dt:0,!run?.finished);
+      warning.update(state,!run?.finished);
       if(!state.friendly)states.push(state);
     }
     const hazardous=run?.finished?[]:states;
@@ -539,9 +541,13 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
     withCamera(camera,draw){
       const amount=mode==='memory-cave'&&!reducedMotion?.matches?memoryCave.getState().shake:0;
       const pitch=spirit?groundPitch:0,roll=spirit?groundRoll:0;
-      if(!amount&&!pitch&&!roll)return impacts.withCamera(camera,draw);
+      const frame=()=>{
+        caveMist.update(world.scene,camera,avatar.group,mode==='memory-cave'?memoryCave.getState().fog:0,time);
+        return draw();
+      };
+      if(!amount&&!pitch&&!roll)return impacts.withCamera(camera,frame);
       const rotation=camera.quaternion.clone();
-      try{camera.rotateX(Math.sin(time*41)*.012*amount+pitch);camera.rotateZ(Math.sin(time*56)*.008*amount+roll);return impacts.withCamera(camera,draw);}
+      try{camera.rotateX(Math.sin(time*41)*.012*amount+pitch);camera.rotateZ(Math.sin(time*56)*.008*amount+roll);return impacts.withCamera(camera,frame);}
       finally{camera.quaternion.copy(rotation);camera.updateMatrixWorld();}
     },
     settleImpact(){impacts.settle();ui.showHurt(0);},
@@ -552,6 +558,6 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
     getState(){return {active,loading,mode,type:mode==='memory-cave'?mode:run?'dungeon-1':type,dungeon:run?.snapshot(units.filter(unit=>unit.agent.hp>0).length),
       cave:mode==='memory-cave'?memoryCave.getState():undefined,spirit:spirit?.getState(),energy,lightningCooldown:Math.max(0,abilityUntil-time),statuses:status.snapshot(),enemies:units.map(unit=>unit.agent.getState()),effects:enemyEffects?.getStats(),impact:impacts.snapshot(),events:events.slice(-12)};},
     setAIEnabled(value){aiEnabled=!!value;},
-    dispose(){if(active)leave();++token;for(const room of rooms.values()){room.enemyEffects.dispose?.();room.combat.clearSceneEffects();room.zones.clear();}rooms.clear();ui.dispose?.();caveOverlay.dispose?.();},
+    dispose(){if(active)leave();++token;for(const room of rooms.values()){room.enemyEffects.dispose?.();room.combat.clearSceneEffects();room.zones.clear();}rooms.clear();ui.dispose?.();caveOverlay.dispose?.();caveMist.dispose();},
   };
 }

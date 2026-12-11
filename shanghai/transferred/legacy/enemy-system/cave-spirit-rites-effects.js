@@ -58,6 +58,7 @@ function createBeacon(parent,gold) {
     void main(){float strand=smoothstep(.34,.91,cos(st.x*18.8496));
       float flame=sin(st.y*3.14159);float light=pow(max(0.,cos(st.y*9.-t*5.)),4.);
       gl_FragColor=vec4(mix(color,tip,light*.76),strand*flame*(.56+.42*light));`+colorEnd);
+  corona.userData.effectFamily="seed-corona";
   const curl=mesh(lamp,new T.PlaneGeometry(1,1,36,15),corona,6);curl.frustumCulled=false;
   const ground=group(root,'地面指引');
   const signal=shader({color:uniform(color),t:uniform(0)},ordinary,`
@@ -71,6 +72,7 @@ function createBeacon(parent,gold) {
     varying vec2 st;uniform vec3 color;uniform float t;
     void main(){float beam=.12+.56*pow(max(0.,cos(st.x*18.8496+st.y*2.-t*1.1)),9.);
       gl_FragColor=vec4(color,beam*pow(1.-st.y,1.3)*smoothstep(0.,.06,st.y));`+colorEnd);
+  beamMat.userData.effectFamily="seed-beam";
   const beam=mesh(ground,new T.CylinderGeometry(.15,.31,1,18,1,true),beamMat,4);
   beam.scale.y=gold?9:5.7;beam.position.y=beam.scale.y*.5;
   const tail=mesh(root,new T.ConeGeometry(.32,1,7,1,true).translate(0,.5,0),
@@ -135,7 +137,8 @@ function createPairedHands(root,handGeo,layout) {
         col+=vec3(.47,.82,.57)*(filaments*.63+imprint*.87+edge*.47);
         col+=vec3(.54,.30,.10)*charge*vortex;
         gl_FragColor=vec4(col,opacity*min(.94,.13+dense*.28+filaments*.35+imprint*.53+edge*.22));`+colorEnd);
-    const hand=mesh(pivot,handGeo,mat);hand.scale.set(-sign*layout.depth*.58,31.5,10);
+    mat.userData.effectFamily="clasp-hand";
+  const hand=mesh(pivot,handGeo,mat);hand.scale.set(-sign*layout.depth*.58,31.5,10);
     const dustMat=shader({t:uniform(0),breakup:uniform(0),noiseSeed:uniform(sign)},`
       attribute vec4 seed;uniform float t,breakup,noiseSeed;varying float glow;
       void main(){vec4 w=modelMatrix*vec4(position,1.);
@@ -155,6 +158,7 @@ function createPairedHands(root,handGeo,layout) {
       float rim=exp(-abs(r-t*.98)*33.);
       float sparks=pow(max(0.,cos(a*39.+sin(a*18.)*3.)),12.)*exp(-abs(r-t*.87)*9.);
       gl_FragColor=vec4(mix(vec3(.21,.77,.59),vec3(.98,.98,.75),rim),min(1.,burst*(rim+sparks+exp(-r*r*3.)*(1.-t)*.55)));`+colorEnd);
+  explosionMat.userData.effectFamily="clasp-shock";
   const shock=mesh(clasp,new T.PlaneGeometry(2,2),explosionMat,4);
   shock.rotation.x=-Math.PI/2;shock.scale.set(layout.width*.76,layout.depth*.82,1);shock.position.y=.11;
   const clashMat=shader({t:uniform(0)},ordinary,`
@@ -162,6 +166,7 @@ function createPairedHands(root,handGeo,layout) {
       float fan=pow(max(0.,sin(local.y*12.+atan(local.z,local.x)*18.)),7.);
       float bright=(1.-smoothstep(.03,.78,t))*(.30+.7*fan);
       gl_FragColor=vec4(mix(vec3(.38,.93,.76),vec3(1.,.98,.75),fan),bright*(.25+.67*(1.-abs(local.y))));`+colorEnd);
+  clashMat.userData.effectFamily="clasp-impact";
   const collision=mesh(clasp,new T.SphereGeometry(1,40,19),clashMat,4);
   const blastMat=shader({p:uniform(0),depth:uniform(layout.depth)},`
     attribute vec4 seed;uniform float p,depth;varying float light;
@@ -272,6 +277,7 @@ function createTide(root,scene,layout) {
       col+=vec3(.86,.084,.065)*(foam*(.18+.71*broken)+sprayVeins*.49+glancing*.16);
       float root=smoothstep(.0,.075,h);
       gl_FragColor=vec4(col,opacity*root*(.73+.23*backlight)*(.90+.10*lip));`+colorEnd);
+  wallMat.userData.effectFamily="tide-wall";
   const surface=mesh(tide,new T.PlaneGeometry(1,1,208,34),wallMat,2);surface.frustumCulled=false;
   const sprayMat=shader(U,`
     attribute vec4 seed;varying float v;
@@ -299,6 +305,7 @@ function createTide(root,scene,layout) {
       vec3 red=mix(vec3(.021,.001,.010),vec3(.14,.003,.022),cloud);
       red+=vec3(.27,.014,.023)*glow*(.48+.52*cloud);
       gl_FragColor=vec4(red,strength*.94);`+colorEnd,{side:T.BackSide});
+  skyMat.userData.effectFamily="tide-sky";
   const sky=mesh(tide,new T.SphereGeometry(114,30,18),skyMat,-4);
   const lightning=makeLightning(tide,layout);
   const seed=createBeacon(tide,true);
@@ -334,6 +341,7 @@ function createTide(root,scene,layout) {
       vec3 ink=mix(vec3(.055,.001,.009),vec3(.31,.010,.026),turbulence+ridge*.2);
       ink+=vec3(.66,.049,.047)*(foam+.15*ridge);
       gl_FragColor=vec4(ink,strength*min(.87,.64*mask+.32*foam));`+colorEnd);
+  floodMat.userData.effectFamily="tide-flood";
   const flood=mesh(tide,new T.PlaneGeometry(layout.width,layout.depth),floodMat,2);
   flood.rotation.x=-Math.PI/2;flood.position.y=.043;
   // The seed is world-positioned. Move it relative to the island's local

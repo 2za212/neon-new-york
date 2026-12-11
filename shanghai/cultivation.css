@@ -1,6 +1,6 @@
 @import './gamepad.css';
 
-#cultivation {
+:is(#cultivation,#trial-hud) {
   --jade: #a2e2c8;
   --gold: #efd49a;
   --pale: #faf5df;
@@ -16,18 +16,18 @@
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
-#cultivation *, #cultivation *::before, #cultivation *::after { box-sizing: border-box; }
-#cultivation[hidden], #cultivation [hidden] { display: none !important; }
-#cultivation button, #cultivation .scroll { pointer-events: auto; }
-#cultivation button {
+:is(#cultivation,#trial-hud) *, :is(#cultivation,#trial-hud) *::before, :is(#cultivation,#trial-hud) *::after { box-sizing: border-box; }
+:is(#cultivation,#trial-hud)[hidden], :is(#cultivation,#trial-hud) [hidden] { display: none !important; }
+:is(#cultivation,#trial-hud) button, :is(#cultivation,#trial-hud) .scroll { pointer-events: auto; }
+:is(#cultivation,#trial-hud) button {
   appearance: none; color: inherit; font: inherit; cursor: pointer;
   border: 1px solid #597471; border-radius: 8px; background: #213d3f; padding: 9px 13px;
 }
-#cultivation button:focus-visible { outline: 3px solid #fbdb85; outline-offset: 2px; }
-#cultivation button:disabled { opacity: .65; cursor: default; }
-#cultivation button.primary { background: var(--gold); border-color: #ffe7bb; color: #1e302a; font-weight: 700; }
-#cultivation h2 { margin: 0; font-family: "Songti SC", SimSun, serif; }
-#cultivation .glyph { display: inline-block; width: 22px; height: 22px; flex: none; background: currentColor; pointer-events: none; }
+:is(#cultivation,#trial-hud) button:focus-visible { outline: 3px solid #fbdb85; outline-offset: 2px; }
+:is(#cultivation,#trial-hud) button:disabled { opacity: .65; cursor: default; }
+:is(#cultivation,#trial-hud) button.primary { background: var(--gold); border-color: #ffe7bb; color: #1e302a; font-weight: 700; }
+:is(#cultivation,#trial-hud) h2 { margin: 0; font-family: "Songti SC", SimSun, serif; }
+:is(#cultivation,#trial-hud) .glyph { display: inline-block; width: 22px; height: 22px; flex: none; background: currentColor; pointer-events: none; }
 #cultivation .blade { clip-path: polygon(77% 0,72% 27%,38% 64%,49% 67%,54% 76%,37% 74%,31% 70%,17% 90%,20% 94%,13% 100%,4% 93%,10% 87%,14% 88%,26% 66%,18% 58%,17% 50%,29% 56%,34% 58%,59% 18%); }
 #cultivation .spark, #cultivation .star { clip-path: polygon(50% 0,61% 34%,88% 16%,73% 43%,100% 50%,70% 58%,83% 82%,58% 69%,50% 100%,41% 67%,16% 83%,29% 57%,0 50%,32% 42%,20% 18%,42% 33%); }
 #cultivation .bolt { clip-path: polygon(58% 0,86% 0,60% 39%,86% 39%,24% 100%,40% 57%,14% 57%); }
@@ -71,15 +71,15 @@
 }
 #cultivation .location { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #cultivation .location-pin { width: 7px; height: 7px; flex: none; border: 1px solid var(--gold); transform: rotate(45deg); }
-#cultivation .nav {
+:is(#cultivation,#trial-hud) .nav {
   position: absolute; right: var(--right); top: var(--top); display: flex; gap: 7px;
 }
-#cultivation .nav button {
+:is(#cultivation,#trial-hud) .nav button {
   width: 48px; min-height: 49px; display: grid; place-items: center; align-content: center; gap: 1px;
   padding: 4px; background: linear-gradient(160deg,#2b4445f5,#172c30ed);
   border: 1px solid #c4b68c; border-radius: 15px 5px; color: var(--gold); font-size: 11px;
 }
-#cultivation .nav button span { color: var(--pale); }
+:is(#cultivation,#trial-hud) .nav button span { color: var(--pale); }
 #cultivation[data-live-battle=true] [data-action=map] { display: none; }
 #cultivation .journey-card {
   position: absolute; top: calc(var(--top) + 99px); left: var(--left);
@@ -104,22 +104,22 @@
 #cultivation #cultivation-task-detail { padding: 0 10px 9px; max-height: clamp(68px,28cqh,240px); overflow: auto; overscroll-behavior: contain; }
 #cultivation .journey-card p { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
 #cultivation .choices { display: grid; gap: 4px; }
-#cultivation .choices button { min-height: 44px; padding: 4px 8px; font-size: 12px; }
+:is(#cultivation,#trial-hud) .choices button { min-height: 44px; padding: 4px 8px; font-size: 12px; }
 #cultivation .hold i { background: var(--gold); }
-#cultivation .notice {
+:is(#cultivation,#trial-hud) .notice {
   position: absolute; bottom: calc(var(--bottom) + var(--stick-size) + 25px); left: 50%; transform: translateX(-50%);
   width: max-content; max-width: min(85cqw,420px); padding: 5px 13px;
   border: 1px solid #a7ad8790; border-radius: 14px; background: #112a2ce8;
   color: #f6e7bf; text-align: center; font-size: 12px;
 }
-#cultivation .notice:empty { display: none; }
-#cultivation .enemy {
+:is(#cultivation,#trial-hud) .notice:empty { display: none; }
+:is(#cultivation,#trial-hud) .enemy {
   position: absolute; top: calc(var(--top) + 61px); right: var(--right); max-width: min(43cqw,330px);
   padding: 5px 9px; white-space: pre-line; color: #ffe3bd; background: #372426e8; border-right: 2px solid #e9aa82;
   font-size: 12px; border-radius: 5px 0 0 5px;
 }
-#cultivation .action-wheel { position: absolute; inset: 0; pointer-events: none; }
-#cultivation .orb {
+:is(#cultivation,#trial-hud) .action-wheel { position: absolute; inset: 0; pointer-events: none; }
+:is(#cultivation,#trial-hud) .orb {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   position: absolute; right: calc(var(--right) + 4px); bottom: calc(var(--bottom) + 4px);
   width: var(--skill); height: var(--skill); padding: 3px; border-radius: 50%;
@@ -127,79 +127,79 @@
   border: 1px solid #c4d2b6; box-shadow: inset 0 0 0 3px #1b3335,inset 0 0 0 4px #a9c1aa77,0 2px 8px #1123234d;
   touch-action: none; color: var(--jade); font-size: 12px; line-height: 1.12;
 }
-#cultivation .orb span { color: var(--pale); font-weight: 650; }
-#cultivation .orb small { font: 10px/1.1 system-ui,sans-serif; color: #e9ddbc; }
-#cultivation .orb small:empty { display: none; }
-#cultivation .orb .glyph { width: 20px; height: 20px; margin: 1px 0; }
-#cultivation .touch-interact, #cultivation [data-code=KeyJ] {
+:is(#cultivation,#trial-hud) .orb span { color: var(--pale); font-weight: 650; }
+:is(#cultivation,#trial-hud) .orb small { font: 10px/1.1 system-ui,sans-serif; color: #e9ddbc; }
+:is(#cultivation,#trial-hud) .orb small:empty { display: none; }
+:is(#cultivation,#trial-hud) .orb .glyph { width: 20px; height: 20px; margin: 1px 0; }
+:is(#cultivation,#trial-hud) .touch-interact, :is(#cultivation,#trial-hud) [data-code=KeyJ] {
   width: var(--attack); height: var(--attack);
   border-color: #ebcc8c; color: #ffe2a5;
   background: radial-gradient(circle at 42% 23%,#69745aee,#334c42ee 59%,#213b37f5);
   box-shadow: inset 0 0 0 3px #2e453a,inset 0 0 0 4px #e0c78a9c,0 2px 9px #10222266;
 }
-#cultivation [data-code=KeyJ] .glyph, #cultivation .touch-interact .glyph { width: 30px; height: 30px; }
-#cultivation .touch-interact:disabled { opacity: .8; }
-#cultivation .combat-dock button:not(.is-ready) { filter: saturate(.4); color: #c0c7b3; }
-#cultivation .orb[data-held] { border-color: #fff8d6; background: #557166; transform: scale(.94); }
-#cultivation [data-code=KeyK] { right: calc(var(--right) + var(--attack) + var(--gap)); }
-#cultivation [data-code=KeyQ], #cultivation .action-wheel:has(.combat-dock:not([hidden])) .touch-interact {
+:is(#cultivation,#trial-hud) [data-code=KeyJ] .glyph, :is(#cultivation,#trial-hud) .touch-interact .glyph { width: 30px; height: 30px; }
+:is(#cultivation,#trial-hud) .touch-interact:disabled { opacity: .8; }
+:is(#cultivation,#trial-hud) .combat-dock button:not(.is-ready) { filter: saturate(.4); color: #c0c7b3; }
+:is(#cultivation,#trial-hud) .orb[data-held]:not([data-held=false]) { border-color: #fff8d6; background: #557166; transform: scale(.94); }
+:is(#cultivation,#trial-hud) [data-code=KeyK] { right: calc(var(--right) + var(--attack) + var(--gap)); }
+:is(#cultivation,#trial-hud) [data-code=KeyQ], :is(#cultivation,#trial-hud) .action-wheel:has(.combat-dock:not([hidden])) .touch-interact {
   bottom: calc(var(--bottom) + var(--attack) + var(--gap)); width: var(--skill); height: var(--skill);
 }
-#cultivation .action-wheel:has(.combat-dock:not([hidden])) .touch-interact .glyph { width: 19px; height: 19px; }
-#cultivation [data-code=KeyR] { right: calc(var(--right) + var(--skill) + var(--gap) + 5px); bottom: calc(var(--bottom) + var(--skill) + var(--gap) + 7px); }
-#cultivation [data-code^=Digit] {
+:is(#cultivation,#trial-hud) .action-wheel:has(.combat-dock:not([hidden])) .touch-interact .glyph { width: 19px; height: 19px; }
+:is(#cultivation,#trial-hud) [data-code=KeyR] { right: calc(var(--right) + var(--skill) + var(--gap) + 5px); bottom: calc(var(--bottom) + var(--skill) + var(--gap) + 7px); }
+:is(#cultivation,#trial-hud) [data-code^=Digit] {
   right: auto; left: calc(var(--left) + 6px); bottom: calc(var(--bottom) + var(--stick-size) + 17px);
   width: 49px; height: 49px; line-height: 1; font-size: 10px;
 }
-#cultivation [data-code=Digit2] { left: calc(var(--left) + 60px); }
-#cultivation [data-code=Digit3] { left: calc(var(--left) + 114px); }
-#cultivation [data-code=Digit4] { left: calc(var(--left) + 168px); }
-#cultivation [data-code=Digit5] { left: calc(var(--left) + 222px); }
-#cultivation .rift-progress {
+:is(#cultivation,#trial-hud) [data-code=Digit2] { left: calc(var(--left) + 60px); }
+:is(#cultivation,#trial-hud) [data-code=Digit3] { left: calc(var(--left) + 114px); }
+:is(#cultivation,#trial-hud) [data-code=Digit4] { left: calc(var(--left) + 168px); }
+:is(#cultivation,#trial-hud) [data-code=Digit5] { left: calc(var(--left) + 222px); }
+:is(#cultivation,#trial-hud) .rift-progress {
  position:absolute;top:var(--quest-top);right:var(--right);max-width:var(--corner-width);
  padding:5px 9px;border:1px solid #a998636b;border-radius:3px;background:#192e2aeb;color:#eee0b7;
  font-size:12px;pointer-events:none;
 }
-#cultivation[data-live-battle=true]:has(.rift-progress:not([hidden])) .journey-card {top:calc(var(--quest-top) + 32px);}
-#cultivation [data-code^=Digit] .glyph { width: 13px; height: 13px; }
-#cultivation [data-code=Digit1] .glyph { color: #f0ad91; }
-#cultivation .modal, #cultivation .ceremony {
+:is(#cultivation,#trial-hud)[data-live-battle=true]:has(.rift-progress:not([hidden])) .journey-card {top:calc(var(--quest-top) + 32px);}
+:is(#cultivation,#trial-hud) [data-code^=Digit] .glyph { width: 13px; height: 13px; }
+:is(#cultivation,#trial-hud) [data-code=Digit1] .glyph { color: #f0ad91; }
+:is(#cultivation,#trial-hud) .modal, :is(#cultivation,#trial-hud) .ceremony {
   pointer-events: auto; overflow: auto; overscroll-behavior: contain; color: var(--pale);
   border: 1px solid #9caa8c; border-top: 2px solid var(--gold); border-radius: 16px;
   background: linear-gradient(145deg,#223e3d,#112b30 68%);
   box-shadow: 0 8px 36px #05151980; scrollbar-width: thin;
 }
-#cultivation .modal {
+:is(#cultivation,#trial-hud) .modal {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(550px,88cqw);
   max-height: calc(100% - var(--top) - var(--bottom)); padding: 18px 20px;
 }
-#cultivation .modal h2 { font-size: 21px; padding-right: 55px; color: #fff0c7; margin: 0 0 12px; }
-#cultivation .modal h3 { margin: 15px 0 5px; color: var(--jade); font-size: 16px; }
-#cultivation .modal p { color: var(--muted); margin: 6px 0 12px; white-space: pre-line; }
-#cultivation .modal button, #cultivation .ceremony button { min-height: 44px; }
-#cultivation .modal button { margin: 0 5px 6px 0; }
-#cultivation .modal .sheet-heading {
+:is(#cultivation,#trial-hud) .modal h2 { font-size: 21px; padding-right: 55px; color: #fff0c7; margin: 0 0 12px; }
+:is(#cultivation,#trial-hud) .modal h3 { margin: 15px 0 5px; color: var(--jade); font-size: 16px; }
+:is(#cultivation,#trial-hud) .modal p { color: var(--muted); margin: 6px 0 12px; white-space: pre-line; }
+:is(#cultivation,#trial-hud) .modal button, :is(#cultivation,#trial-hud) .ceremony button { min-height: 44px; }
+:is(#cultivation,#trial-hud) .modal button { margin: 0 5px 6px 0; }
+:is(#cultivation,#trial-hud) .modal .sheet-heading {
   position: sticky; top: -1px; z-index: 1; display: flex; justify-content: space-between; align-items: center;
   padding: 0 0 8px; gap: 8px; margin: 0 0 10px; background: #203b3b; border-bottom: 1px solid #9caa8c55;
 }
-#cultivation .sheet-heading h2 { margin: 0; padding: 0; }
-#cultivation .modal .dialog-close { margin: 0; min-width: 48px; flex: none; }
-#cultivation .modal[data-page=pause] { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
-#cultivation .modal[data-page=pause] :is(header,p,.resume) { grid-column: 1 / -1; }
-#cultivation .modal[data-page=pause] button { margin: 0; }
-#cultivation .modal[data-page=pause] .menu-tile { color: #f1e3bd; border-color: #a69974; }
-#cultivation .ceremony { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(450px,86cqw); padding: 22px; text-align: center; }
-#cultivation .ceremony .hold { margin: 14px 0; height: 4px; background: #061f24; }
-#cultivation .ceremony .hold i { display: block; height: 100%; }
-#cultivation[data-panel=true] { background: #061b20a6; pointer-events: auto; }
-#cultivation[data-panel=true] > :not(.modal,.ceremony) { display: none; }
+:is(#cultivation,#trial-hud) .sheet-heading h2 { margin: 0; padding: 0; }
+:is(#cultivation,#trial-hud) .modal .dialog-close { margin: 0; min-width: 48px; flex: none; }
+:is(#cultivation,#trial-hud) .modal[data-page=pause] { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+:is(#cultivation,#trial-hud) .modal[data-page=pause] :is(header,p,.resume) { grid-column: 1 / -1; }
+:is(#cultivation,#trial-hud) .modal[data-page=pause] button { margin: 0; }
+:is(#cultivation,#trial-hud) .modal[data-page=pause] .menu-tile { color: #f1e3bd; border-color: #a69974; }
+:is(#cultivation,#trial-hud) .ceremony { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(450px,86cqw); padding: 22px; text-align: center; }
+:is(#cultivation,#trial-hud) .ceremony .hold { margin: 14px 0; height: 4px; background: #061f24; }
+:is(#cultivation,#trial-hud) .ceremony .hold i { display: block; height: 100%; }
+:is(#cultivation,#trial-hud)[data-panel=true] { background: #061b20a6; pointer-events: auto; }
+:is(#cultivation,#trial-hud)[data-panel=true] > :not(.modal,.ceremony) { display: none; }
 #cultivation[data-awake=false] .journey-status { display: none; }
 #cultivation[data-awake=false] .location-tag { top: var(--top); }
 #cultivation[data-awake=false] .journey-card { top: calc(var(--top) + 49px); }
 #cultivation .journey-card p:empty,
 #cultivation .choices:empty,
 #cultivation #cultivation-task-detail:has(p:empty):has(.choices:empty) { display: none; }
-#cultivation :is(.journey-status,.location-tag,.journey-card,.nav button) {
+:is(#cultivation,#trial-hud) :is(.journey-status,.location-tag,.journey-card,.nav button) {
   background: #191c2eea;
   border: 1px solid #ffffff30;
   border-radius: 5px;
@@ -208,27 +208,27 @@
   left: var(--left); padding: 5px 12px; color: var(--hud-ink);
   font-size: 13px;
 }
-#cultivation .nav button { color: var(--hud-accent); }
+:is(#cultivation,#trial-hud) .nav button { color: var(--hud-accent); }
 #cultivation .quest-mark, #cultivation .location-pin { border-color: var(--hud-accent); }
 #cultivation .quest-mark::after { background: var(--hud-accent); }
-#cultivation .modal {
+:is(#cultivation,#trial-hud) .modal {
   background: var(--hud-panel); border-color: var(--hud-border);
   border-top-color: var(--hud-accent); border-radius: 8px;
 }
-#cultivation :is(.modal,.journey-card) button:not(.task-toggle,.plan-link,.primary) {
+:is(#cultivation,#trial-hud) :is(.modal,.journey-card) button:not(.task-toggle,.plan-link,.primary) {
   background: var(--hud-surface); border-color: var(--hud-border);
 }
 #cultivation .primary { background: var(--hud-accent); border-color: var(--hud-accent); color: #281c24; }
 @container game-screen (orientation:portrait) and (max-width:700px) {
-  #cultivation { --status-width: clamp(184px,56cqw,235px); }
+  :is(#cultivation,#trial-hud) { --status-width: clamp(184px,56cqw,235px); }
   #cultivation .stage { white-space: nowrap; font-size: 16px; }
   #cultivation .journey-card { width: clamp(150px,46cqw,215px); }
-  #cultivation .modal { left: 0; right: 0; top: auto; bottom: 0; width: 100%; transform: none; border-radius: 20px 20px 0 0; padding: 20px var(--right) var(--bottom) var(--left); max-height: 84%; }
-  #cultivation .notice { bottom: calc(var(--bottom) + var(--attack) + var(--skill) + 25px); }
+  :is(#cultivation,#trial-hud) .modal { left: 0; right: 0; top: auto; bottom: 0; width: 100%; transform: none; border-radius: 20px 20px 0 0; padding: 20px var(--right) var(--bottom) var(--left); max-height: 84%; }
+  :is(#cultivation,#trial-hud) .notice { bottom: calc(var(--bottom) + var(--attack) + var(--skill) + 25px); }
 }
 @container game-screen (max-height:480px) and (orientation:landscape) {
   #cultivation .journey-card { top: calc(var(--top) + 88px); }
   #cultivation .location-tag { top: calc(var(--top) + 63px); }
   #cultivation #cultivation-task-detail { max-height: min(25cqh,calc(100cqh - 245px)); }
-  #cultivation .notice { bottom: var(--bottom); max-width: 36cqw; }
+  :is(#cultivation,#trial-hud) .notice { bottom: var(--bottom); max-width: 36cqw; }
 }

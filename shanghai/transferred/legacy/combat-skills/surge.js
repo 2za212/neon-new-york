@@ -27,7 +27,7 @@ export function createReadableSurge(group){
   }
   const palmFlash=flare(0x8cefff,10),contactFlash=flare(0xffbb71,10);
   const wristLight=new T.PointLight(0x62ddff,0,1.75,2),crestLight=new T.PointLight(0x52caff,0,2.45,2);
-  group.parent.add(wristLight,crestLight);
+  group.add(wristLight,crestLight);
   function setFlash(mesh,strength,center,size,camera){
     mesh.visible=strength>.008;
     if(!mesh.visible)return;

@@ -224,7 +224,8 @@ function createVeil(group,uniforms){
           #include <colorspace_fragment>
         }`,
     });
-    const veil=new T.Mesh(geometry,material);veil.frustumCulled=false;veil.renderOrder=1;veil.scale.setScalar(auraScale);group.add(veil);materials.push(material);
+    material.userData.effectFamily="spirit-veil";
+  const veil=new T.Mesh(geometry,material);veil.frustumCulled=false;veil.renderOrder=1;veil.scale.setScalar(auraScale);group.add(veil);materials.push(material);
   }
   return ()=>{geometry.dispose();for(const m of materials)m.dispose();};
 }
@@ -289,7 +290,8 @@ function createMistBanks(group,uniforms){
           #include <colorspace_fragment>
         }`,
     });
-    const cloud=new T.Mesh(geometry,mat);cloud.frustumCulled=false;cloud.renderOrder=layer?2:-4;
+    mat.userData.effectFamily="spirit-cloud";
+  const cloud=new T.Mesh(geometry,mat);cloud.frustumCulled=false;cloud.renderOrder=layer?2:-4;
     group.add(cloud);layers.push(cloud);
   }
   return ()=>{for(const cloud of layers){cloud.geometry.dispose();cloud.material.dispose();}};

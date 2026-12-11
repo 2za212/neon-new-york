@@ -1,5 +1,5 @@
 #app { touch-action: none; }
-:is(#cultivation,#city-journey) {
+:is(#cultivation,#city-journey,#trial-hud) {
   --edge: clamp(12px, 2.6cqmin, 26px);
   --left: max(var(--edge), env(safe-area-inset-left));
   --right: max(var(--edge), env(safe-area-inset-right));

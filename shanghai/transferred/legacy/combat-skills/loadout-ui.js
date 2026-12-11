@@ -32,7 +32,7 @@ export function createArtLoadoutUI({loadout,inputs,canvas,enabled,canOpen,isPaus
   }
   for(const [index,key] of slotKeys.entries()){
     const cast=doc.createElement('button');
-    cast.type='button';
+    cast.type='button';cast.className='orb is-ready';cast.dataset.code='Digit'+(index+1);
     bar.querySelector('[data-art-slots]').append(cast);
     inputs.bindArtSlot(cast,index);
     const choose=buttonIn(picker,()=>{
@@ -95,7 +95,7 @@ export function createArtLoadoutUI({loadout,inputs,canvas,enabled,canOpen,isPaus
   listen(dialog.querySelector('[data-art-close]'),'click',close);
   listen(dialog,'cancel',event=>{event.preventDefault();close();});
   menuOpen.addEventListener('click',open);
-  listen(bar.querySelector('[data-art-open]'),'click',open);
+  const opener=bar.querySelector('[data-art-open]');if(opener)listen(opener,'click',open);
   const onKey=event=>{
     if(disposed)return;
     if(event.isComposing||event.ctrlKey||event.metaKey||event.altKey)return;

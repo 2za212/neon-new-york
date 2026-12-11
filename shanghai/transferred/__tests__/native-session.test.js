@@ -47,6 +47,24 @@ it('runs transferred session with official source-decoded native actor payloads 
   captureShaders(session.scene,'dungeon');
   expect(session.getState().mode).toBe('dungeon');expect(session.getState().assets.failures).toEqual([]);
   expect(await session.retry()).toBe(true);session.leave();
+  expect(await session.enter('memory-cave')).toBe(true);
+  const toGate=(input,done,maxFrames)=>{for(let i=0;i<maxFrames&&!done();i++)session.tick(1/60,{input,impulse:{lookX:0,lookY:0}});expect(done()).toBe(true);};
+  const fork=session.scene;
+  toGate({moveX:0,moveZ:1,sprint:true},()=>session.motor.position.z<=-7,480);
+  toGate({moveX:-1,moveZ:1,sprint:true},()=>session.arena.caveViewState.phase==='fog-in',300);
+  const renderedSubject=[];
+  session.avatar.group.traverse(node=>{if(node.isSkinnedMesh)renderedSubject.push([node,node.material]);});
+  expect(renderedSubject.length).toBeGreaterThan(0);
+  advance(50);expect(session.arena.caveViewState.fog).toBeGreaterThan(.35);
+  expect(session.scene.getObjectByName('白雾过门')?.material.uniforms.gateMist.value).toBeCloseTo(session.arena.caveViewState.fog);
+  expect(renderedSubject.every(([node])=>transferredShaderKind(node.material)==='mist-subject')).toBe(true);
+  toGate({},()=>session.arena.caveViewState.phase==='fog-out',180);
+  expect(session.scene).not.toBe(fork);expect(fork.getObjectByName('白雾过门')).toBeUndefined();
+  expect(session.scene.getObjectByName('白雾过门')?.material.uniforms.gateMist.value).toBe(1);
+  advance(140);expect(session.arena.caveViewState.phase).toBe('door');
+  expect(session.scene.getObjectByName('白雾过门')).toBeUndefined();
+  expect(renderedSubject.every(([node,material])=>node.material===material)).toBe(true);
+  session.leave();
   expect(await session.enter('memory-cave-boss')).toBe(true);advance(125,{moveX:0,moveZ:1,sprint:true});
   await vi.waitFor(()=>expect(session.arena.spiritViewState).toBeTruthy(),{timeout:5000});advance(2);
   expect(session.getState().mode).toBe('memory-cave-boss');expect(session.arena.spiritViewState).toBeTruthy();
@@ -67,6 +85,10 @@ it('runs transferred session with official source-decoded native actor payloads 
    }}finally{encounter.dispose();}
   }
   expect(required.filter(skill=>!covered.has(skill))).toEqual([]);
+  const spellKinds=new Set([...shaders.values()].map(row=>row.kind));
+  for(const kind of ['spirit-cloud','spirit-aura','spirit-veil','spirit-body','seal-hand','clasp-hand','ember-shield','returning-pearl','star-pillar','seed-corona','seed-beam','clasp-shock','clasp-impact','tide-wall','tide-sky','tide-flood','island-sky']){
+   expect(spellKinds.has(kind),kind+' needs its own native surface').toBe(true);
+  }
   const scene=new T.Scene(),target=new T.Group();target.add(new T.Group());target.position.z=-4;scene.add(target);
   const plan={from:new T.Vector3(),to:new T.Vector3(0,0,-4),forward:new T.Vector3(0,0,-1),side:new T.Vector3(1,0,0),target,beamEnd:new T.Vector3(0,0,-7)};
   const palm=new T.Vector3(0,1.1,-.3);
@@ -83,7 +105,7 @@ it('runs transferred session with official source-decoded native actor payloads 
   expect([...shaders.values()].filter(row=>row.kind===null).map(row=>({key:row.key,labels:row.labels,uniformKeys:row.uniformKeys}))).toEqual([]);
   expect(native.requests.some(request=>request.kind==='texture')).toBe(true);expect(fetch).not.toHaveBeenCalled();
   const audio=await actors.loadAudio('./ue-rapier/effects/rapier-swings.wav');expect(new TextDecoder().decode(audio.slice(0,4))).toBe('RIFF');
-  expect(exits).toHaveLength(2);
+  expect(exits).toHaveLength(3);
  }finally{session.dispose();actors.dispose();fetch.mockRestore();vi.unstubAllGlobals();}
  expect(native.records.size).toBe(0);expect(dom.document.body.children).toHaveLength(0);expect(dom.win.listeners.size).toBe(0);
 },30000);

@@ -1,5 +1,4 @@
 import {mainObjective} from './journey-objectives.js';
-import {transferredEntrances} from './transferred/host.js';
 import {renderFieldGuide,renderRiftDirectory} from './field-guide.js';
 import {atDesk,goldenTraits,jobs,offices,realmTraits,safeStudy,trackedPlace} from './field-guide-rules.js';
 import {citySupport,nearbyCitySeat,isRiverWater,waterLevel,resolveCityStops} from './city-surfaces.js';
@@ -230,12 +229,13 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   });
  }
  function menu(){
+  if(!enabled){root.hidden=false;root.dataset.overlay='true';}
   currentPanel='menu';
   heading('菜单','');
   button('继续游戏',dismiss).className='primary';
   if(data().stage===0)button('技法',()=>characterPage('skills'));
   button('修行手册',()=>guide(data().tasksSuspended?'realm':'tasks'));
-  if(j().transferredAvailable())for(const entrance of transferredEntrances){const entry=button(entrance.title,()=>{void j().openTransferred(entrance.mode);});entry.disabled=!j().canEnterTransferred();}
+  if(j().transferredAvailable())j().buildTransferMenu(button);
   if(!data().tasksSuspended&&data().flags.field)button('修行打算',plan);
   button('操作',()=>{
    currentPanel='controls';
@@ -608,5 +608,5 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   }
   yards.set(id,null);return null;
  }
- return {stick,enterResidence,canBoard:()=>!currentPanel&&!sense,explore,advanceSense,updateMarkers(p){if(p)markers.update(data().discoveredRifts,p.x,p.z);else markers.clear();},enterRoof,battleYard,show,hide,map,previewMap,materials,tick,key,save,active:()=>enabled,stops,root,inspect:()=>enabled?{target,flight:flight.phase||null,portal:closestEntrance(data().discoveredRifts,position().x,position().z)?.id,roof:roof.phase||null,nearest:nearest?.id,panel:currentPanel,senseRadius:sense?.radius??null,distance:nearest?Math.hypot(position().x-nearest.x,position().z-nearest.z):null}:null,dispose(){roof.dispose();hide();window.removeEventListener('pagehide',saveOnHide);root.remove();}};
+ return {menu,transferFeedback(text){const message=document.createElement("p");message.setAttribute("role","status");message.textContent=text;box.append(message);},stick,enterResidence,canBoard:()=>!currentPanel&&!sense,explore,advanceSense,updateMarkers(p){if(p)markers.update(data().discoveredRifts,p.x,p.z);else markers.clear();},enterRoof,battleYard,show,hide,map,previewMap,materials,tick,key,save,active:()=>enabled,stops,root,inspect:()=>enabled?{target,flight:flight.phase||null,portal:closestEntrance(data().discoveredRifts,position().x,position().z)?.id,roof:roof.phase||null,nearest:nearest?.id,panel:currentPanel,senseRadius:sense?.radius??null,distance:nearest?Math.hypot(position().x-nearest.x,position().z-nearest.z):null}:null,dispose(){roof.dispose();hide();window.removeEventListener('pagehide',saveOnHide);root.remove();}};
 }

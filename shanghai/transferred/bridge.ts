@@ -1,14 +1,15 @@
 import type {World,EntityHandle} from '@forgeax/engine/ecs';
-import type {AssetRegistry} from '@forgeax/engine/assets-runtime';
-import type {AssetHandle,MaterialAsset,MaterialValue,MeshAsset,TextureAsset} from '@forgeax/engine/types';
+import type {AssetRegistry,MeshRange} from '@forgeax/engine/assets-runtime';
+import type {AssetHandle,MaterialAsset,MaterialPass,MaterialValue,MeshAsset,TextureAsset} from '@forgeax/engine/types';
 import {RenderQueue} from '@forgeax/engine/types';
 import {Transform} from '@forgeax/engine/scene';
-import {Camera,MeshFilter,MeshRenderer,Instances,Materials,Visibility,VisibilityStateValue,ShadowParticipation,
+import {Layer,Camera,MeshFilter,MeshRenderer,Instances,Materials,Visibility,VisibilityStateValue,ShadowParticipation,
  CanvasTexture,DirectionalLight,PointLight,SpotLight,Skylight,Fog,FogModeValue,perspective,orthographic,
  setActiveCamera,getActiveCamera,TONEMAP_ACES_FILMIC,Points,PointShapeValue,PointSizeUnitsValue,
  Lines,LineWidthUnitsValue,LineCapValue} from '@forgeax/engine/render';
 import {createPlaneGeometry} from '@forgeax/engine/geometry';
-import {identity,lane,nativeTransform,projectGeometry,mergeProjectedGeometry,geometryRevision,type GeometryLike,type MatrixLike,type V3} from './bridge-geometry.ts';
+import {createColoredInstanceStream} from './instance-colors.ts';
+import {identity,lane,floats,nativeTransform,projectGeometry,activeGeometry,mergeProjectedGeometry,geometryRevision,type GeometryLike,type AttributeLike,type MatrixLike,type V3} from './bridge-geometry.ts';
 
 // Structural Three interfaces deliberately keep the bridge renderer-independent.
 // Three is the CPU graph/animation producer, never a WebGL renderer here.
@@ -51,9 +52,11 @@ export interface NativeBridgeOptions {
  customDeformGeometry?:(material:LegacyMaterial,geometry:GeometryLike,node:LegacyNode,camera:LegacyNode,context:{instanceIndex?:number})=>GeometryLike|undefined;
  actors?:{syncActor(proxy:LegacyNode):unknown;releaseActor(proxy:LegacyNode):void};
 }
-type MeshRecord={handle:AssetHandle<'mesh'>;revision:string;used:number};
+type MeshRecord={handle:AssetHandle<'mesh'>;revision:string;used:number;
+ streams?:{layout:string;attributes:Map<AttributeLike,number>};
+ colors?:{stream:NonNullable<ReturnType<typeof createColoredInstanceStream>>;revision:string}};
 type MaterialRecord=NativeMaterialBinding&{signature?:string;used:number;synced?:number;material:LegacyMaterial;node:LegacyNode};
-type Batch={id:EntityHandle;mesh:AssetHandle<'mesh'>;materials:AssetHandle<'material'>[];transforms:number[];used:number;version:string};
+type Batch={id:EntityHandle;mesh:AssetHandle<'mesh'>;materials:AssetHandle<'material'>[];transforms:number[];used:number;previous?:Float32Array;visible:boolean};
 type TextureRecord={texture:CanvasTexture;version:number;used:number};
 const colour=(value:Colour|undefined,fallback=1):[number,number,number]=>value?[value.r,value.g,value.b]:[fallback,fallback,fallback];
 const finite=(value:number|undefined,fallback:number)=>Number.isFinite(value)?value!:fallback;
@@ -71,12 +74,12 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
  let disposed=false,frame=0,scene:LegacyNode|undefined,camera:LegacyNode|undefined,active=true,hasActivated=false;
  let previousCamera=getActiveCamera(world);const cameraOwned=options.cameraEntity===undefined;
  const cameraEntity=options.cameraEntity??world.spawn({component:Transform,data:{}},{component:Camera,data:perspective({fov:Math.PI/3,aspect:1.6,near:.05,far:4000})}).unwrap();
- const geometries=new Map<string,MeshRecord>(),materials=new Map<LegacyMaterial,MaterialRecord>(),batches=new Map<string,Batch>();
+ const geometries=new Map<string,MeshRecord>(),materials=new Map<number,MaterialRecord>(),batches=new Map<string,Batch>();
  const textures=new Map<LegacyTexture,TextureRecord>(),lights=new Map<LegacyNode,{id:EntityHandle;used:number}>();
  const dataTextures=new Map<LegacyTexture,{handle:AssetHandle<'texture'>;version:number;used:number}>();
  const samplers=new Map<string,{handle:AssetHandle<'sampler'>;used:number}>();
  const actorProxies=new Map<LegacyNode,number>(),attached=new Map<LegacyNode,{entity:EntityHandle;owned:boolean;used:number}>();
- const ids=new WeakMap<object,number>();let sequence=0,fogEntity:EntityHandle|undefined,skylightEntity:EntityHandle|undefined;
+ const ids=new WeakMap<object,number>(),instanceTransform=new Float32Array(16);let sequence=0,fogEntity:EntityHandle|undefined,skylightEntity:EntityHandle|undefined;
  let ambientIntensity=0,ambientSources=0;
  const ambientColour:[number,number,number]=[0,0,0],ambientGround:[number,number,number]=[0,0,0];
  const warnings=new Set<string>();let visited=0,meshCount=0,instanceCount=0,skippedSkins=0;
@@ -121,7 +124,7 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
   if(record.version!==(texture.version??0)){record.texture.update();record.version=texture.version??0;}
   record.used=frame;return {source:record.texture.source,...reference};
  }
- function materialAsset(material:LegacyMaterial):MaterialAsset {
+ function materialAsset(material:LegacyMaterial,skinned:boolean):MaterialAsset {
   const transparent=!!material.transparent,additive=material.blending===2;
   const renderState={cullMode:material.side===2?'none' as const:material.side===1?'front' as const:'back' as const,
    depthWriteEnabled:material.depthWrite??!transparent,depthCompare:material.depthTest===false?'always' as const:'less-equal' as const,
@@ -131,12 +134,20 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
   const common={renderState,queue:transparent||additive?RenderQueue.Transparent:RenderQueue.Geometry,
    ...(material.map?{baseColorTexture:resolveTexture(material.map)}:{}),...(material.alphaMap?{alphaTexture:resolveTexture(material.alphaMap)}:{}),alphaCutoff:material.alphaTest??0};
   const rgba:[number,number,number,number]=[...colour(material.color),finite(material.opacity,1)];
-  if(!(material.isMeshStandardMaterial||material.isMeshPhysicalMaterial||material.isMeshPhongMaterial))return Materials.unlit(rgba,common);
-  return Materials.standard({...common,baseColor:rgba,metallic:finite(material.metalness,0),
+  const lit=!!(material.isMeshStandardMaterial||material.isMeshPhysicalMaterial||material.isMeshPhongMaterial);
+  if(!lit&&!skinned)return Materials.unlit(rgba,common);
+  const standard=Materials.standard({...common,baseColor:rgba,metallic:finite(material.metalness,0),
    roughness:finite(material.roughness,material.shininess===undefined?.8:Math.sqrt(2/(material.shininess+2))),
-   emissive:colour(material.emissive,0),emissiveIntensity:finite(material.emissiveIntensity,1),
+   emissive:!lit&&skinned?colour(material.color):colour(material.emissive,0),emissiveIntensity:finite(material.emissiveIntensity,1),
    ...(material.normalMap?{normalTexture:resolveTexture(material.normalMap)}:{}),
    ...(material.emissiveMap?{emissiveTexture:resolveTexture(material.emissiveMap)}:{})});
+  if(!skinned||!standard.passes)return standard;
+  // Use the same built-in skin modules as the imported glTF body. Runtime
+  // recolouring and the two-slot foundry shell need no custom Surface compile.
+  const skinPass=(pass:MaterialPass):MaterialPass=>({...pass,program:{
+   module:pass.name==='shadow-caster'?'forgeax::default-shadow-caster':'forgeax::pbr-skin',
+   fragmentEntry:pass.program.fragmentEntry}});
+  const [first,...others]=standard.passes;return {...standard,passes:[skinPass(first),...others.map(skinPass)]};
  }
  function materialSignature(material:LegacyMaterial){
   return JSON.stringify([colour(material.color),colour(material.emissive,0),material.opacity,material.transparent,material.blending,material.side,
@@ -144,24 +155,27 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
    ...[material.map,material.alphaMap,material.normalMap,material.emissiveMap].map(t=>t?[objectId(t),t.version,t.offset?.x,t.offset?.y,t.repeat?.x,t.repeat?.y,t.rotation]:null)]);
  }
  function nativeMaterial(material:LegacyMaterial,node:LegacyNode):MaterialRecord {
-  let record=materials.get(material);
+  const skinned=!!node.isSkinnedMesh,key=objectId(material)*2+Number(skinned);
+  let record=materials.get(key);
   if(!record){
    if(material.isShaderMaterial){
     const resolved=options.resolveShaderMaterial?.(material,node,{geometryMode:mode(material),assets,resolveTexture});
     if(!resolved)throw Error('native-shader-material-unresolved: '+(material.name||material.uuid||node.name||material.type||'ShaderMaterial'));
     record={...resolved,used:frame,material,node};
-   }else record={handle:assets.create(materialAsset(material)).unwrap(),owned:true,used:frame,material,node,signature:materialSignature(material)};
-   materials.set(material,record);
+   }else record={handle:assets.create(materialAsset(material,skinned)).unwrap(),owned:true,used:frame,material,node,signature:materialSignature(material)};
+   materials.set(key,record);
   }else if(!material.isShaderMaterial&&record.synced!==frame){
    for(const texture of [material.map,material.alphaMap,material.normalMap,material.emissiveMap])if(texture)resolveTexture(texture);
    const signature=materialSignature(material);
-   if(signature!==record.signature){assets.replace(record.handle,materialAsset(material)).unwrap();record.signature=signature;}
+   if(signature!==record.signature){assets.replace(record.handle,materialAsset(material,skinned)).unwrap();record.signature=signature;}
   }
   record.used=frame;if(record.synced!==frame){record.update?.(material,node);record.synced=frame;}return record;
  }
  function nativeGeometry(node:LegacyNode,material:LegacyMaterial,tint?:[number,number,number],instanceIndex?:number):MeshRecord|undefined {
   const original=node.geometry,geometryMode=mode(material);if(!original&&!node.isSprite)return;
-  const custom=original&&options.customDeformGeometry?.(material,original,node,camera!,{instanceIndex}),source=custom??original;
+  if(original?.drawRange?.count===0)return;
+  const activeSource=original&&activeGeometry(original);
+  const custom=activeSource&&options.customDeformGeometry?.(material,activeSource,node,camera!,{instanceIndex}),source=custom??activeSource;
   const unique=geometryMode!=='standard'||!!custom;
   const key=node.isSprite?'sprite-quad':geometryId(original!)+(unique?'/'+objectId(node):'')+
    '/topology/'+(node.isPoints?'points':node.isLineSegments?'line-list':node.isLineLoop?'line-loop':node.isLine?'line-strip':'triangles')+
@@ -171,6 +185,26 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
    geometryMode==='stroke'||custom?'/'+frame:'');
   let record=geometries.get(key);
   if(!record||record.revision!==revision){
+   // Transferred surfaces read deformed positions and varyings directly.
+   // A stable topology needs only those changed vertex lanes, not a new asset,
+   // regenerated indices and tangents, or a GPU allocation every frame.
+   const streaming=!!custom&&material.isShaderMaterial&&geometryMode==='standard'&&!original!.isInstancedBufferGeometry&&!node.isInstancedMesh;
+   const channels=streaming?(['position','normal','color','uv','uv1','tangent'] as const).filter(k=>source!.attributes[k]?.count===source!.attributes.position!.count):[];
+   const layout=streaming?[source!.attributes.position!.count,original!.index?objectId(original!.index):0,original!.index?.version??0,
+    original!.drawRange?.start,original!.drawRange?.count,JSON.stringify(original!.groups??[]),channels.join('/')].join('|'):'';
+   const version=(a:AttributeLike)=>a.version??a.data?.version??0;
+   if(record?.streams&&layout===record.streams.layout){
+    const next=new Map<AttributeLike,number>(),ranges:MeshRange[]=[];
+    for(const channel of channels){
+     const a=source!.attributes[channel]!,v=version(a);next.set(a,v);
+     if(record.streams.attributes.get(a)===v)continue;
+     const size=channel==='color'||channel==='tangent'?4:channel==='position'||channel==='normal'?3:2;
+     const values=a.array instanceof Float32Array&&!a.data&&a.itemSize===size?a.array.subarray(0,a.count*size):floats(a,size);
+     ranges.push({attribute:channel,first:0,values});
+    }
+    if(ranges.length)assets.writeRange(record.handle,ranges).unwrap();
+    record.streams.attributes=next;record.revision=revision;record.used=frame;return record;
+   }
    const projection={mode:geometryMode,uniforms:material.uniforms,world:node.matrixWorld,camera:camera!.matrixWorld,instanceIndex,tint,materialCount:Array.isArray(node.material)?node.material.length:1,grouped:Array.isArray(node.material),
     topology:node.isPoints?'point-list' as const:node.isLineSegments?'line-list' as const:node.isLine?'line-strip' as const:'triangle-list' as const,loop:node.isLineLoop};
    let content:MeshAsset|undefined;
@@ -190,6 +224,7 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
    if(!content)return;
    if(record){assets.replace(record.handle,content).unwrap();record.revision=revision;}
    else{record={handle:assets.create(content).unwrap(),revision,used:frame};geometries.set(key,record);}
+   if(streaming)record.streams={layout,attributes:new Map(channels.map(k=>{const a=source!.attributes[k]!;return [a,version(a)];}))};
   }
   record.used=frame;return record;
  }
@@ -203,16 +238,36 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
   }
   return matrix;
  }
- function addDraw(node:LegacyNode,matrix:ArrayLike<number>,tint?:[number,number,number],instanceIndex?:number){
+ function coloredGeometry(node:LegacyNode,count:number){
+  const original=node.geometry!,revision=geometryRevision(original)+'/'+count;
+  const key=geometryId(original)+'/colored-instances/'+objectId(node);
+  let record=geometries.get(key);
+  const colorsRevision=(node.instanceMatrix!.version??0)+'/'+(node.instanceColor!.version??0);
+  if(!record||record.revision!==revision){
+   const stream=createColoredInstanceStream(original,count);if(!stream)return;
+   stream.update(node.instanceMatrix!.array,node.instanceColor!.array);
+   const mesh=stream.mesh();
+   if(record){assets.replace(record.handle,mesh).unwrap();record.revision=revision;}
+   else{record={handle:assets.create(mesh).unwrap(),used:frame,revision};geometries.set(key,record);}
+   record.colors={stream,revision:colorsRevision};
+  }else if(record.colors!.revision!==colorsRevision){
+   const {stream}=record.colors!;stream.update(node.instanceMatrix!.array,node.instanceColor!.array);
+   assets.writeRange(record.handle,stream.ranges).unwrap();record.colors!.revision=colorsRevision;
+  }
+  record.used=frame;return record;
+ }
+ function addDraw(node:LegacyNode,matrix:ArrayLike<number>,tint?:[number,number,number],instanceIndex?:number,baked?:MeshRecord){
   const list=Array.isArray(node.material)?node.material:node.material?[node.material]:[];if(!list.length||list.some(m=>m.visible===false))return;
-  const shape=nativeGeometry(node,list[0]!,tint,instanceIndex);if(!shape)return;
+  const shape=baked??nativeGeometry(node,list[0]!,tint,instanceIndex);if(!shape)return;
   const refs=list.map(material=>nativeMaterial(material,node).handle);
-  const key=shape.handle+'/'+refs.join('/');let batch=batches.get(key);
+  const layer=node.renderOrder??0;
+  const key=shape.handle+'/'+refs.join('/')+'/'+layer;let batch=batches.get(key);
   if(!batch){
    const entity=world.spawn({component:Transform,data:{}},{component:MeshFilter,data:{assetHandle:shape.handle}},
     {component:MeshRenderer,data:{materials:refs}},{component:Instances,data:{transforms:new Float32Array(0)}},
     {component:Visibility,data:visible(false)},{component:ShadowParticipation,data:{cast:!!node.castShadow,receive:node.receiveShadow!==false}}).unwrap();
-   batch={id:entity,mesh:shape.handle,materials:refs,transforms:[],used:frame,version:''};batches.set(key,batch);
+   if(layer)world.addComponent(entity,{component:Layer,data:{value:layer}}).unwrap();
+   batch={id:entity,mesh:shape.handle,materials:refs,transforms:[],used:frame,visible:false};batches.set(key,batch);
   }
   if(node.isPoints){
    const material=list[0]!,worldSize=node.userData?.nativePointSizeUnits?node.userData.nativePointSizeUnits==='world':material.sizeAttenuation!==false;
@@ -224,7 +279,7 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
     dashSize:material.dashSize??0,gapSize:material.gapSize??0,dashOffset:material.dashOffset??0};
    if(world.get(batch.id,Lines).ok)world.set(batch.id,Lines,data).unwrap();else world.addComponent(batch.id,{component:Lines,data}).unwrap();
   }
-  for(let i=0;i<16;i++)batch.transforms.push(matrix[i]!);batch.used=frame;instanceCount++;
+  for(let i=0;i<16;i++)batch.transforms.push(Math.fround(matrix[i]!));batch.used=frame;instanceCount++;
  }
  function syncLight(node:LegacyNode,shown:boolean){
   let record=lights.get(node);const type=node.type??'';
@@ -306,8 +361,12 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
     meshCount++;
     if(node.isInstancedMesh){
      const matrices=node.instanceMatrix?.array,count=Math.min(node.count??0,Math.floor((matrices?.length??0)/16));
-     if(matrices)for(let i=0;i<count;i++){
-      const a=node.matrixWorld.elements,b=matrices,out=new Float32Array(16);
+     if(count>0&&node.instanceColor&&node.material&&!Array.isArray(node.material)&&!node.material.isShaderMaterial&&node.geometry){
+      const baked=coloredGeometry(node,count);if(baked)addDraw(node,node.matrixWorld.elements,undefined,undefined,baked);
+     }else if(matrices)for(let i=0;i<count;i++){
+      const a=node.matrixWorld.elements,b=matrices,out=instanceTransform,offset=i*16;
+      // A zero-sized instance is the source emitter's inactive particle slot.
+      if(!(b[offset]||b[offset+1]||b[offset+2]||b[offset+4]||b[offset+5]||b[offset+6]||b[offset+8]||b[offset+9]||b[offset+10]))continue;
       for(let col=0;col<4;col++)for(let row=0;row<4;row++)out[col*4+row]=a[row]!*b[i*16+col*4]!+a[4+row]!*b[i*16+col*4+1]!+a[8+row]!*b[i*16+col*4+2]!+a[12+row]!*b[i*16+col*4+3]!;
       const c=node.instanceColor?.array,tint=c?[Number(c[i*3]),Number(c[i*3+1]),Number(c[i*3+2])] as [number,number,number]:undefined;
       addDraw(node,out,tint,i);
@@ -318,8 +377,10 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
   }
   visit(scene,true);syncSkylight();
   for(const batch of batches.values())if(batch.used===frame){
-   const key=batch.transforms.join(',');if(key!==batch.version){world.set(batch.id,Instances,{transforms:new Float32Array(batch.transforms)}).unwrap();batch.version=key;}
-   world.set(batch.id,Visibility,visible(batch.transforms.length>0)).unwrap();
+   if(batch.previous?.length!==batch.transforms.length||!batch.previous.every((v,i)=>v===batch.transforms[i])){
+    const transforms=new Float32Array(batch.transforms);world.set(batch.id,Instances,{transforms}).unwrap();batch.previous=transforms;
+   }
+   if(!batch.visible){world.set(batch.id,Visibility,visible(true)).unwrap();batch.visible=true;}
   }
   prune();
  }
@@ -346,7 +407,7 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
   if(disposed||active===value)return;active=value;
   if(!active){
    removeSkylight();ambientIntensity=ambientSources=0;ambientColour.fill(0);ambientGround.fill(0);
-   for(const batch of batches.values())world.set(batch.id,Visibility,visible(false)).unwrap();
+   for(const batch of batches.values()){world.set(batch.id,Visibility,visible(false)).unwrap();batch.visible=false;}
    for(const {id}of lights.values()){
     world.set(id,Visibility,visible(false)).unwrap();
     if(world.get(id,PointLight).ok)world.set(id,PointLight,{intensity:0}).unwrap();
@@ -363,6 +424,12 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
  function diagnostics(){return {frame,visited,meshes:meshCount,instances:instanceCount,batches:batches.size,
   geometryAssets:geometries.size,materialAssets:materials.size,canvasTextures:textures.size,dataTextures:dataTextures.size,samplers:samplers.size,lights:lights.size+(skylightEntity!==undefined?1:0),ambientSources,
   nativeActors:actorProxies.size+attached.size,skippedSkins,warnings:[...warnings],disposed,active};}
+ function endScene(){
+  if(disposed)return;setActive(false);
+  // A suspended bridge may resume the same frame, but a completed encounter
+  // should release its meshes, material leases and world-owned draw entities.
+  frame++;prune();scene=camera=undefined;visited=meshCount=instanceCount=skippedSkins=0;
+ }
  return {sync,dispose,attachNativeActor,resolveTexture,resolveMaterial:(material:LegacyMaterial,node:LegacyNode)=>nativeMaterial(material,node).handle,
-  setActive,suspend:()=>setActive(false),diagnostics,getStats:diagnostics,cameraEntity};
+  setActive,suspend:()=>setActive(false),endScene,diagnostics,getStats:diagnostics,cameraEntity};
 }

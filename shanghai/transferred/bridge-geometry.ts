@@ -5,7 +5,7 @@ export type V3={x:number;y:number;z:number};
 export type Q4={x:number;y:number;z:number;w:number};
 export type MatrixLike={elements:ArrayLike<number>};
 export interface AttributeLike {
- array?:ArrayLike<number>;itemSize:number;count:number;version?:number;usage?:number;
+ array?:ArrayLike<number>;itemSize:number;count:number;version?:number;usage?:number;normalized?:boolean;isFloat16BufferAttribute?:boolean;
  data?:{version?:number};isInstancedBufferAttribute?:boolean;getX?(i:number):number;getY?(i:number):number;getZ?(i:number):number;getW?(i:number):number;
 }
 export interface GeometryLike {
@@ -17,12 +17,33 @@ export interface GeometryContext {mode:'standard'|'telegraph'|'stroke'|'field';u
  instanceIndex?:number;materialCount?:number;grouped?:boolean;tint?:readonly [number,number,number];topology?:'triangle-list'|'point-list'|'line-list'|'line-strip';loop?:boolean;}
 export const identity=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
 export function lane(a:AttributeLike,i:number,c:number){
- const getter=[a.getX,a.getY,a.getZ,a.getW][c];return getter?getter.call(a,i):Number(a.array?.[i*a.itemSize+c]??0);
+ if(!a.data&&!a.normalized&&!a.isFloat16BufferAttribute&&a.array)return a.array[i*a.itemSize+c]??0;
+ const getter=c===0?a.getX:c===1?a.getY:c===2?a.getZ:a.getW;return getter?getter.call(a,i):0;
 }
 export function floats(a:AttributeLike,size=a.itemSize){
+ if(a.array instanceof Float32Array&&a.itemSize===size&&!a.data)return a.array.slice(0,a.count*size);
  const result=new Float32Array(a.count*size);
  for(let i=0;i<a.count;i++)for(let c=0;c<size;c++)result[i*size+c]=c<a.itemSize?lane(a,i,c):c===3?1:0;
  return result;
+}
+
+// A variable-length effect often draws a few strips out of a large fixed pool.
+// Restrict both deformation and upload to the vertices referenced by this draw.
+export function activeGeometry(source:GeometryLike):GeometryLike {
+ const range=source.drawRange,pos=source.attributes.position;
+ if(!range||!pos||range.start!==0||!(range.count>0)||range.count>=(source.index?.count??pos.count))return source;
+ let vertices=range.count;
+ if(source.index){
+  vertices=0;for(let i=0;i<range.count;i++)vertices=Math.max(vertices,1+lane(source.index,i,0));
+ }
+ if(vertices>=pos.count)return source;
+ const trim=(a:AttributeLike,count:number):AttributeLike=>{
+  if(a.array&&!a.data&&!a.normalized&&!a.isFloat16BufferAttribute)return {array:a.array,itemSize:a.itemSize,count,version:a.version};
+  return Object.assign(Object.create(a),{count});
+ };
+ const attributes={...source.attributes};
+ for(const [key,a]of Object.entries(attributes))if(!a.isInstancedBufferAttribute&&a.count===pos.count)attributes[key]=trim(a,vertices);
+ return {...source,attributes,index:source.index?trim(source.index,range.count):null};
 }
 function point(m:ArrayLike<number>,x:number,y:number,z:number,w=1):V3{return {x:m[0]!*x+m[4]!*y+m[8]!*z+m[12]!*w,y:m[1]!*x+m[5]!*y+m[9]!*z+m[13]!*w,z:m[2]!*x+m[6]!*y+m[10]!*z+m[14]!*w};}
 function normalized(v:V3){const length=Math.hypot(v.x,v.y,v.z);return length>.000001?{x:v.x/length,y:v.y/length,z:v.z/length}:{x:1,y:0,z:0};}
@@ -93,18 +114,18 @@ export function projectGeometry(geometry:GeometryLike,context:GeometryContext):M
   for(let i=0;i<source.count;i++)for(let c=0;c<3;c++)rgba[i*4+c]*=context.tint[c]!;
   attributes.color=rgba;
  }
- const all=geometry.index?Array.from({length:geometry.index.count},(_,i)=>lane(geometry.index!,i,0)):Array.from({length:source.count},(_,i)=>i);
- const start=Math.max(0,geometry.drawRange?.start??0),end=Math.min(all.length,start+(geometry.drawRange?.count??Infinity));
+ const length=geometry.index?.count??source.count,at=(i:number)=>geometry.index?lane(geometry.index,i,0):i;
+ const start=Math.max(0,geometry.drawRange?.start??0),end=Math.min(length,start+(geometry.drawRange?.count??Infinity));
  if(end<=start)return;
  // Three ignores geometry groups when Mesh.material is a single material.
- const groups=context.grouped===false?[{start:0,count:all.length,materialIndex:0}]:
-  (geometry.groups?.length?geometry.groups:[{start:0,count:all.length,materialIndex:0}]);
+ const groups=context.grouped===false?[{start:0,count:length,materialIndex:0}]:
+  (geometry.groups?.length?geometry.groups:[{start:0,count:length,materialIndex:0}]);
  const indices:number[]=[],submeshes:{indexOffset:number;indexCount:number;materialSlot:number}[]=[];
  for(const group of groups){
   if(context.materialCount!==undefined&&(group.materialIndex??0)>=context.materialCount)continue;
   const lo=Math.max(start,group.start),hi=Math.min(end,group.start+group.count);if(hi<=lo)continue;
-  const offset=indices.length;for(let i=lo;i<hi;i++)indices.push(all[i]!);
-  if(context.loop&&hi-lo>1)indices.push(all[lo]!);
+  const offset=indices.length;for(let i=lo;i<hi;i++)indices.push(at(i));
+  if(context.loop&&hi-lo>1)indices.push(at(lo));
   submeshes.push({indexOffset:offset,indexCount:indices.length-offset,materialSlot:group.materialIndex??0});
  }
  if(!indices.length)return;

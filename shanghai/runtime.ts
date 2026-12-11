@@ -4,7 +4,7 @@ import {startGame} from './play.js';
 import {createTransferredRuntime} from './transferred/runtime.ts';
 export const city:Plugin.Object={name:'shanghai-native/world',inject:['world','assets','gameHost'],async apply(ctx){await ctx.effect(async function*(){const sim=installShanghai(ctx.world),render=await nativeRender(ctx.world,ctx.assets!);
  const canvas=ctx.gameHost?.canvas;if(!(canvas instanceof HTMLCanvasElement))throw Error('上海角色与副本需要当前原生画布');
- const transferred=await createTransferredRuntime(ctx.world,ctx.assets!,canvas,render.projectPosition);render.setResidentReplaced(true);
+ const transferred=await createTransferredRuntime(ctx.world,ctx.assets!,canvas,render.projectPosition,render.setResidentReplaced);
  const game=startGame(sim,render,{transferred});
  const remove=ctx.gameHost?.gameProjection?.registerRead({id:'shanghai.player',title:'上海',description:'上海探索、UE人物、持剑战斗与副本',read:()=>({...sim.inspect(),...game.inspect(),nativePose:render.poseSample(),nativeClips:render.clipNames.length,joints:render.jointCount,tiles:render.tileCount,cityDetails:render.detailStats,transferred:transferred.getState()})});
  yield ()=>{if(typeof remove==='function')remove();game.dispose();transferred.dispose();render.dispose();sim.dispose();};});}};

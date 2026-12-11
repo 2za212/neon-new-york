@@ -43,8 +43,7 @@ export default async function transferredBossPlaythrough(play){
     assert.deepEqual(n.loadout,prior.loadout,'Shared loadout was lost');
     assert.equal(n.native.active,false,'Encounter bridge remained active in Shanghai');
     assert.equal(n.native.ambientSources,0,'Encounter ambient light remained active');
-    assert.equal(n.streetNative.active,true,'Shanghai shared actor bridge was not resumed');
-    assert.ok(n.streetNative.nativeActors>0,'Shanghai shared actor was not restored');
+    assert.equal(after.nativePose.bodyOwner,prior.weapon==='rapier'?'rapier':'shanghai','Incorrect resident model after returning');
     assert.equal(n.streetNative.lights,0,'Resident bridge unexpectedly owns city lighting');
     return after;
   }
@@ -80,8 +79,7 @@ export default async function transferredBossPlaythrough(play){
       await exitToShanghai(cityBefore);await picture('03-shanghai-after-spirit');evidence.checks.bossReturn=true;
     });
     await play.step('从真实界面再次进入试炼并交还上海光照',async()=>{
-      const before=await state(),details=page.locator('.native-expeditions');
-      if(!await details.evaluate(node=>node.open))await details.locator('summary').click();
+      const before=await state();await page.keyboard.press('Escape');
       await page.locator('[data-transferred-mode="practice"]').click();
       await wait(s=>native(s)?.active&&!native(s)?.loading&&native(s)?.arena?.mode==='practice');await advance(.08);
       const n=native(await state());

@@ -1,15 +1,19 @@
 import type {AssetRegistry} from '@forgeax/engine/assets-runtime';
 import type {AssetHandle} from '@forgeax/engine/types';
 import {AdditiveBlending} from 'three';
-import {transferredMaterialId} from './material-contract.ts';
+import {transferredMaterialBases,transferredMaterialId} from './material-contract.ts';
 import type {LegacyMaterial,LegacyNode,ShaderContext,NativeMaterialBinding} from './bridge.ts';
 
-type Kind='field'|'telegraph'|'stroke'|'wave'|'sword'|'overlay'|'fog'|'shaft'|'sky'|'lava'|'seal'|'scorch'|'particle'|'portal'|'film'|'tube'|'spectral'|'glow'|'hand'|'blood'|'beacon'|'spirit-body'|'spirit-aura'|'ward'|'pearl-trail'|'lightning'|'flame'|'current'|'spirit-ring'|'crack'|'wet-impact'|'foot-cut'|'palm-wet'|'sword-wet'|'flash';
-const modes:Record<Kind,number>={field:1,telegraph:2,stroke:3,wave:4,sword:5,overlay:6,fog:7,shaft:8,sky:9,lava:10,seal:11,scorch:12,particle:13,portal:14,film:15,tube:16,spectral:17,glow:18,hand:19,blood:20,beacon:21,'spirit-body':22,'spirit-aura':23,ward:24,'pearl-trail':25,lightning:26,flame:27,current:28,'spirit-ring':29,crack:30,'wet-impact':31,'foot-cut':32,'palm-wet':33,'sword-wet':34,flash:35};
+type Kind='field'|'telegraph'|'stroke'|'wave'|'sword'|'overlay'|'fog'|'shaft'|'sky'|'lava'|'seal'|'scorch'|'particle'|'portal'|'film'|'tube'|'spectral'|'glow'|'hand'|'blood'|'beacon'|'spirit-body'|'spirit-aura'|'ward'|'pearl-trail'|'lightning'|'flame'|'current'|'spirit-ring'|'crack'|'wet-impact'|'foot-cut'|'palm-wet'|'sword-wet'|'flash'|'mist-subject'|'spirit-cloud'|'spirit-veil'|'seal-hand'|'clasp-hand'|'ember-shield'|'returning-pearl'|'star-pillar'|'seed-corona'|'seed-beam'|'clasp-shock'|'clasp-impact'|'tide-wall'|'tide-sky'|'tide-flood'|'island-sky';
+const modes:Record<Kind,number>={field:1,telegraph:2,stroke:3,wave:4,sword:5,overlay:6,fog:7,shaft:8,sky:9,lava:10,seal:11,scorch:12,particle:13,portal:14,film:15,tube:16,spectral:17,glow:18,hand:19,blood:20,beacon:21,'spirit-body':22,'spirit-aura':23,ward:24,'pearl-trail':25,lightning:26,flame:27,current:28,'spirit-ring':29,crack:30,'wet-impact':31,'foot-cut':32,'palm-wet':33,'sword-wet':34,flash:35,'mist-subject':36,'spirit-cloud':37,'spirit-veil':38,'seal-hand':39,'clasp-hand':40,'ember-shield':41,'returning-pearl':42,'star-pillar':43,'seed-corona':44,'seed-beam':45,'clasp-shock':46,'clasp-impact':47,'tide-wall':48,'tide-sky':49,'tide-flood':50,'island-sky':51};
 const has=(u:Record<string,unknown>,...keys:string[])=>keys.every(k=>Object.hasOwn(u,k));
 /** Recognise authored material contracts, never attempt to execute their GLSL. */
 export function transferredShaderKind(material:LegacyMaterial,geometryMode='standard'):Kind|undefined{
  const u=material.uniforms??{},v=material.vertexShader??'',f=material.fragmentShader??'';
+ const authored=material.userData?.effectFamily;
+ if(typeof authored==='string'&&Object.hasOwn(modes,authored))return authored as Kind;
+ if(has(u,'gateMist'))return 'overlay';
+ if(has(u,'mistSubject'))return 'mist-subject';
  if(has(u,'age')&&Object.keys(u).length===1&&f.includes('float branch=exp(-139.'))return 'crack';
  if(has(u,'age','center','power','ripple'))return 'wet-impact';
  if(has(u,'axis','foot','heat','intensity'))return 'foot-cut';
@@ -61,7 +65,7 @@ function colour(m:LegacyMaterial,keys:string[],fallback:number[]):number[]{
 function vector(m:LegacyMaterial,k:string,fallback=[0,0,0,0]):number[]{const x=m.uniforms?.[k]?.value as any;return x&&typeof x.x==='number'?[x.x,x.y,x.z??0,x.w??0]:[...fallback];}
 export async function createTransferredMaterials(assets:AssetRegistry){
  const bases=new Map<string,AssetHandle<'material'>>();
- try{for(const name of ['alpha','additive','background','skinned-alpha'])bases.set(name,(await assets.load(transferredMaterialId(name),'material')).unwrap());}
+ try{for(const name of transferredMaterialBases)bases.set(name,(await assets.load(transferredMaterialId(name),'material')).unwrap());}
  catch(reason){for(const handle of bases.values())assets.release(handle).unwrap();throw reason;}
  const bindings=new Map<string,{binding:NativeMaterialBinding;stamp:string;kind:Kind;context:ShaderContext;users:number}>();
  const counts=new Map<Kind,number>();let disposed=false;
@@ -83,11 +87,14 @@ export async function createTransferredMaterials(assets:AssetRegistry){
    anchorA:vector(m,'a',vector(m,'start')),anchorB:vector(m,'b',vector(m,'endPoint',[0,0,1,0])),
    uvTransform:[map?.offset?.x??0,map?.offset?.y??0,map?.repeat?.x??1,map?.repeat?.y??1],
   };
-  if(kind==='overlay')(result.p0 as number[])[2]=number(m,'fogAmount')*(m.opacity??1);
+  if(kind==='overlay')(result.p0 as number[])[2]=number(m,'gateMist',number(m,'fogAmount'))*(m.opacity??1);
+  if(kind==='mist-subject')result.p1=[number(m,'mistSubject'),number(m,'roughness',1),number(m,'metallic'),0];
+  if(kind==='clasp-hand')result.p1=[number(m,'charge'),0,0,0];
+  if(kind==='ward')result.p1=[number(m,'guarded'),0,0,0];
   if(kind==='fog')(result.p0 as number[])[2]=number(m,'density',1)*(m.opacity??1);
   if(kind==='sword')(result.p0 as number[])[3]=(m.fragmentShader??'').includes('vFade')?1:0;
   if(kind==='stroke'&&has(u,'skirt','spread')){(result.p0 as number[])[3]=1;result.p3=[number(m,'skirt'),0,0,0];}
-  if(kind==='spirit-body'||kind==='spirit-aura'){
+  if(kind==='spirit-body'||kind==='spirit-aura'||kind==='spirit-veil'||kind==='spirit-cloud'){
    result.p0=[t,number(m,'uForm'),opacity,number(m,'uFlash')];
    result.p1=[number(m,'uCharge'),number(m,'uMeters',46.5),number(m,'frontLayer'),number(m,'layer')];
    result.anchorA=vector(m,'uAnchor');result.anchorB=vector(m,'uHeart');result.waveA=vector(m,'uEyeL');result.waveB=vector(m,'uEyeR');
@@ -115,7 +122,9 @@ export async function createTransferredMaterials(assets:AssetRegistry){
   const key=(m.uuid??m.name??JSON.stringify([m.vertexShader,m.fragmentShader]))+(skinned?'/skinned':'/mesh');
   let entry=bindings.get(key);
   if(!entry){
-   const source=bases.get(skinned?'skinned-alpha':kind==='sky'?'background':m.blending===AdditiveBlending?'additive':'alpha')!;
+   const basis=kind==='overlay'?'mist-screen':kind==='mist-subject'?(skinned?'mist-skin':'mist-rigid'):
+    skinned?'skinned-alpha':kind==='sky'||kind==='island-sky'?'background':m.blending===AdditiveBlending?'additive':'alpha';
+   const source=bases.get(basis)!;
    const handle=assets.copy(source).unwrap();
    entry={binding:{handle,owned:false},stamp:'',kind,context,users:0};
    const keep=entry;entry.binding.update=(material)=>update(keep,material);

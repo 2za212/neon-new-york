@@ -27,12 +27,14 @@ import {cityFog} from './cel-fog.ts';
 import {bladeCelId,residentCelId} from './cel-actors.ts';
 import {arenaFinishes} from './entrance-finishes.ts';
 import {createHostRenderScope} from './transferred/host-render-scope.ts';
+import rapierBlendspace from './transferred/actors/rapier-blendspace.json';
+import type {AssetHandle} from '@forgeax/engine/types';
 function guid(id:string){const r=AssetGuid.parse(id);if(!r.ok)throw r.error;return r.value;}
 import durationsByRole from './durations.json';
 type V=[number,number,number];type Q=[number,number,number,number];
 export async function nativeRender(world:World,assets:AssetRegistry){
  const view=createApartmentView(world,assets),owned:EntityHandle[]=[],resources:{release:()=>void}[]=[];
- const transferredScope=createHostRenderScope(world);let residentReplaced=false;
+ const transferredScope=createHostRenderScope(world);let residentReplaced=false,flightSword:EntityHandle|undefined,flightSwordVisible=false;
  function keep<T>(v:T,release:(v:T)=>void){resources.push({release:()=>release(v)});return v;}
  const mesh=(type:'cube'|'sphere')=>keep(assets.create(createPrimitiveMesh(type).unwrap()).unwrap(),h=>assets.release(h).unwrap());
  const cube=mesh('cube'),sphere=mesh('sphere'),ring=keep(assets.create(createTorusGeometry(1,.045,8,48).unwrap()).unwrap(),h=>assets.release(h).unwrap());
@@ -543,7 +545,21 @@ let mode='';
   streetDetails.suspend(active||groundDetailHidden);architecture.suspend(active);nearDetails.suspend(active||groundDetailHidden);
   if(!active){cityView='';for(const district of districts.values())district.visible=false;}
  },
- setResidentReplaced(value:boolean){
+ setResidentReplaced(value:boolean,sword?:AssetHandle<'scene'>){
+  // The native glide animates the hand and wing mounts on the same skeleton.
+  // Keep the equipped rapier on that hand during the change of body owner.
+  if(sword!==undefined&&flightSword===undefined){
+   const socket=rapierBlendspace.sword,hand=jointsByName.get(socket.bone);
+   if(hand===undefined)throw Error('Missing Shanghai rapier attachment bone '+socket.bone);
+   flightSword=assets.instantiate(sword,world,hand).unwrap();
+   world.set(flightSword,Transform,{pos:socket.position,quat:socket.quaternion,scale:socket.scale}).unwrap();
+   world.addComponent(flightSword,{component:Visibility,data:{state:VisibilityStateValue.inherited}}).unwrap();
+   flightSwordVisible=true;
+  }
+  const showSword=sword!==undefined;
+  if(flightSword!==undefined&&flightSwordVisible!==showSword){
+   world.set(flightSword,Visibility,{state:showSword?VisibilityStateValue.inherited:VisibilityStateValue.hidden}).unwrap();flightSwordVisible=showSword;
+  }
   if(residentReplaced===value)return;residentReplaced=value;
   for(const joint of joints)if(world.get(joint,MeshRenderer).ok){
    const data={state:value?VisibilityStateValue.hidden:VisibilityStateValue.inherited};
@@ -562,7 +578,7 @@ let mode='';
  },
  setReducedEffects(enabled:boolean){reducedEffects=enabled;view.setReducedEffects(enabled);},
  transit(time:number,actor?:{x:number,y:number,z:number}){if(!advanceTraffic||time>=lastTraffic&&time-lastTraffic<1/30)return;lastTraffic=time;advanceTraffic(time,actor);for(const t of snapshot){world.set(t.id,Transform,{pos:t.pos,scale:[t.size,t.size,t.size],quat:[0,Math.sin(t.rotation.y/2),0,Math.cos(t.rotation.y/2)]}).unwrap();}},
- poseSample(){const joint=jointsByName.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat)};},
+ poseSample(){const joint=jointsByName.get('upperarm_r')!;const pose=world.get(joint,Transform).unwrap(),p=world.get(root,AnimationPlayer).unwrap();return {clip:clipNames[active],time:p.times[active],arm:Array.from(pose.quat),bodyOwner:residentReplaced?'rapier':'shanghai',flightSword:flightSwordVisible};},
  hand(name:string){const e=jointsByName.get(name);if(!e)return;const t=world.get(e,GlobalTransform);if(!t.ok)return;return Array.from(t.value.world.slice(12,15),(v,i)=>v-(shift?.[i]??0));},
  region(next:string){
   if(mode===next)return;

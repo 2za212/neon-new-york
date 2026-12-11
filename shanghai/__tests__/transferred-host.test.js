@@ -46,7 +46,13 @@ it('shared resident observation preserves all flight camera options and does not
   r.actor([1,2,3],.5,true,.1,.2,false,'extension');r.motion('punch',true,1.2,.15,'extension');
   expect(calls).toEqual([['camera',[eye,rotation,1.77,68,'landing',25,.6]],['actor',[[1,2,3],.5,true,.1,.2,false,'extension']],['motion',['punch',true,1.2,.15,'extension']]]);
   expect(render.actor).toBe(actor);expect(render.camera).toBe(camera);
-  expect(observer.sample(.05)).toMatchObject({cameraPosition:eye,cameraQuaternion:rotation,cameraFov:68,grounded:false,action:'punch',speed:0});
+  expect(observer.sample(.05)).toMatchObject({cameraPosition:eye,cameraQuaternion:rotation,cameraFov:68,nativePose:true,grounded:false,action:'punch',speed:0});
+});
+it('delegates the sampled glide to the team skeleton for both flight and swimming, then resumes locomotion',()=>{
+  const poses=[],observer=observeResidentRender({actor(){},motion(){},flightMotion:amount=>poses.push(amount),camera(){}}),r=observer.render;
+  r.flightMotion(.75);r.actor([1,5,2],.5,true,1.4,-.62);r.camera([1,8,7],[0,0,0,1],1.6);
+  expect(poses).toEqual([.75]);expect(observer.sample(.04)).toMatchObject({nativePose:true,lean:1.4,bow:-.62});
+  observer.beginFrame();r.actor([1,0,2],.5);r.motion('Walking');expect(observer.sample(.04).nativePose).toBe(false);
 });
 it('shared resident movement samples do not turn return-point teleports into running or resend an invisible old pose',()=>{
   const observer=observeResidentRender({actor(){},motion(){},camera(){}}),r=observer.render;

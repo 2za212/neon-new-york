@@ -2,7 +2,7 @@ import {returningBladeGroundRoute,thunderStrikePoints} from './skill-motion.js';
 import {Pose,Vector3,quaternion} from './spatial.js';
 const ORIGIN=[20,468*.445+3.4,410],ident=[0,0,0,1],pi=Math.PI;
 const colors=['#f983db','#ff9b39','#7ef0cb','#a98dff','#7cdeff','#ffd478','#a9adff'];
-export function battleDraw(render){
+export function battleDraw(render,{showHandWeapon=true}={}){
  const objects=[],fxPools=new Map();let visible=false,pointer=null,used=new Map(),hitFlash=null;
  function create(shape,color,emissive=false){const n=new Pose();n.shape=render.model(shape,color,emissive);objects.push(n);return n;}
  function part(parent,color,x,y,z,w,h,d,lit=false){const p=create('cube',color,lit);p.position.set(x,y,z);p.scale.set(w,h,d);parent.add(p);return p;}
@@ -32,7 +32,7 @@ export function battleDraw(render){
  if(k===5){const u=Math.max(0,Math.min(1,(t-.1)/Math.max(.15,skill.contact-.1)));const p=origin.clone().lerp(goal,u);if(age>0){const phase=Math.min(1,age/.85)*(recall.length-1),i=Math.min(recall.length-2,Math.floor(phase));p.copy(recall[i]).lerp(recall[i+1],phase-i);p.y+=1.0+.17*Math.sin(pi*phase/(recall.length-1));}draw('blade',color,p,[1,1,1],-pi/2,plan.heading);line(p.clone().addScaledVector(forward,-.55),p.clone().addScaledVector(forward,.67),.063,'#f7cc8c');line(p,p.clone().addScaledVector(forward,-1.6),.031,'#80c6ff');}
  if(k===6){circle(to.clone().add(new Vector3(0,.04,0)),Math.min(2.6,.42+t*2.7),color);for(let j=0;j<strikes.length;j++){const pulse=age-strikes[j].delay;if(pulse<-.08||pulse>.32)continue;const p=strikes[j].at.clone().add(new Vector3(0,.07,0));let a=p;for(let s=1;s<=5;s++){const b=p.clone().add(new Vector3(Math.sin(s*5+j)*.29,s*1.1,Math.cos(s*3+j)*.21));line(a,b,.045+(4-j)*.011,j%2?color:'#bceeff');a=b;}}}
  if(age>=0&&age<.37){for(let j=0;j<9;j++){const a=j*2.399;const p=goal.clone().add(new Vector3(Math.sin(a)*age*3,age*(2+j%3),Math.cos(a)*age*3));draw('cube',color,p,[.036,.11,.032],a,t*6,a);}}}};}
- return {add(){},dummy:humanoid,officer:()=>humanoid(false).group,weapon:()=>create('blade','#d2b49c'),trace:()=>create('cube','#87e8d7',true),createVariant:variant,
+ return {add(){},dummy:humanoid,officer:()=>humanoid(false).group,weapon:()=>showHandWeapon?create('blade','#d2b49c'):new Pose(),trace:()=>create('cube','#87e8d7',true),createVariant:variant,
  aim(plan){pointer=plan},start(){used.clear();for(const list of fxPools.values())for(const n of list)n.visible=false;pointer=null;},finish(on){if(!on&&!visible)return;visible=on;if(on&&pointer?.to)circle(pointer.to.clone().add(new Vector3(0,.07,0)),pointer.skill?.radius||.52,'#80e4e8');if(on&&hitFlash){line(hitFlash.a,hitFlash.b,.034,'#f8be8b');}sync();},
  effects:{clear(){hitFlash=null},play(role,p,yaw,range,width,ttl){const a=p.clone().add(new Vector3(0,1.1,0));hitFlash={a,b:a.clone().add(new Vector3(Math.sin(yaw)*range,0,Math.cos(yaw)*range)),ttl:.11}},update(dt){if(hitFlash&&(hitFlash.ttl-=dt)<=0)hitFlash=null;}}
  };

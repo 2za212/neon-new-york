@@ -7,7 +7,7 @@ export const transferredEntrances=Object.freeze([
 // Observe every existing city/cultivation/prologue actor call through one local
 // facade. Camera and motion arguments retain the full native renderer contract.
 export function observeResidentRender(render){
-  let pose=null,camera=null,motion={role:'Idle',restart:false,rate:1,seek:0,serial:0},previous=null;
+  let pose=null,camera=null,motion={role:'Idle',restart:false,rate:1,seek:0,serial:0},previous=null,nativePose=false;
   const view=Object.create(render);
   view.actor=(position,heading,visible=true,lean=0,bow=0,grounded=true,...options)=>{
     pose={position:[...position],heading,visible,lean,bow,grounded};
@@ -17,18 +17,20 @@ export function observeResidentRender(render){
     motion={role,restart,rate,seek,serial:motion.serial+Number(restart||role!==motion.role)};
     return render.motion(role,restart,rate,seek,...options);
   };
+  view.flightMotion=amount=>{nativePose=true;return render.flightMotion(amount);};
   view.camera=(position,rotation,aspect,...options)=>{
+    if(options[1])nativePose=true; // Includes the Jump and landing phases before/after Glide.
     camera={position:[...position],rotation:[...rotation],fov:options[0]};
     return render.camera(position,rotation,aspect,...options);
   };
-  return {render:view,beginFrame(){pose=null;},reset(){previous=null;},sample(dt){
+  return {render:view,beginFrame(){pose=null;nativePose=false;},reset(){previous=null;},sample(dt){
     if(!pose)return null;
     const p=pose.position,span=Math.max(.00001,Math.min(.05,dt));
     const gap=previous?Math.hypot(p[0]-previous[0],p[1]-previous[1],p[2]-previous[2]):0;
     const velocity=previous&&gap<3?p.map((value,index)=>(value-previous[index])/span):[0,0,0];
     const speed=Math.hypot(velocity[0],velocity[2]),angle=pose.heading;
     previous=[...p];
-    return {dt:span,...pose,action:['Idle','Walking','Running','Jump'].includes(motion.role)?null:motion.role,
+    return {dt:span,...pose,nativePose,action:['Idle','Walking','Running','Jump'].includes(motion.role)?null:motion.role,
       motion:{...motion},motionSerial:motion.serial,verticalSpeed:velocity[1],velocityX:velocity[0],velocityZ:velocity[2],speed,
       moveX:speed?(velocity[0]*Math.cos(angle)-velocity[2]*Math.sin(angle))/speed:0,
       moveZ:speed?(velocity[0]*Math.sin(angle)+velocity[2]*Math.cos(angle))/speed:0,

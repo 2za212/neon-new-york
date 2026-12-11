@@ -4,7 +4,7 @@ import type {AssetRegistry} from '@forgeax/engine/assets-runtime';
 import type {AnimationClip as NativeClip,MeshAsset,SkeletonAsset,TextureAsset,AudioClipAsset,AssetHandle,VertexAttributeMap,MaterialAsset} from '@forgeax/engine/types';
 import {Transform,Children,Name,worldDespawnScene} from '@forgeax/engine/scene';
 import {AnimationTargetId} from '@forgeax/engine/animation';
-import {MeshFilter,MeshRenderer,Visibility,VisibilityStateValue} from '@forgeax/engine/render';
+import {Layer,MeshFilter,MeshRenderer,Visibility,VisibilityStateValue} from '@forgeax/engine/render';
 import {Skin} from '@forgeax/engine/skinning';
 import {createMeshBuilder} from '@forgeax/engine/geometry';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
@@ -17,8 +17,9 @@ type ClipSpec={guid:string;name:string;key:string};
 type ActorSpec={scene:string;clips:readonly ClipSpec[]};
 type GLTFView={scene:T.Group;animations:T.AnimationClip[]};
 type Template=GLTFView&{handle:number;spec:ActorSpec};
-type Binding={root:EntityHandle;nodes:Map<string,EntityHandle>;previous:Map<string,number[]>;materials:Map<string,number[]>;originalMaterials:Map<string,AssetHandle<'material'>[]>;meshes:Map<string,number>;visible?:boolean};
-type GeometrySource={handle:number;asset:MeshAsset;baseline:string|null;revision?:string;runtime?:AssetHandle<'mesh'>};
+type NodePose={position:T.Vector3;rotation:T.Quaternion;scale:T.Vector3;visible?:boolean};
+type Binding={root:EntityHandle;nodes:Map<string,EntityHandle>;previous:Map<string,NodePose>;materials:Map<string,number[]>;originalMaterials:Map<string,AssetHandle<'material'>[]>;meshes:Map<string,number>;shapes:Map<string,T.BufferGeometry>;visible?:boolean};
+type GeometrySource={handle:number;asset:MeshAsset;baseline:string|null;users:number;revision?:string;runtime?:AssetHandle<'mesh'>};
 export type NativeActorMaterialResolver=(material:T.Material,node:T.Object3D)=>AssetHandle<'material'>|undefined;
 type PathEntry={actor:string;clip?:string};
 const definitions:Readonly<Record<string,ActorSpec>>=actorAssets;
@@ -138,13 +139,13 @@ export function createNativeActorLoader(world:World,assets:AssetRegistry,options
   }
   if(mesh.indices)shape.setIndex(new T.BufferAttribute(mesh.indices,1));
   for(const section of mesh.submeshes)shape.addGroup(section.indexOffset,section.indexCount||section.vertexCount,section.materialSlot);
-  shape.computeBoundingBox();cpuGeometry.add(shape);geometrySources.set(shape,{handle,asset:mesh,baseline:geometryRevision(shape)});return shape;
+  shape.computeBoundingBox();cpuGeometry.add(shape);geometrySources.set(shape,{handle,asset:mesh,baseline:geometryRevision(shape),users:0});return shape;
  }
  function runtimeGeometry(node:T.Mesh){
   const shape=node.geometry;let source=geometrySources.get(shape);
   if(!source){
-   const handle=node.userData.nativeMeshHandle as number;source={handle,asset:assets.read<'mesh',MeshAsset>(handle as never).unwrap(),baseline:null};
-   geometrySources.set(shape,source);cpuGeometry.add(shape);
+   const handle=node.userData.nativeMeshHandle as number;source={handle,asset:assets.read<'mesh',MeshAsset>(handle as never).unwrap(),baseline:null,users:0};
+   geometrySources.set(shape,source);
   }
   const revision=geometryRevision(shape);if(revision===source.baseline)return source.handle;
   if(source.runtime!==undefined&&revision===source.revision)return source.runtime;
@@ -157,12 +158,24 @@ export function createNativeActorLoader(world:World,assets:AssetRegistry,options
    for(let i=0;i<attribute.count;i++)for(let lane=0;lane<size;lane++)values[i*size+lane]=lane<attribute.itemSize?getters[lane]!.call(attribute,i):lane===3?1:0;
    if(key==='skinIndex')attributes.skinIndex=values as Uint16Array;else attributes[key]=values as Float32Array;
   }
-  const mesh=createMeshBuilder({attributes,indices:shape.index?.array,
-   submeshes:shape.groups.length?shape.groups.map(group=>({indexOffset:group.start,indexCount:group.count,materialSlot:group.materialIndex??0,topology:'triangle-list'})):source.asset.submeshes,
-   materialSlots:source.asset.materialSlots}).build().unwrap();
+  // A procedurally re-skinned chassis can have a different number of
+  // surfaces from its donor. Its groups index the replacement materials.
+  const groups=shape.groups.length?shape.groups:[{start:0,count:shape.index?.count??shape.getAttribute('position').count,materialIndex:0}];
+  const slotCount=Math.max(1,...groups.map(group=>(group.materialIndex??0)+1));
+  const materialSlots=Array.from({length:slotCount},(_,i)=>source.asset.materialSlots?.[i]??{slotName:'surface-'+i});
+  const indices=shape.index?.array??Uint32Array.from({length:shape.getAttribute('position').count},(_,i)=>i);
+  const mesh=createMeshBuilder({attributes,indices,
+   submeshes:groups.map(group=>({indexOffset:group.start,indexCount:group.count,materialSlot:group.materialIndex??0,topology:'triangle-list'})),
+   materialSlots}).build().unwrap();
   if(source.runtime!==undefined)assets.replace(source.runtime,mesh).unwrap();
-  else{source.runtime=assets.create(mesh).unwrap() as AssetHandle<'mesh'>;handles.push(source.runtime);}
+  else source.runtime=assets.create(mesh).unwrap() as AssetHandle<'mesh'>;
   source.revision=revision;return source.runtime;
+ }
+ function releaseShape(shape:T.BufferGeometry){
+  const source=geometrySources.get(shape);
+  if(!source||--source.users>0)return;
+  if(source.runtime!==undefined){assets.release(source.runtime).unwrap();source.runtime=undefined;source.revision=undefined;}
+  if(source.baseline===null)geometrySources.delete(shape);
  }
  async function loadTemplate(key:string):Promise<Template>{
   if(templates.has(key))return templates.get(key)!;
@@ -177,9 +190,17 @@ export function createNativeActorLoader(world:World,assets:AssetRegistry,options
     const byEntity=new Map<EntityHandle,T.Object3D>(),targets=new Map<string,string>();
     for(const [path,entity]of nodes){
      const filter=world.get(entity,MeshFilter),skin=world.get(entity,Skin),renderer=world.get(entity,MeshRenderer);
-     const materials=filter.ok?renderer.ok?Array.from(renderer.value.materials,materialFromHandle):[materialFromHandle(-1)]:[];
+     const shape=filter.ok?geometry(filter.value.assetHandle):undefined;
+     // glTF scene instances normally inherit materials from the native mesh.
+     // MeshRenderer.materials is an override list; it can legitimately be empty.
+     const slots=shape?geometrySources.get(shape)!.asset.materialSlots:undefined;
+     const overrides=renderer.ok?renderer.value.materials:[];
+     const materials=shape?Array.from({length:Math.max(1,slots?.length??0,overrides.length)},(_,i)=>{
+      const handle=overrides[i]||slots?.[i]?.defaultMaterial;
+      return materialFromHandle(typeof handle==='number'&&handle>0?handle:-1);
+     }):[];
      const material=materials.length===1?materials[0]!:materials;
-     const node=path===''?new T.Group():filter.ok?(skin.ok?new T.SkinnedMesh(geometry(filter.value.assetHandle),material):new T.Mesh(geometry(filter.value.assetHandle),material)):
+     const node=path===''?new T.Group():shape?(skin.ok?new T.SkinnedMesh(shape,material):new T.Mesh(shape,material)):
       boneEntities.has(entity)?new T.Bone():new T.Group();
      const transform=world.get(entity,Transform),name=world.get(entity,Name),target=world.get(entity,AnimationTargetId);
      node.name=name.ok?name.value.value:'';
@@ -253,10 +274,20 @@ export function createNativeActorLoader(world:World,assets:AssetRegistry,options
   return clip.bytes.slice().buffer;
  }
  function setVisibility(entity:EntityHandle,visible:boolean){
-  const data={state:visible?VisibilityStateValue.visible:VisibilityStateValue.hidden};
+  // A visible child must inherit its parent's visibility. An explicit visible
+  // mesh overrides a hidden root in ForgeAX (unequipped sword, hidden actor).
+  const data={state:visible?VisibilityStateValue.inherited:VisibilityStateValue.hidden};
   if(world.get(entity,Visibility).ok)world.set(entity,Visibility,data).unwrap();else world.addComponent(entity,{component:Visibility,data}).unwrap();
  }
  const position=new T.Vector3(),rotation=new T.Quaternion(),scale=new T.Vector3();
+ function syncTransform(binding:Binding,path:string,entity:EntityHandle,p:T.Vector3,q:T.Quaternion,s:T.Vector3){
+  let previous=binding.previous.get(path);
+  if(previous&&previous.position.equals(p)&&previous.rotation.equals(q)&&previous.scale.equals(s))return previous;
+  world.set(entity,Transform,{pos:p.toArray(),quat:q.toArray(),scale:s.toArray()}).unwrap();writes++;
+  if(previous){previous.position.copy(p);previous.rotation.copy(q);previous.scale.copy(s);}
+  else{previous={position:p.clone(),rotation:q.clone(),scale:s.clone()};binding.previous.set(path,previous);}
+  return previous;
+ }
  function syncActor(proxy:T.Object3D){
   if(disposed)return;
   const descriptor=proxy.userData.nativeActor,key=descriptor?.key as string;
@@ -265,12 +296,13 @@ export function createNativeActorLoader(world:World,assets:AssetRegistry,options
   if(!binding){
    const root=assets.instantiate(ready.get(key)!.handle as never,world).unwrap(),nodes=collect(root),originalMaterials=new Map<string,AssetHandle<'material'>[]>();
    for(const [path,entity]of nodes){const renderer=world.get(entity,MeshRenderer);if(renderer.ok)originalMaterials.set(path,Array.from(renderer.value.materials));}
-   binding={root,nodes,previous:new Map(),materials:new Map(),originalMaterials,meshes:new Map()};bindings.set(proxy,binding);created++;
+   binding={root,nodes,previous:new Map(),materials:new Map(),originalMaterials,meshes:new Map(),shapes:new Map()};bindings.set(proxy,binding);created++;
   }
-  proxy.updateWorldMatrix(true,false);proxy.matrixWorld.decompose(position,rotation,scale);
-  world.set(binding.root,Transform,{pos:position.toArray(),quat:rotation.toArray(),scale:scale.toArray()}).unwrap();writes++;
   let visible=true;for(let ancestor:T.Object3D|null=proxy;ancestor;ancestor=ancestor.parent)visible&&=ancestor.visible;
   if(binding.visible!==visible){setVisibility(binding.root,visible);binding.visible=visible;}
+  if(!visible&&binding.previous.size)return;
+  proxy.updateWorldMatrix(true,false);proxy.matrixWorld.decompose(position,rotation,scale);
+  syncTransform(binding,'',binding.root,position,rotation,scale);
   function syncNode(node:T.Object3D){
    // A separately admitted sword/prop can be parented to this actor's hand.
    // Its local path namespace belongs to its own native scene instance.
@@ -280,6 +312,11 @@ export function createNativeActorLoader(world:World,assets:AssetRegistry,options
    if(node instanceof T.Mesh){
     const handle=runtimeGeometry(node);
     if(binding!.meshes.get(path)!==handle){world.set(entity,MeshFilter,{assetHandle:handle as AssetHandle<'mesh'>}).unwrap();binding!.meshes.set(path,handle);}
+    const previousShape=binding!.shapes.get(path);
+    if(previousShape!==node.geometry){
+     geometrySources.get(node.geometry)!.users++;binding!.shapes.set(path,node.geometry);
+     if(previousShape)releaseShape(previousShape);
+    }
    }
    if(node instanceof T.Mesh&&resolveMaterial){
     const list=Array.isArray(node.material)?node.material:[node.material];
@@ -292,35 +329,44 @@ export function createNativeActorLoader(world:World,assets:AssetRegistry,options
      if(resolved.every((material):material is AssetHandle<'material'>=>material!==undefined))materials=resolved;
     }else if(binding!.materials.has(path))materials=binding!.originalMaterials.get(path);
     if(materials){
-      const renderer=world.get(entity,MeshRenderer),count=binding!.originalMaterials.get(path)?.length??1;
+      const renderer=world.get(entity,MeshRenderer),count=defaults.length;
       if(materials.length===1&&count>1)materials=Array.from({length:count},()=>materials![0]!);
       const previousMaterials=binding!.materials.get(path);
       if(!previousMaterials||materials.length!==previousMaterials.length||materials.some((handle,index)=>handle!==previousMaterials[index])){
       const data={materials};
       if(renderer.ok)world.set(entity,MeshRenderer,data).unwrap();else world.addComponent(entity,{component:MeshRenderer,data}).unwrap();
+      const layer=list[0]?.userData.transferredLayer;
+      if(layer!==undefined){
+       if(world.get(entity,Layer).ok)world.set(entity,Layer,{value:layer}).unwrap();
+       else world.addComponent(entity,{component:Layer,data:{value:layer}}).unwrap();
+      }else if(world.get(entity,Layer).ok)world.removeComponent(entity,Layer).unwrap();
       binding!.materials.set(path,materials);
      }
     }
    }
-   const values=[...node.position.toArray(),...node.quaternion.toArray(),...node.scale.toArray(),Number(node.visible)],previous=binding!.previous.get(path);
-   if(!previous||!values.every((value,index)=>value===previous[index])){
-    world.set(entity,Transform,{pos:values.slice(0,3),quat:values.slice(3,7),scale:values.slice(7,10)}).unwrap();
-    if(!previous||previous[10]!==values[10])setVisibility(entity,node.visible);
-    binding!.previous.set(path,values);writes++;
+   const previous=syncTransform(binding!,path,entity,node.position,node.quaternion,node.scale);
+   if(previous.visible!==node.visible){
+    setVisibility(entity,node.visible);previous.visible=node.visible;
    }
    node.children.forEach(syncNode);
   }
   // The synthetic native instance root is synchronized in world space above.
   proxy.children.forEach(syncNode);
  }
- function releaseActor(proxy:T.Object3D){const binding=bindings.get(proxy);if(!binding)return;worldDespawnScene(world,binding.root).unwrap();bindings.delete(proxy);released++;}
+ function releaseActor(proxy:T.Object3D){
+  const binding=bindings.get(proxy);if(!binding)return;
+  worldDespawnScene(world,binding.root).unwrap();for(const shape of binding.shapes.values())releaseShape(shape);
+  bindings.delete(proxy);released++;
+ }
  function dispose(){
   if(disposed)return;disposed=true;for(const proxy of [...bindings.keys()])releaseActor(proxy);
   for(const value of ready.values())value.scene.traverse(node=>{if(node instanceof T.SkinnedMesh)node.skeleton.dispose();});
   for(const texture of textureCache.values())texture.dispose();for(const texture of nativeCpuTextures.values())texture.dispose();for(const texture of materialCpuTextures)texture.dispose();for(const shape of cpuGeometry)shape.dispose();for(const material of cpuMaterials)material.dispose();
+  for(const source of geometrySources.values())if(source.runtime!==undefined)assets.release(source.runtime).unwrap();
   for(const handle of handles.reverse())assets.release(handle).unwrap();handles.length=0;templates.clear();ready.clear();textureCache.clear();textureRequests.clear();geometrySources.clear();nativeCpuTextures.clear();materialCpuTextures.clear();nativeCpuMaterials.clear();
  }
  return {loadGLTF,loadJSON,loadTexture,loadTextureAsync,loadAudio,syncActor,releaseActor,dispose,
+  sceneHandle:(key:string)=>ready.get(key)?.handle as AssetHandle<'scene'>|undefined,
   setMaterialResolver(resolver:NativeActorMaterialResolver){resolveMaterial=resolver;for(const binding of bindings.values())binding.materials.clear();},
   preload:()=>Promise.all(Object.keys(textures).map(loadTextureAsync)),
   diagnostics:()=>({templates:ready.size,instances:bindings.size,created,released,transformWrites:writes,textures:textureCache.size,runtimeMeshes:[...geometrySources.values()].filter(source=>source.runtime!==undefined).length,disposed})};

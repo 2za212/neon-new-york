@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {loadNativeGLTF,nativeJSONResponse} from '../native-assets.js';
+import {loadNativeGLTF,nativeJSONResponse,legacyAssetOwner} from '../native-assets.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {enemyMotionProfile,enemyVisualRole,prepareEnemyClips,sampleEnemyMotion} from './animation-motion.js';
 import {createEnemyPoseLayer} from './pose-layer.js';
@@ -30,16 +30,27 @@ export function createEnemyAssetStore({fetchManifest=()=>nativeJSONResponse(root
   }
   return {loadManifest,load};
 }
-const assets=createEnemyAssetStore();
+// Actor proxies retain handles from the scene that loaded their geometry.
+// Recreating the runtime must never instantiate a previous registry's proxy.
+const stores=new WeakMap();
+function assetStore(){
+  const owner=legacyAssetOwner();if(!owner)throw new Error('Enemy avatars require an active native asset provider.');
+  let store=stores.get(owner);
+  if(!store){
+    store=createEnemyAssetStore({fetchManifest:()=>nativeJSONResponse(root+'manifest.json',owner),loadGLTF:path=>loadNativeGLTF(path,owner)});
+    stores.set(owner,store);
+  }
+  return store;
+}
 // Keep visual authoring axes separate from the AI/telegraph's +Z heading.
 export function orientEnemyModel(object,entry){
   object.rotation.y=entry.modelYawOffset??0;
 }
 export function loadEnemyManifest(){
-  return assets.loadManifest();
+  return assetStore().loadManifest();
 }
 export async function loadEnemyAvatar(model,options={}){
-  const {asset,entry}=await assets.load(model);
+  const {asset,entry}=await assetStore().load(model);
   return createEnemyAvatar(asset,entry,{...options,model});
 }
 export function createEnemyAvatar(asset,entry,{model,scale=1,appearance}={}){

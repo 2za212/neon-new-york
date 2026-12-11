@@ -40,8 +40,8 @@ export function bladeAngles(action,time){
 function direction(yaw,elevation){
  return [Math.sin(yaw)*Math.cos(elevation),Math.sin(elevation),Math.cos(yaw)*Math.cos(elevation)];
 }
-export function swordRenderer(r){
- const blade=r.model('blade','#b4c5c3'),spine=r.model('sphere','#758e97'),bevel=r.model('sphere','#d3d4c1'),guard=r.model('cube','#c69c61');
+export function swordRenderer(r,{showHandWeapon=true}={}){
+ const blade=showHandWeapon&&r.model('blade','#b4c5c3'),spine=showHandWeapon&&r.model('sphere','#758e97'),bevel=showHandWeapon&&r.model('sphere','#d3d4c1'),guard=showHandWeapon&&r.model('cube','#c69c61');
  const trail=r.model('cube','#accfc9',true),edge=r.model('cube','#80cac6',true);
  function stroke(id,from,to,width){
   const [x,y,z]=to.map((v,i)=>v-from[i]),length=Math.hypot(x,y,z);
@@ -57,11 +57,13 @@ export function swordRenderer(r){
   const q=[Math.cos(yaw)*Math.sin(pitch),Math.sin(yaw)*Math.cos(pitch),-Math.sin(yaw)*Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
   const along=direction(heading,elev),across=[Math.cos(heading),0,-Math.sin(heading)],normal=direction(heading,elev+Math.PI/2);
   const at=(distance,side=0,depth=0)=>grip.map((v,i)=>v+along[i]*distance+across[i]*side+normal[i]*depth);
-  r.pose(blade,grip,q,steel);
-  // The native sphere has radius one, while the cube used for the guard has unit diameter.
-  r.pose(spine,at(.60),q,[.074,.53,.042]);
-  r.pose(bevel,at(.60,.025,.016),q,[.0435,.515,.034]);
-  r.pose(guard,at(.079),q,[.36,.078,.126]);
+  if(showHandWeapon){
+   r.pose(blade,grip,q,steel);
+   // The native sphere has radius one, while the cube used for the guard has unit diameter.
+   r.pose(spine,at(.60),q,[.074,.53,.042]);
+   r.pose(bevel,at(.60,.025,.016),q,[.0435,.515,.034]);
+   r.pose(guard,at(.079),q,[.36,.078,.126]);
+  }
   if(!swinging)return;
   const tip=(a,h)=>direction(face+a,h).map((v,i)=>grip[i]+v*1.16);
   if(time>=action.at*.56&&time<action.at+.092){

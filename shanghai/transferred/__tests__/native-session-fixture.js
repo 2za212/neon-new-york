@@ -11,7 +11,7 @@ import {Skin} from '@forgeax/engine/skinning';
 
 const folder=fileURLToPath(new URL('../actors/',import.meta.url));
 const ok=value=>({ok:true,value,unwrap:()=>value});
-export function nativeSourceFixture(){
+export function nativeSourceFixture({textureOwner}={}){
  let serial=1,nextHandle=1000;
  const records=new Map(),resources=new Map(),loaded=new Map(),sources=new Map(),requests=[];
  for(const name of ['player','CyberRat','HoundKing','Nemesis','OldZhuo','RecyclingBoss','ThunderSpider','sword','sword-preview','effects/circle_slash']){
@@ -35,6 +35,7 @@ export function nativeSourceFixture(){
   get:(entity,token)=>records.get(entity)?.has(token)?ok(component(entity,token)):{ok:false},
   set:(entity,token,values)=>{const data=component(entity,token);records.get(entity).set(token,{...data,...values});return ok();},
   addComponent:(entity,{component:token,data})=>{records.get(entity).set(token,data);return ok();},
+  removeComponent:(entity,token)=>{records.get(entity).delete(token);return ok();},
   removeTree:root=>{function visit(entity){for(const child of component(entity,Children)?.entities??[])visit(child);records.delete(entity);}visit(root);},
  };
  async function load(guid,kind){
@@ -52,7 +53,8 @@ export function nativeSourceFixture(){
     const result=meshIrToMeshAsset(doc.meshes.filter(mesh=>mesh.meshIndex===item.sourceIndex));if(!result.ok)throw result.error;payload=result.value;
    }else payload={kind};
   }
-  const handle=store(payload);loaded.set(guid,handle);return ok(handle);
+  const handle=textureOwner&&kind==='texture'?textureOwner.create(payload).unwrap():store(payload);
+  resources.set(handle,payload);loaded.set(guid,handle);return ok(handle);
  }
  const assets={load,read:handle=>ok(resources.get(handle)),release:handle=>{requests.push({release:handle});return ok();},
   create:payload=>ok(store(payload)),replace:(handle,payload)=>{resources.set(handle,payload);return ok();},
@@ -74,7 +76,10 @@ export function nativeSourceFixture(){
      let meshHandle=loaded.get(meshItem.guid);
      if(meshHandle===undefined){const result=meshIrToMeshAsset(doc.meshes.filter(mesh=>mesh.meshIndex===node.meshIndex));if(!result.ok)throw result.error;meshHandle=store(result.value);loaded.set(meshItem.guid,meshHandle);}
      const materials=doc.meshes.filter(mesh=>mesh.meshIndex===node.meshIndex).map(mesh=>materialHandles[mesh.materialIndex]??999);
-     values.push([MeshFilter,{assetHandle:meshHandle}],[MeshRenderer,{materials}]);
+     // Match the cooked glTF scene: the renderer inherits mesh-owned slots.
+     const mesh=resources.get(meshHandle);
+     mesh.materialSlots=mesh.materialSlots.map((slot,i)=>({...slot,defaultMaterial:materials[i]}));
+     values.push([MeshFilter,{assetHandle:meshHandle}],[MeshRenderer,{materials:[]}]);
     }
     entities.push(spawn(values));
    }

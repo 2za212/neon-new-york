@@ -131,6 +131,7 @@ export function createCaveSpiritEffects(scene) {
       float edgeLight=step(.11,p.z)*.18;
       vec3 tint=mix(vec3(.03,.48,.34),vec3(.74,1.,.74),veins*.94+edgeLight);
       gl_FragColor=vec4(tint,alpha*(.36+.22*edge+.33*veins));`+shaderEnd);
+  handMaterial.userData.effectFamily="seal-hand";
   const falling=mesh(root,handGeo,handMaterial);falling.visible=false;falling.renderOrder=2;
   const updatePrints=slots(()=>{
     const g=group(root),m=shader({age:V(),life:V(6)},commonVertex,`
@@ -205,7 +206,8 @@ export function createCaveSpiritEffects(scene) {
         float band=pow(max(0.,cos(st.y*38.-time*(2.+4.*fill))),13.);
         vec3 tint=mix(vec3(.055,.42,.60),vec3(.55,.99,.9),rim+.18*band);
         gl_FragColor=vec4(tint,.035+.57*rim+.16*longitude+.11*band);`+shaderEnd,{side:T.FrontSide});
-    const shield=mesh(g,orbGeo,shieldMat);shield.scale.setScalar(1.26);
+    shieldMat.userData.effectFamily="ember-shield";
+  const shield=mesh(g,orbGeo,shieldMat);shield.scale.setScalar(1.26);
     const halo=mesh(g,narrowTorus,mint);halo.rotation.x=flat+.06;
     const wick=mesh(g,crystal,hot);wick.scale.set(.28,.56,.28);
     return {root:g,flame,shield,shieldMat,halo,wick};
@@ -243,6 +245,7 @@ export function createCaveSpiritEffects(scene) {
       float band=pow(max(0.,sin(st.y*28.+2.4*sin(st.x*12.-time*3.)-time*7.)),4.);
       vec3 color=mix(vec3(.06,.55,.46),vec3(.89,1.,.78),.25+.48*band+.27*rim);
       gl_FragColor=vec4(color,.90+.1*rim);`+shaderEnd,{side:T.FrontSide});
+  orbMat.userData.effectFamily="returning-pearl";
   const tailGeo=geometry(new T.ConeGeometry(1,1,10,1,true));
   // The cone's wide base stays inside the head of the comet.
   tailGeo.translate(0,.5,0);
@@ -270,6 +273,7 @@ export function createCaveSpiritEffects(scene) {
       vec3 tint=mix(vec3(.015,.29,.25),vec3(.22,.83,.57),facet);
       tint=mix(tint,vec3(.82,1.,.73),.5*current+.22*upward+.20*(1.-st.y));
       gl_FragColor=vec4(tint,.50+.20*facet+.26*current);`+shaderEnd,{side:T.FrontSide});
+  pillarMat.userData.effectFamily="star-pillar";
   const updatePillars=slots(()=>{
     const g=group(root),main=mesh(g,columnGeo,pillarMat);
     main.position.y=.5;

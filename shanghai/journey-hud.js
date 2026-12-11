@@ -1,3 +1,4 @@
+import {statusMarkup} from './status-markup.js';
 import portrait from './resident-portrait.webp';
 import fullPortrait from './resident-full-portrait.webp';
 import chartUrl from './shanghai-chart.webp';
@@ -13,13 +14,9 @@ export const timeOfDay=hours=>{
   const minute=Math.floor(hours*60)%1440;
   return '第 '+(Math.floor(hours/24)+1)+' 天 · '+String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
 };
-const vital=(cls,label)=>`<div class="vital ${cls}"><span>${label}</span><div class="track"><i></i></div><b></b></div>`;
 export function cornerHud(street=false){
   const nav=(page,label,glyph,aria=label)=>`<button type="button" data-action="${page}" aria-label="${aria}"><i class="glyph ${glyph}" aria-hidden="true"></i><span>${label}</span></button>`;
-  return `<header class="journey-status" aria-label="角色状态">
-    <button type="button" class="realm-seal" data-action="profile" aria-label="人物属性"><img src="${portrait}" alt=""></button>
-    <div class="status-core"><small class="day"></small><h2 class="stage"></h2>
-    ${vital('hp','气血')}${vital('mp','灵力')}${vital('xp','修为')}</div></header>
+  return `${statusMarkup(portrait)}
     <nav class="nav" aria-label="修行菜单">${nav('explore','神识','spirit-eye')}${nav('skills','技法','blade')}${nav('bag','物品','satchel')}${nav('pause','菜单','tiles',street?'街道菜单':'游戏菜单') }
     <div class="nav-sub"><button type="button" data-action="tasks">任务</button><button type="button" data-action="inbox">消息<span class="inbox-count" hidden></span></button><button type="button" data-action="realm">修行</button></div></nav>
     <button class="hud-chart" type="button" data-action="map" title="小地图 · 全城线路" aria-label="${street?'全城线路':'接驳地图'}"><canvas width="452" height="156" aria-hidden="true"></canvas><span class="chart-caption"><i aria-hidden="true"></i><span class="location"></span></span></button>`;

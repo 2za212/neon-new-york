@@ -15,7 +15,7 @@ const combatIcons = new Map([
  * Input only: movement is camera-relative, +X right and +Z forward.
  * Read state every frame, then consume() once for look/zoom/jump edges.
  */
-export function createInputs(canvas, {attackLabel = '发掌', punchEnabled = false, combatEnabled = false, mysticSkills = [], artLoadout = createArtLoadout(mysticSkills),onMouseUnlock=()=>{}} = {}) {
+export function createInputs(canvas, {hudRoot,attackLabel = '发掌', punchEnabled = false, combatEnabled = false, mysticSkills = [], artLoadout = createArtLoadout(mysticSkills),onMouseUnlock=()=>{}} = {}) {
   if (!canvas || typeof canvas.addEventListener !== 'function') {
     throw new TypeError('createInputs requires the game canvas.');
   }
@@ -101,17 +101,17 @@ export function createInputs(canvas, {attackLabel = '发掌', punchEnabled = fal
       .nyc-touch__button--jump {margin-bottom:14px;}
     }
   `;
-  doc.head.appendChild(style);
+  if(!hudRoot)doc.head.appendChild(style);
 
   const layer = doc.createElement('div');
-  layer.className = 'nyc-touch';
+  layer.className = hudRoot?'trial-touch action-wheel':'nyc-touch';
   layer.dataset.combat = String(combatEnabled);
   const stick = doc.createElement('div');
-  stick.className = 'nyc-touch__stick';
+  stick.className = hudRoot?'game-stick':'nyc-touch__stick';
   stick.setAttribute('role', 'group');
   stick.setAttribute('aria-label', '移动摇杆');
   const knob = doc.createElement('div');
-  knob.className = 'nyc-touch__knob';
+  knob.className = hudRoot?'stick-thumb':'nyc-touch__knob';
   stick.appendChild(knob);
   const actions = doc.createElement('div');
   actions.className = 'nyc-touch__actions';
@@ -130,14 +130,16 @@ export function createInputs(canvas, {attackLabel = '发掌', punchEnabled = fal
   combatButtons.hidden = !combatEnabled;
   const dodgeButton = makeButton('闪避', '向摇杆方向闪避');
   const meditateButton = makeButton('打坐', '开始或结束打坐');
-  const skillButtons=slotKeys.map(()=>makeButton('','功法栏位'));
+  const skillButtons=hudRoot?[]:slotKeys.map(()=>makeButton('','功法栏位'));
   function setWeapon(weapon){
     artLoadout.setWeapon(weapon);
     const armed=weapon==='rapier';
     const label=armed?'挥剑连击':'踏步右冲拳';
     const [icon,paths]=combatIcons.get(armed?'挥剑':'冲拳');
     punchButton.dataset.icon=icon;punchButton.title=label;
-    punchButton.setAttribute('aria-label',label);punchButton.querySelector('svg').innerHTML=paths;
+    punchButton.setAttribute('aria-label',label);
+    if(hudRoot)punchButton.querySelector('span').textContent=armed?'挥剑':'出拳';
+    else punchButton.querySelector('svg').innerHTML=paths;
   }
   combatButtons.dataset.mystic='';
   const aimCancel=makeButton('取消瞄准','取消瞄准');
@@ -147,13 +149,21 @@ export function createInputs(canvas, {attackLabel = '发掌', punchEnabled = fal
   reticle.setAttribute('aria-hidden','true');
   combatButtons.append(...skillButtons,dodgeButton,meditateButton);
   layer.append(stick, actions, combatButtons, punchButton, aimCancel);
-  (canvas.parentElement || doc.body).append(layer,reticle);
+  if(hudRoot){
+    for(const [button,code] of [[punchButton,'KeyJ'],[dodgeButton,'KeyK'],[jumpButton,'KeyQ'],[sprintButton,'KeyR']])button.dataset.code=code;
+    meditateButton.dataset.meditate='';aimCancel.dataset.cancelAim='';reticle.className='trial-reticle';
+  }
+  (hudRoot || canvas.parentElement || doc.body).append(layer,reticle);
   canvas.style.touchAction = 'none';
 
   function makeButton(text, label) {
     const button = doc.createElement('button');
     button.type = 'button';
     button.className = 'nyc-touch__button';
+    if(hudRoot){
+      button.className='orb is-ready';const name=doc.createElement('span');name.textContent=text;
+      button.append(name);button.setAttribute('aria-label',label);return button;
+    }
     const icon = combatIcons.get(text);
     if (icon) {
       const [name, paths] = icon;

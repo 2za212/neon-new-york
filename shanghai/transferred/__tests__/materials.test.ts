@@ -37,12 +37,12 @@ describe('transferred native material ownership',()=>{
   const replacement=scope.resolveShaderMaterial(material,node,context(f.assets))!;
   expect(replacement.handle).not.toBe(first.handle);expect(f.raw.copy).toHaveBeenCalledTimes(2);
   scope.dispose();scope.dispose();replacement.dispose!();replacement.dispose!();
-  expect(f.live.size).toBe(0);expect(f.released).toHaveLength(6);
-  expect(new Set(f.released).size).toBe(6);expect(f.released.filter(handle=>handle===replacement.handle)).toHaveLength(1);
+  expect(f.live.size).toBe(0);expect(f.released).toHaveLength(9);
+  expect(new Set(f.released).size).toBe(9);expect(f.released.filter(handle=>handle===replacement.handle)).toHaveLength(1);
   expect(()=>scope.resolveShaderMaterial(material,node,context(f.assets))).toThrow('disposed');
  });
 
- it.each([2,3,4])('releases all previously loaded bases when preload %i fails',async failedLoad=>{
+ it.each([2,3,4,5,6,7])('releases all previously loaded bases when preload %i fails',async failedLoad=>{
   const f=fixture(failedLoad);await expect(createTransferredMaterials(f.assets)).rejects.toBe(f.failure);
   expect(f.released).toHaveLength(failedLoad-1);expect(new Set(f.released).size).toBe(failedLoad-1);
   expect(f.live.size).toBe(0);expect(f.raw.copy).not.toHaveBeenCalled();expect(f.raw.update).not.toHaveBeenCalled();
@@ -56,7 +56,7 @@ describe('transferred native material ownership',()=>{
   expect(skinned.handle).not.toBe(rigid.handle);expect(scope.inspect().bindings).toBe(2);
   expect(f.raw.copy.mock.calls.map(([basis])=>basis)).toEqual([1,4]);
   rigid.dispose!();expect(f.live.has(skinned.handle)).toBe(true);skinned.dispose!();
-  scope.dispose();expect(f.live.size).toBe(0);expect(new Set(f.released).size).toBe(6);
+  scope.dispose();expect(f.live.size).toBe(0);expect(new Set(f.released).size).toBe(9);
  });
 
  it('keeps numeric u.wave out of the native texture resolver while binding real maps',async()=>{
