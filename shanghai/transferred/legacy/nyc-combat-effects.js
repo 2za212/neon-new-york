@@ -44,13 +44,13 @@ function glow(color, blending = T.AdditiveBlending) {
   });
 }
 
-function crystalGeometry(seed) {
-  const sides = 6;
+function crystalGeometry(seed,terrace=false) {
+  const sides = terrace?4:6;
   const offset = noise(seed) * tau;
   const rings = [0, .22, .5, .75, .92].map(y =>
     Array.from({length: sides}, (_, index) => {
       const angle = offset + index * tau / sides + (noise(seed + index * 7.7) - .5) * .22;
-      const radius = .5 * (.13 + .87 * Math.pow(1 - y, 1.15));
+      const radius = terrace ? .61*(1-.66*y*y) : .5 * (.13 + .87 * Math.pow(1 - y, 1.15));
       const drift = .12 * Math.pow(y, 1.6);
       return [Math.cos(angle) * radius + drift, y, Math.sin(angle) * radius];
     })
@@ -61,6 +61,11 @@ function crystalGeometry(seed) {
     for (const point of [a, b, c]) {
       points.push(...point);
       shade.copy(base).lerp(tip, unit(point[1] * .7 + light * .4));
+      if(terrace){
+        const y=point[1],facet=light<.3?.36:light>.71?1.11:.72;
+        shade.setRGB(.006+.15*y*y,.083+.72*y,.21+1.25*y).multiplyScalar(facet);
+        if(y>.9)shade.lerp(tip,.76);
+      }
       colors.push(shade.r, shade.g, shade.b);
     }
   }
@@ -90,8 +95,8 @@ function ring(group, color, x, z, width = .035) {
   return mesh;
 }
 
-function frost(group, distance, radius) {
-  const crystal = crystalGeometry(11);
+function frost(group, distance, radius, terrace=false) {
+  const crystal = crystalGeometry(11,terrace);
   const surface = glow('#ffffff', T.NormalBlending);
   surface.vertexColors = true;
   const shards = Array.from({length: 24}, (_, index) => {
@@ -106,22 +111,40 @@ function frost(group, distance, radius) {
     mesh.rotation.set((noise(localSeed + 3) - .5) * .55, localSeed, (noise(localSeed + 4) - .5) * .55);
     mesh.visible = false;
     group.add(mesh);
+    if(terrace){
+      const tier=Math.floor(index/8),step=index%8;
+      const depth=.34+tier*.30+.094*Math.sin(step*4.7);
+      const side=step%2?1:-1,major=step<2;
+      const size=(major?1:.49)*(.76+tier*.54)*(.81+.33*noise(localSeed));
+      mesh.position.set(side*radius*(major?.287:.39+noise(localSeed+1)*.42),.012,depth*distance);
+      mesh.rotation.set(.21+.18*noise(localSeed+2),.39+step*2.45,-side*(major?.14:.31));
+      return {mesh,height:size,width:.29+.23*size,delay:.007+tier*.082+.028*noise(localSeed),tier};
+    }
     return {mesh, height, width: .16 + height * .39, delay: along * .24};
   });
   const impact = ring(group, '#71eaff', 0, distance, .055);
   return {
-    duration: .95,
+    duration: terrace?.72:.95,
+    // A transparent first shard holds the material and geometry lease in the
+    // native renderer while idle and through the windup.
+    prime(){
+      surface.opacity=impact.material.opacity=0;
+      for(const shard of shards)shard.mesh.visible=false;
+      shards[0].mesh.visible=true;
+      shards[0].mesh.scale.setScalar(.01);
+    },
     update(age) {
-      surface.opacity = 1 - unit((age - .55) / .4);
+      surface.opacity = terrace ? 1-unit((age-.47)/.25) : 1 - unit((age - .55) / .4);
       for (const shard of shards) {
-        const emerge = unit((age - shard.delay) / .14);
+        const emerge = unit((age - shard.delay) / (terrace?.079:.14));
         shard.mesh.visible = emerge > 0;
         const height = shard.height * (1 - Math.pow(1 - emerge, 3));
-        shard.mesh.scale.set(shard.width, height, shard.width);
+        const recede=terrace?1-unit((age-.30-shard.tier*.062)/.22):1;
+        shard.mesh.scale.set(shard.width, Math.max(.001,height*recede), shard.width);
       }
       const wave = unit((age - .24) / .36);
       impact.scale.setScalar(mix(.2, radius, wave));
-      impact.material.opacity = .65 * Math.sin(wave * Math.PI);
+      impact.material.opacity = terrace?0:.65 * Math.sin(wave * Math.PI);
     },
   };
 }
@@ -257,9 +280,26 @@ export function createCombatEffects(scene) {
   group.name = 'Cast effects';
   scene.add(group);
   const active = [];
+  const reserve = [];
+  // On the island two casts can overlap. Retain the original crystal buffers
+  // and ring materials across casts to avoid rebuilding them under input.
+  function park(entry) {
+    entry.effect.prime();
+    reserve.push(entry);
+  }
+  function prepareFrost(distance,radius) {
+    for(let i=0;i<2;i++){
+      const object=new T.Group();
+      object.name='skill-1';
+      group.add(object);
+      park({object,effect:frost(object,distance,radius,true),distance,radius,pooled:true});
+    }
+  }
 
   function remove(index) {
-    const [{object}] = active.splice(index, 1);
+    const [entry] = active.splice(index, 1);
+    if(entry.pooled){park(entry);return;}
+    const {object}=entry;
     const geometries = new Set(), materials = new Set();
     object.traverse(node => {
       if (node.isInstancedMesh) node.dispose();
@@ -272,18 +312,21 @@ export function createCombatEffects(scene) {
   }
 
   function play(id, position, heading, distance, radius, impactDelay = .45) {
+    if(id==='skill-2'&&scene.userData.islandFeedback)return; // Island lightning runs on the contact marker.
     const spell = spells[id];
     if (!spell) return;
-    const object = new T.Group();
+    const poolIndex=id==='skill-1'?reserve.findIndex(v=>v.distance===distance&&v.radius===radius):-1;
+    const entry=poolIndex<0?null:reserve.splice(poolIndex,1)[0];
+    const object = entry?.object??new T.Group();
     object.name = id;
     object.position.copy(position);
     object.rotation.y = heading;
-    const effect = spell.make(object, distance ?? spell.distance, radius ?? spell.radius, impactDelay);
+    const effect = entry?.effect??spell.make(object, distance ?? spell.distance, radius ?? spell.radius, impactDelay);
     const delay = spell.lead === undefined ? 0 : Math.max(0, impactDelay - spell.lead);
-    object.visible = delay === 0;
-    group.add(object);
-    active.push({object, effect, age: -delay});
-    effect.update(0);
+    object.visible = !!entry||delay === 0;
+    if(!entry)group.add(object);
+    active.push({object,effect,age:-delay,pooled:!!entry,distance,radius});
+    if(!entry)effect.update(0);
   }
 
   function update(dt) {
@@ -293,7 +336,7 @@ export function createCombatEffects(scene) {
       if (cast.age >= cast.effect.duration) remove(index);
       else if (cast.age >= 0) {
         cast.object.visible = true;
-        cast.effect.update(cast.age);
+        if(!cast.pooled||cast.age>.036)cast.effect.update(cast.age);
       }
     }
   }
@@ -302,5 +345,12 @@ export function createCombatEffects(scene) {
     while (active.length) remove(active.length - 1);
   }
 
-  return {group, play, update, clear};
+  function dispose(){
+    clear();
+    for(const item of reserve){item.pooled=false;active.push(item);}
+    reserve.length=0;
+    clear();
+    group.removeFromParent();
+  }
+  return {group,play,update,clear,prepareFrost,dispose};
 }

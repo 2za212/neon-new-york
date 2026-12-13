@@ -10,16 +10,20 @@ export function stair(b){
   if(k%3===0){b(8.461,y+.39,z,.038,.19,.245,ink);b(8.433,y+.4,z,.028,.055,.17,'#ecc494',5);}
  }
  for(let i=0;i<5;i++)for(let j=0;j<2;j++){
-  const x=6.38+i*.402,y=3.89+j*.38;
+  const x=6.38+i*.402,y=3.686+j*.38;
   b(x,y,-2.551,.39,.365,.12,ink);b(x,y,-2.473,.36,.33,.06,i%3?enamel:'#78938d');
-  b(x,y+.074,-2.432,.266,.033,.023,ink);b(x-.075,y-.051,-2.427,.103,.044,.023,milk);
+  b(x,y+.074,-2.432,.266,.033,.023,ink);b(x-.075,y-.051,-2.435,.103,.044,.023,milk);
  }
  for(const z of [-1.65,1.35,4.18]){
   b(8.45,4.67,z,.07,.54,.32,ink);for(let i=0;i<4;i++)b(8.399,4.50+i*.104,z,.055,.071,.225,'#e6cda1',5);
  }
  for(let k=0;k<2;k++)b(8.43-k*.055,5.31+k*.085,1.45,.043,.048,7.86,'#788482');
- for(const x of [7.40,7.72,8.04]){b(x,1.35,5.436,.038,1.35,.04,ink);}
- b(7.75,1.03,5.42,.89,.065,.065,brass);
+ // The door in play.js rotates about X=8.30. A fixed grille across this
+ // aperture survived its animation. Place fittings on the brick returns only.
+ for(const x of [7.13,8.398]){
+  b(x,1.135,5.553,.069,2.27,.068,ink);
+  b(x,1.18,5.507,.027,1.92,.029,brass);
+ }
 }
 function speaker(b,x,y,z){
  b(x,y,z,.56,.76,.27,ink);for(let j=0;j<8;j++)b(x,y-.25+j*.071,z+.15,.43,.034,.04,'#72827c');

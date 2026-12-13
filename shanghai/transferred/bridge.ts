@@ -5,7 +5,7 @@ import {RenderQueue} from '@forgeax/engine/types';
 import {Transform} from '@forgeax/engine/scene';
 import {Layer,Camera,MeshFilter,MeshRenderer,Instances,Materials,Visibility,VisibilityStateValue,ShadowParticipation,
  CanvasTexture,DirectionalLight,PointLight,SpotLight,Skylight,Fog,FogModeValue,perspective,orthographic,
- setActiveCamera,getActiveCamera,TONEMAP_ACES_FILMIC,Points,PointShapeValue,PointSizeUnitsValue,
+ setActiveCamera,getActiveCamera,TONEMAP_ACES_FILMIC,BLOOM_ENABLED,ANTIALIAS_FXAA,Points,PointShapeValue,PointSizeUnitsValue,
  Lines,LineWidthUnitsValue,LineCapValue} from '@forgeax/engine/render';
 import {createPlaneGeometry} from '@forgeax/engine/geometry';
 import {createColoredInstanceStream} from './instance-colors.ts';
@@ -47,7 +47,7 @@ export interface ShaderContext {
  geometryMode:'standard'|'telegraph'|'stroke'|'field';assets:AssetRegistry;resolveTexture:(texture:LegacyTexture)=>MaterialValue;
 }
 export interface NativeBridgeOptions {
- cameraEntity?:EntityHandle;activateCamera?:boolean;lights?:boolean;fog?:boolean;
+ cinematic?:boolean;cameraEntity?:EntityHandle;activateCamera?:boolean;lights?:boolean;fog?:boolean;
  resolveShaderMaterial?:(material:LegacyMaterial,node:LegacyNode,context:ShaderContext)=>NativeMaterialBinding|undefined;
  customDeformGeometry?:(material:LegacyMaterial,geometry:GeometryLike,node:LegacyNode,camera:LegacyNode,context:{instanceIndex?:number})=>GeometryLike|undefined;
  actors?:{syncActor(proxy:LegacyNode):unknown;releaseActor(proxy:LegacyNode):void};
@@ -309,6 +309,15 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
   }
  }
  function removeSkylight(){if(skylightEntity!==undefined){world.despawn(skylightEntity).unwrap();skylightEntity=undefined;}}
+ function beginHandoff(){
+  // The city releases its lights before asynchronous actor preparation.
+  // The first scene sync replaces this skylight in place or removes it.
+  if(disposed||options.lights===false)return;
+  setActive(true);
+  if(skylightEntity===undefined)skylightEntity=world.spawn({component:Skylight,data:{
+   color:[.52,.68,.96],groundColor:[.32,.27,.36],intensity:.55,
+  }}).unwrap();
+ }
  function syncSkylight(){
   // Native extraction selects one Skylight. Preserve all legacy ambient and
   // hemisphere contributions in that one entity, with no zero-light selector.
@@ -325,6 +334,7 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
    perspective({fov:2*Math.atan(Math.tan((next.fov??60)*Math.PI/360)/(next.zoom??1)),aspect:next.aspect??1.6,near:next.near??.05,far:next.far??4000});
   const background=scene?.background as Colour|undefined;
   world.set(cameraEntity,Camera,{...projection,tonemap:TONEMAP_ACES_FILMIC,
+   ...(options.cinematic||scene?.userData?.islandFeedback||scene?.userData?.court?{bloom:BLOOM_ENABLED,bloomThreshold:scene?.userData?.court?.72:1.02,bloomIntensity:scene?.userData?.court?.36:.22,bloomSmoothWidth:.26,bloomRadius:.46,antialias:ANTIALIAS_FXAA}:{}),
    ...(background&&typeof background.r==='number'?{clearColor:[background.r,background.g,background.b,1] as [number,number,number,number]}:{})}).unwrap();
   if(options.activateCamera!==false)setActiveCamera(world,cameraEntity);
  }
@@ -351,11 +361,25 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
   for(const batch of batches.values())batch.transforms.length=0;
   scene.updateMatrixWorld?.(true);camera.updateWorldMatrix?.(true,false);camera.updateMatrixWorld?.(true);
   syncCamera(camera);syncFog();
+  // The forward pass has one directional slot. Keep the authored key
+  // (prefer the shadow caster) and retain a little diffuse fill from rims.
+  let keyLight:LegacyNode|undefined;
+  function collectSun(node:LegacyNode,shown:boolean){
+   if(!shown||finite(node.intensity,1)<=0)return;
+   if(!keyLight){keyLight=node;return;}
+   if(node.castShadow&&!keyLight.castShadow){const fill=keyLight;keyLight=node;node=fill;}
+   const rgb=colour(node.color),fill=finite(node.intensity,1)*.14;
+   for(let i=0;i<3;i++){ambientColour[i]!+=rgb[i]!*fill;ambientGround[i]!+=rgb[i]!*fill;}
+   ambientIntensity+=fill;ambientSources++;
+  }
   function visit(node:LegacyNode,parentVisible:boolean){
    visited++;const shown=parentVisible&&node.visible!==false,attachment=attached.get(node);
    if(attachment){world.set(attachment.entity,Transform,nativeTransform(node.matrixWorld)).unwrap();world.set(attachment.entity,Visibility,visible(shown)).unwrap();attachment.used=frame;}
    if(node.userData?.nativeActor!==undefined){options.actors?.syncActor(node);actorProxies.set(node,frame);if(!options.actors)warnings.add('native-actor-loader-missing:'+node.name);}
-   if(node.isLight&&options.lights!==false)syncLight(node,shown);
+   if(node.isLight&&options.lights!==false){
+    if(node.type==='DirectionalLight')collectSun(node,shown);
+    else syncLight(node,shown);
+   }
    if(node.isSkinnedMesh){if(node.userData?.nativeActorNode===undefined)skippedSkins++;}
    else if(shown&&node.userData?.nativeActorNode===undefined&&!attachment&&(node.isMesh||node.isSprite||node.isPoints||node.isLine)){
     meshCount++;
@@ -375,7 +399,9 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
    }
    for(const child of node.children??[])visit(child,shown);
   }
-  visit(scene,true);syncSkylight();
+  visit(scene,true);
+  if(keyLight)syncLight(keyLight,true);
+  syncSkylight();
   for(const batch of batches.values())if(batch.used===frame){
    if(batch.previous?.length!==batch.transforms.length||!batch.previous.every((v,i)=>v===batch.transforms[i])){
     const transforms=new Float32Array(batch.transforms);world.set(batch.id,Instances,{transforms}).unwrap();batch.previous=transforms;
@@ -431,5 +457,5 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
   frame++;prune();scene=camera=undefined;visited=meshCount=instanceCount=skippedSkins=0;
  }
  return {sync,dispose,attachNativeActor,resolveTexture,resolveMaterial:(material:LegacyMaterial,node:LegacyNode)=>nativeMaterial(material,node).handle,
-  setActive,suspend:()=>setActive(false),endScene,diagnostics,getStats:diagnostics,cameraEntity};
+  setActive,beginHandoff,suspend:()=>setActive(false),endScene,diagnostics,getStats:diagnostics,cameraEntity};
 }

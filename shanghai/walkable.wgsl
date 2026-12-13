@@ -1,6 +1,7 @@
 #define_import_path shanghai::walkable
+#import shanghai::haipai::{textileCell, nightInk}
 #import shanghai::spirit_contact::{spiritContact}
-#import shanghai::city_night::{cityLightUv, decodeCitySpill, citySurfaceSpill}
+#import shanghai::city_night::{cityLightUv, cityLightPulse, decodeCitySpill, paintedLightGain, citySurfaceSpill}
 #import shanghai::street_finishes::{panelSeam}
 #import forgeax_material::parameters::{material, citySpill, citySpill_sampler}
 #import forgeax_material::surface_v1::{SurfaceData, SurfaceInput}
@@ -14,7 +15,7 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData{
 #else
  let footprint=fwidth(uv);let width=max(footprint.x,footprint.y);
 #endif
- let fade=1.-smoothstep(.031,.13,width);let cell=floor(uv/.03125);let g=cell*.03125;
+ let fade=1.-smoothstep(.031,.13,width);let cell=textileCell(uv);let g=cell*.03125;
  let id=round(input.uv1.x);let packed=round(input.uv1.y);let night=step(99.5,packed);let seed=packed-night*100.;
  let speck=grainNoise(cell+vec2<f32>(seed));var v=1.;
  if(id==1.){
@@ -36,14 +37,22 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData{
  let key=max(0.,dot(n,normalize(vec3<f32>(-.53,.83,.36))));
  let rim=max(0.,dot(n,normalize(vec3<f32>(.75,.29,-.59))));
  let sun=vec3<f32>(.49,.53,.53)+key*vec3<f32>(.64,.51,.38)+rim*.12;
- let neon=vec3<f32>(.18,.23,.31)+key*vec3<f32>(.32,.43,.49)+rim*vec3<f32>(.23,.10,.15);
+ let neon=vec3<f32>(.133,.167,.28)+key*vec3<f32>(.26,.5,.76)+rim*vec3<f32>(.34,.084,.22);
  let base=input.vertexColor.rgb*input.vertexColor.rgb;
- var c=base*mix(sun,neon,night)*mix(1.,v,fade);
- if(id==5.){c=base*mix(1.32,1.64,night);}
- if(night>.5 && id!=5. && abs(input.positionWS.y)<5.){
-  let spill=decodeCitySpill(textureSampleLevel(citySpill,citySpill_sampler,cityLightUv(input.positionWS.xz),0.).rgb);
-  c+=citySurfaceSpill(base,input.positionWS,n,normalize(input.viewDirectionWS),spill,.66,.16);
+ let finish=mix(1.,v,fade);
+ var c=base*mix(sun,neon,night)*finish;
+ if(id==5.){c=base*mix(1.32,2.12,night);}
+ if(night>.5){
+  let pulse=cityLightPulse(input.frameTime,material.cityLightMotion);
+  if(id==5.){c*=paintedLightGain(base,input.positionWS,pulse);}
+  else if(abs(input.positionWS.y)<5.){
+   let spill=decodeCitySpill(textureSampleLevel(citySpill,citySpill_sampler,cityLightUv(input.positionWS.xz),0.),pulse);
+   c+=citySurfaceSpill(base,input.positionWS,n,normalize(input.viewDirectionWS),spill,.66,.67);
+  }
  }
- let diffuse=base*night*select(.18,0.,id==5.);
- return SurfaceData(diffuse,n,0.,1.,c+spiritContact(input.positionWS,n,material.spiritPulse,material.spiritStrength),1.,1.,0.);
+ let receiver=night*select(1.,0.,id==5.);
+ let diffuse=base*receiver*.18*finish;
+ let roughness=1.-receiver*fade*select(.08,.22,id==6.);
+ if(night>.5&&id!=5.){c=nightInk(c);}
+ return SurfaceData(diffuse,n,0.,roughness,c+spiritContact(input.positionWS,n,material.spiritPulse,material.spiritStrength),1.,1.,0.);
 }

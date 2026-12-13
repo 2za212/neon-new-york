@@ -1,94 +1,262 @@
-import routes from './walkers.json';
-import {quaternion} from './spatial.js';
-const colors=['#638988','#a46c6c','#826a83','#788879','#ad8064','#596e81'];
-  const skins=['#c0987b','#a17b68','#b89079','#ceaa8e'],hairs=['#393b40','#483f42','#51464b','#6f655d'];
+import scheduled from './walkers.json';
+import lanes from './sidewalk-life.json';
+const routes=scheduled.concat(lanes.routes);
+import parasols from './street-parasols.json';
+import neighbours from './street-locals.json';
+const locals=neighbours.concat(lanes.locals);
+import {streetWall} from './street-walls.js';
+import {streetStructureBlocks} from './street-structures.js';
 
-export function pedestrians(make,place){
- const pool=new Map(),usage=new Map(),blocks=new Map();
- // A route can cross a cell boundary while the camera is still. Include its full path.
- for(const [i,route] of routes.entries()){
-  const xs=route.points.map(p=>p[0]),zs=route.points.map(p=>p[2]);
-  for(let x=Math.floor((Math.min(...xs)-210)/256);x<=Math.floor((Math.max(...xs)+210)/256);x++){
-   for(let z=Math.floor((Math.min(...zs)-210)/256);z<=Math.floor((Math.max(...zs)+210)/256);z++){
-    const key=x+','+z;if(!blocks.has(key))blocks.set(key,[]);blocks.get(key).push(i);
+// Keep the original walking, boarding and delivery schedules. Add stationary
+// neighbours in surveyed free space at shop thresholds and transit shelters.
+const wardrobes={browse:[1,7,5],commute:[0,5,6],takeout:[2],porter:[3,6],wait:[0,4],resident:[1,4,7],boarding:[5,7]};
+const dwell={boarding:2,browse:5.5,resident:14,wait:13,porter:8};
+const cell=x=>Math.floor(x/96),key=(x,z)=>x*128+z;
+const bound=140;
+const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t);};
+const square=x=>x*x;
+
+// The pair shares one clock regardless of culling or an LOD change. Both
+// look at the other person's actual head instead of at a fixed compass angle.
+function facePartner(person,other,clock){
+ const bearing=Math.atan2(other.x-person.x,other.z-person.z)-person.yaw;
+ person.gaze=Math.atan2(Math.sin(bearing),Math.cos(bearing));
+ person.clock=clock;
+}
+
+function trajectory(person,time){
+ const r=person.route;
+ if(!r)return;
+ const {points,speed,phase}=r,run=person.run,stop=person.stop,half=run+stop;
+ const elapsed=(time+phase)%(2*half),back=elapsed>=half,leg=back?elapsed-half:elapsed;
+ const t=Math.min(1,leg/run),v=(back?1-t:t)*(points.length-1);
+ const i=Math.min(points.length-2,Math.floor(v)),a=points[i],b=points[i+1],f=v-i;
+ person.x=a[0]+(b[0]-a[0])*f;
+ person.y=a[1]+(b[1]-a[1])*f;
+ person.z=a[2]+(b[2]-a[2])*f;
+ person.pathYaw=Math.atan2(b[0]-a[0],b[2]-a[2]);
+ const angle=person.pathYaw+(back?Math.PI:0);
+ const sign=person.seed%2?1:-1;
+ // Turn to the shop or station during a pause, then complete the turn
+ // before the return leg. Decelerate the gait at either end.
+ const stopped=leg-run;
+ const rest=r.role==='wait'||r.role==='browse'||r.role==='resident'?1.27:.24;
+ if(r.shopYaw!==undefined){
+  // These paths are parallel to a surveyed shop. Finish the outward
+  // stride, turn toward the actual glass, then continue the same turn
+  // onto the return leg. Never wind the long way around ±pi.
+  const face=Math.atan2(Math.sin(r.shopYaw-angle),Math.cos(r.shopYaw-angle));
+  person.yaw=angle+face*smooth(stopped/.63)+(Math.sign(face)*Math.PI-face)*smooth((stopped-stop+.71)/.71);
+ }else person.yaw=angle+sign*(rest*smooth(stopped/.47)+(Math.PI-rest)*smooth((stopped-stop+.61)/.61));
+ person.walk=smooth(Math.min(leg,run-leg)/.23);
+ person.gait=leg*speed*5.6+person.seed;
+}
+
+// Test a vertical pedestrian capsule against the actual third-person boom.
+// Cover the near plane even when the boom is compressed into first person.
+// The recovery margin belongs to the person, never the pooled mesh.
+function obstructs(p,time,actor,camera,x,y,z){
+ const margin=p.hiddenUntil===undefined?0:.28;
+ const height=(p.rain?2.44:1.83)*p.sz;
+ const extra=p.rain?.39:0;
+ const body=Math.abs(actor.y-y)<1.74&&square(actor.x-x)+square(actor.z-z)<square(.91+extra+margin);
+ let blocked=body;
+ if(camera&&!blocked){
+  const [cx,cy,cz]=camera;
+  const dx=actor.x-cx,dz=actor.z-cz;
+  const vx=x-cx,vz=z-cz;
+  const eyeGap=Math.max(0,y-cy,cy-y-height);
+  const span=dx*dx+dz*dz;
+  const t=Math.max(0,Math.min(1,(dx*vx+dz*vz)/Math.max(.0001,span)));
+  const ray=cy+(actor.y+1.12-cy)*t;
+  const gap=Math.max(0,y-ray,ray-y-height);
+  blocked=vx*vx+vz*vz+eyeGap*eyeGap<square(1.55+extra+margin)||
+   square(vx-t*dx)+square(vz-t*dz)+gap*gap<square(.84+extra+margin);
+ }
+ if(blocked)p.hiddenUntil=time+.31;
+ else if(time>=(p.hiddenUntil??0))p.hiddenUntil=undefined;
+ return p.hiddenUntil!==undefined;
+}
+
+export function pedestrians(make,place,visible,visibleAt){
+ const blocks=new Map(),pool=new Map(),nearby=[];
+ function register(person,minX,maxX,minZ,maxZ){
+  person.head=person.seed%2?'head-alt':'head';
+  // Preserve the exact span of the surveyed umbrella rig.
+  person.width=person.rain?1:.93+.022*((person.seed*3+person.style)%6);
+  for(let x=cell(minX-bound);x<=cell(maxX+bound);x++)
+   for(let z=cell(minZ-bound);z<=cell(maxZ+bound);z++){
+    const k=key(x,z);
+    if(!blocks.has(k))blocks.set(k,[]);
+    blocks.get(k).push(person);
+   }
+ }
+ for(const [i,r] of routes.entries()){
+  const step=parasols.walking[i];
+  const xs=r.points.map(p=>p[0]),zs=r.points.map(p=>p[2]);
+  const run=r.length/r.speed,stop=r.role==='boarding'?Math.max(2,23-run):(dwell[r.role]??2.3);
+  const list=wardrobes[r.role],style=list[r.seed%list.length];
+  register({route:r,rain:step!==undefined,step:step??1.03,run,stop,seed:r.seed,style,sz:r.human,gesture:0},
+   Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs));
+ }
+ const waiting=new Set(parasols.waiting),partners=new Map();
+ for(const [i,[x,y,z,yaw,style,gesture,seed,site]] of locals.entries()){
+  const person={x,y,z,yaw,style,gesture,seed,rain:waiting.has(i),sz:.947+.013*(seed%8),walk:0,gait:0};
+  if(gesture===1)partners.set(site,person);
+  if(gesture===2&&partners.has(site)){
+   const other=partners.get(site);
+   const clock={offset:other.seed*.77,rate:.67+.028*(seed%7)};
+   facePartner(person,other,clock);
+   facePartner(other,person,clock);
+  }
+  register(person,x,x,z,z);
+ }
+ // A reusable garment part has one mesh per palette, including its buttons,
+ // piping and held items. This avoids per-voxel materials or transform writes.
+ function take(name){
+  let slot=pool.get(name);
+  if(!slot){slot={items:[],used:0,active:0};pool.set(name,slot);}
+  const i=slot.used++;
+  let id=slot.items[i];
+  if(id===undefined){
+   id=name==='shadow'?make('foot-shadow','foot-shadow'):make('street-walker',name);
+   slot.items.push(id);
+  }else if(i>=slot.active)visible(id,true);
+  return id;
+ }
+ function draw(p,time,eye,ground,detail,camera){
+  let {x,y,z,yaw,style,seed,gesture,sz,walk,gait}=p;
+  // Lock the passing side for the encounter, including a turn at a stop.
+  // Try a smaller clear step if the chosen side meets street furniture.
+  if(p.route&&ground&&p.distance<2.65**2&&Math.abs(eye.y-y)<1.74){
+   const distance=Math.sqrt(p.distance);
+   const s=Math.sin(p.pathYaw),c=Math.cos(p.pathYaw);
+   const side=(eye.x-x)*c-(eye.z-z)*s>=0?-1:1;
+   p.passing??=side;
+   // A wide canopy may only use the lateral room validated along
+   // the entire route. The normal body guard still protects the player.
+   const shift=p.step*smooth((2.65-distance)/1.76);
+   for(const fraction of [1,.68,.32]){
+    const u=x+c*shift*p.passing*fraction,v=z-s*shift*p.passing*fraction,h=ground(u,v);
+    if(h===null||Math.abs(h-y)>.12||streetWall(u,v)||streetStructureBlocks(u,v,h))continue;
+    x=u;z=v;y=h;break;
+   }
+  }else p.passing=undefined;
+  // A panorama supplies a free observer, no actor or gameplay boom.
+  if(camera||ground){
+   if(obstructs(p,time,eye,camera,x,y,z))return;
+  }else p.hiddenUntil=undefined;
+  const c=Math.cos(yaw),s=Math.sin(yaw),cy=Math.cos(yaw*.5),sy=Math.sin(yaw*.5);
+  const width=sz*p.width,scale=[width,sz,sz],garment=style+'/';
+  function part(name,dx,dy,rx=0,ry=0,dz=0,roll=0){
+   const a=Math.sin(rx*.5),b=Math.cos(rx*.5);
+   const qy=ry===0?sy:Math.sin((yaw+ry)*.5);
+   const qw=ry===0?cy:Math.cos((yaw+ry)*.5);
+   // Compose yaw, pitch and local roll in that order. In particular, the
+   // planted legs and umbrella never inherit a conversational head tilt.
+   const r=roll?Math.sin(roll*.5):0,t=roll?Math.cos(roll*.5):1;
+   place(take(garment+name),[x+dx*c*width+dz*s*sz,y+.006+dy*sz,z-dx*s*width+dz*c*sz],
+    [qw*a*t+qy*b*r,qy*b*t-qw*a*r,qw*b*r-qy*a*t,qw*b*t+qy*a*r],scale);
+  }
+  // Keep distant silhouettes grounded and skip near-only animation work.
+  if(!detail){part(p.rain?'far-rain':'far',0,0,0,.043*Math.sin(gait)*walk);return;}
+  const phase=time+seed*1.71,idle=1-walk;
+  const breathing=Math.sin(phase*(2.13+.095*(seed%7)));
+  const stride=Math.sin(gait)*walk;
+  const bob=.008*idle*breathing+.03*Math.abs(stride);
+  const foot=idle*(seed%2?-.046:.046);
+  place(take('shadow'),[x,y+.022,z],[0,sy,0,cy],[.92*width,1,.72*sz]);
+  // One foot is planted while its counterpart is in swing. The sole is
+  // offset by the rotated toe/heel extent to prevent cutting through paving.
+  for(const side of [-1,1]){
+   const swing=-side*stride*.39;
+   const raised=.072*Math.max(0,side*Math.cos(gait))*walk;
+   const toe=swing>0?.198:.096;
+   const hip=.74*Math.cos(swing)+toe*Math.abs(Math.sin(swing))+raised;
+   part('leg',side*.106,hip,swing,side*idle*.078,side*foot);
+  }
+  // A turn of speech, a brief pause, then the other person's reply. A
+  // listener nods and shifts weight without lifting either sole.
+  const clock=p.clock;
+  const beat=clock?Math.sin(time*clock.rate+clock.offset)*(gesture===1?1:-1):0;
+  const talk=smooth((beat-.13)*1.76),listen=smooth((-beat-.18)*1.81);
+  const accent=.5+.5*Math.sin(phase*4.21),wave=talk*(.72+.28*accent);
+  const carry=style===1||style===7,tea=style===4;
+  const reading=!carry&&!tea;
+  const attention=gesture?0:idle*smooth((Math.sin(phase*.87)+.06)*1.7);
+  const glance=idle*(.027*breathing+.13*listen*accent-.058*wave)+attention*(reading?.36:tea?.13:.044);
+  const peek=smooth((Math.sin(phase*.91)-.45)*1.82)*(seed%2?1:-1);
+  const look=clock?p.gaze*(.61+.29*listen)-Math.sign(p.gaze)*.24*peek*peek*(1-listen):
+   peek*(.35-.28*attention)+attention*(reading?-.49:tea?-.21:.18);
+  // A nearby visitor can catch the attention of a free neighbour.
+  // Keep conversations and held umbrellas undisturbed. The analytic
+  // beat survives a camera cut without catching up hidden NPC ticks.
+  let greet=0,follow=0;
+  if(!clock&&!p.rain&&ground&&p.distance<37&&Math.abs(eye.y-y)<1.78&&seed%3!==1){
+   const angle=Math.atan2(eye.x-x,eye.z-z)-yaw;
+   const relative=Math.atan2(Math.sin(angle),Math.cos(angle));
+   const near=smooth((36-p.distance)/21)*smooth((1.53-Math.abs(relative))/.74);
+   greet=near*smooth((Math.sin(phase*1.22)-.12)*1.63)*(1.-walk*.71);
+   follow=greet*Math.max(-.72,Math.min(.72,relative));
+  }
+  const tilt=p.rain?0:.019*listen+.012*wave+.014*attention+.018*walk;
+  const turn=.084*stride+idle*(.047*Math.sin(phase*1.31)+(clock ? .24*p.gaze : .17*peek)-.085*attention);
+  const shoulder=p.rain?0:.278*turn;
+  const lean=p.rain?0:.019*Math.sin(phase*1.17)*idle-.021*wave+.012*stride;
+  const shift=-1.222*lean;
+  const tip=lean+.092*listen-.057*wave-.081*attention;
+  part('body',0,bob,tilt,turn,0,lean);
+  part(p.head,-1.302*lean,1.302+bob,glance*(1.-greet)+tilt+.081*greet*Math.sin(phase*5.2),look*(1.-greet)+follow+.062*Math.sin(phase*1.17),1.302*tilt,tip);
+  // Keep the umbrella's shaft in the gripping hand. A conversational
+  // forearm is folded at the elbow, leaving the palm free to gesture.
+  if(p.rain)part('right-rain',.278,1.222+bob,.019*stride-idle*(.014*breathing+.018*wave));
+  else if(clock)part('right-talk',.278+shift,1.222+bob,.17-.74*wave-.05*breathing,
+   turn+.19*wave,1.222*tilt-shoulder,lean+.06+.16*wave);
+  else part('right',.278+shift,1.222+bob,.42*stride-.084-idle*(.075*breathing+.121*attention+.61*greet),
+   turn,1.222*tilt-shoulder,lean+.061);
+  const raise=carry ? .06 : tea ? .63 : .58;
+  const lift=clock?(carry ? .09 : .34)*listen:raise*attention;
+  part('left',-.278+shift,1.222+bob,-.145*stride-.06-idle*(.043*breathing+lift),
+   turn+(carry?0:.23*attention),1.222*tilt+shoulder,lean-(carry ? .094 : .055));
+ }
+ let last=-Infinity,previousX=Infinity,previousZ=Infinity,previousY=Infinity,previousYaw=0,lastReduced=false;
+ let prevCamera;
+ return function update(time,eye,ground,cameraYaw,aspect,reduced=false,camera=null){
+  const x=eye?.x??Infinity,z=eye?.z??Infinity,y=eye?.y??0;
+  const moved=Math.abs(previousX-x)+Math.abs(previousZ-z)+Math.abs(previousY-y);
+  if(!eye&&previousX===Infinity)return;
+  const cut=!!camera!==!!prevCamera||(camera&&prevCamera&&(
+   Math.abs(camera[0]-prevCamera[0])+Math.abs(camera[1]-prevCamera[1])+Math.abs(camera[2]-prevCamera[2])>.21));
+  if(eye&&time>=last&&time-last<(reduced?1/14:1/24)&&lastReduced===reduced&&!cut&&moved<(camera?.17:1)&&Math.abs(previousYaw-cameraYaw)<.16)return;
+  prevCamera=camera;
+  previousX=x;previousZ=z;previousY=y;previousYaw=cameraYaw;last=time;lastReduced=reduced;
+  for(const slot of pool.values())slot.used=0;
+  nearby.length=0;
+  if(eye&&y<49){
+   const fx=-Math.sin(cameraYaw),fz=-Math.cos(cameraYaw),slope=Math.max(1,aspect)*.68;
+   const radius2=square(reduced?82:bound),full2=square(reduced?18:33);
+   for(const p of blocks.get(key(cell(x),cell(z)))??[]){
+    trajectory(p,time);
+    const dx=p.x-x,dz=p.z-z,d=dx*dx+dz*dz;
+    if(d>radius2)continue;
+    if(cameraYaw!==null&&d>100){
+     const forward=dx*fx+dz*fz;
+     if(forward< -7||Math.abs(dx*fz-dz*fx)>Math.max(0,forward)*slope+9)continue;
+    }
+    if(visibleAt&&!visibleAt(p.x,p.z))continue;
+    p.distance=d;nearby.push(p);
+   }
+   nearby.sort((a,b)=>a.distance-b.distance);
+   const count=Math.min(nearby.length,reduced?18:38);
+   for(let i=0;i<count;i++){
+    const p=nearby[i];
+    const detail=i<(reduced?5:12)&&p.distance+square(y-p.y)<full2;
+    draw(p,time,eye,ground,detail,camera);
    }
   }
- }
- let last=-Infinity;return function update(time,eye,ground,cameraYaw,aspect){if(time-last<.10)return;last=time;
- usage.clear();
- // Reject people behind the camera before allocating articulated voxel parts. The margin
- // includes the third-person boom and keeps people at the edges during camera turns.
- const fx=-Math.sin(cameraYaw),fz=-Math.cos(cameraYaw),slope=Math.max(1,aspect)*.66;
- if(eye)for(const i of blocks.get(Math.floor(eye.x/256)+','+Math.floor(eye.z/256))||[]){
-      const r=routes[i];
-      const {speed,role,seed}=r,run=r.length/speed;
-      const stop=role==='boarding'?Math.max(2,(46-2*run)*.5):role==='wait'?13:role==='browse'?5.5:role==='resident'?14:role==='porter'?8:2.3;
-      const cycle=2*(run+stop),life=((time+r.phase)%cycle+cycle)%cycle,ret=life>=run+stop,l=ret?life-run-stop:life;
-      const f=Math.min(1,Math.max(0,l/run)),t=ret?1-f:f,step=l<run?Math.sin(l*speed*5.6+seed):0;
-
- const v=t*(r.points.length-1),j=Math.min(r.points.length-2,Math.floor(v)),a=r.points[j],b=r.points[j+1],ratio=v-j;
- let px=a[0]+(b[0]-a[0])*ratio,pz=a[2]+(b[2]-a[2])*ratio,py=a[1]+(b[1]-a[1])*ratio;
- const dx=b[0]-a[0],dz=b[2]-a[2],span=Math.hypot(dx,dz)||1;
- const distance=eye?Math.hypot(px-eye.x,pz-eye.z):Infinity;if(distance>210)continue;
- if(cameraYaw!==null && distance>10){
-  const vx=px-eye.x,vz=pz-eye.z,forward=vx*fx+vz*fz;
-  if(forward < -8 || Math.abs(vx*fz-vz*fx)>Math.max(0,forward)*slope+12)continue;
- }
- if(ground&&distance<2.2&&Math.abs(eye.y-py)<1.7){const side=(eye.x-px)*(-dz)+(eye.z-pz)*dx>0?-1:1;
- for(const sign of [side,-side]){const shift=sign*.90*(1-distance/2.2)**.70,x=px-dz/span*shift,z=pz+dx/span*shift,h=ground(x,z);if(h!=null&&Math.abs(h-py)<.16){px=x;pz=z;py=h;break;}}}
- const yaw=Math.atan2(dx,dz)+(ret?Math.PI:0)+(l>=run&&['browse','wait','resident'].includes(role)?(seed%2?1.32:-1.22):0);
- const cos=Math.cos(yaw),sin=Math.sin(yaw),sz=r.human,full=distance<40;
- const coat=role==='porter'?'#718280':colors[(seed*5+Math.floor(seed/3))%colors.length],skin=skins[i%4],hair=hairs[i%4],pants=i%3?'#44505b':'#554c54';
- function box(x,y,z,w,h,d,color,rx=0){const list=pool.get(color)||[];pool.set(color,list);const slot=usage.get(color)||0;usage.set(color,slot+1);if(!list[slot])list[slot]={id:make('cube',color),active:false};const item=list[slot];item.active=true;
- const q=quaternion(rx,0,0),sy=Math.sin(yaw/2),cy=Math.cos(yaw/2);
- place(item.id,[px+(x*cos+z*sin)*sz,py+.012+.017*Math.abs(step)+y*sz,pz+(-x*sin+z*cos)*sz],[cy*q[0],sy*q[3],-sy*q[0],cy*q[3]],[w*sz,h*sz,d*sz]);}
-      if(distance<45){
-        const key='foot-shadow',list=pool.get(key)||[],slot=usage.get(key)||0;
-        pool.set(key,list);usage.set(key,slot+1);
-        if(!list[slot])list[slot]={id:make(key,'#101418'),active:false};
-        const item=list[slot];item.active=true;
-        place(item.id,[px,py+.022,pz],[0,Math.sin(yaw/2),0,Math.cos(yaw/2)],[.84*sz,1,.62*sz]);
-      }
-      if(!full){
-        for(const s of [-1,1])box(s*.104,.39,s*step*.105,.175,.71,.22,pants,s*step*.24);
-        box(0,1.07,0,.433,.67,.285,coat);box(0,1.525,.022,.26,.29,.23,skin);
-        box(0,1.664,0,.28,.124,.25,hair);
-        for(const s of [-1,1])box(s*.262,1.065,-s*step*.082,.13,.46,.162,coat,-s*step*.33);
-        if(role==='porter'||role==='takeout'||role==='browse')box(.27,.68,.10,.30,.31,.22,'#a18569');
-        else box(0,1.09,-.201,.30,.40,.16,'#647176');
-        continue;
-      }
-      for(const side of [-1,1]){
-        const swing=step*side;
-        box(side*.104,.39,swing*.104,.168,.63,.19,pants,swing*.27);
-        box(side*.104,.083,.05+swing*.18,.175,.128,.28,'#393d42');
-      }
-      box(0,.82,0,.39,.24,.285,coat);box(0,1.12,0,.433,.46,.281,coat);box(0,1.39,.014,.16,.14,.163,skin);
-      box(0,1.54,.024,.26,.26,.222,skin);box(0,1.665,0,.281,.114,.25,hair);box(0,1.553,-.09,.266,.15,.081,hair);
-      for(const side of [-1,1]){
-        const swing=step*side;
-        box(side*.265,1.106,-swing*.065,.130,.39,.16,coat,-swing*.38);
-        box(side*.264,.887,-swing*.149,.12,.101,.132,skin);
-      }
-      if(role==='porter'){
-        box(.22,.67,.20,.41,.29,.34,'#9c8065');box(.22,.70,.38,.068,.29,.027,'#ccb693');box(0,1.19,.151,.40,.065,.022,'#c9b37c');box(0,1.19,-.149,.40,.065,.022,'#c9b37c');
-      }else if(role==='takeout'||role==='browse'){
-        box(.29,.68,.057,.24,.30,.18,'#ad9477');box(.29,.871,.056,.125,.095,.044,'#796659');box(0,1.34,.157,.39,.086,.054,seed%2?'#c18e7d':'#81a3a0');box(-.15,1.19,.155,.072,.23,.049,coat);
-      }else{
-        box(0,1.09,-.201,.30,.40,.16,seed%2?'#796858':'#536c73');box(0,1.03,-.296,.24,.13,.05,'#66777b');for(const side of [-1,1])box(side*.15,1.17,.144,.044,.31,.034,'#6c716d');
-      }
-      // Layered fringe, eye sockets, cheek and uniform stitching remain readable at eye height.
-      for(const s of [-1,1]){
-        box(s*.066,1.563,.140,.039,.022,.015,'#3e3a3d');
-        box(s*.069,1.588,.139,.058,.016,.015,hair);
-        box(s*.139,1.529,.020,.033,.066,.054,skin);
-        box(s*.103,1.635,.108,.072,seed%3===0?.081:.044,.057,hair);
-        box(s*.106,.050,.066+s*step*.18,.179,.042,.29,'#30393f');
-      }
-      box(.006,1.518,.151,.045,.049,.039,skin);box(.005,1.473,.137,.059,.017,.010,'#956d61');
-      box(.015,1.089,.151,.025,.36,.012,'#828884');box(-.109,1.188,.154,.105,.063,.018,role==='porter'?'#c8ae77':'#62767c');
-      box(.018,1.681,seed%3===0?.042:0,role==='porter'?.32:.258,.068,seed%3===0?.30:.242,role==='porter'?'#687778':hair);
-      box(-.095,1.441,-.088,.100,seed%4===0?.178:.067,.096,seed%4===0?hair:coat);
-
- }for(const [color,list] of pool){for(let i=usage.get(color)||0;i<list.length;i++){if(list[i].active){place(list[i].id,[0,-900,0],[0,0,0,1],[.0001,.0001,.0001]);list[i].active=false;}}}
- };}
+  for(const slot of pool.values()){
+   for(let i=slot.used;i<slot.active;i++)visible(slot.items[i],false);
+   slot.active=slot.used;
+  }
+ };
+}

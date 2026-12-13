@@ -1,4 +1,5 @@
 import type {EquirectAsset,TextureAsset} from '@forgeax/engine/types';
+import {halfFloat} from '@forgeax/engine/math';
 import {moonDirection,type SkyRGB} from './sky-weather.ts';
 
 const pi=Math.PI;
@@ -47,7 +48,7 @@ export function cloudDeck():TextureAsset {
 }
 
 export function nightSky(airLight:(x:number,z:number)=>SkyRGB):EquirectAsset {
- const width=1024,height=512,data=new Float32Array(width*height*4);
+ const width=2560,height=1280,data=new Float32Array(width*height*4);
  const bearings=Array.from({length:width},(_,x)=>{
   const a=((x+.5)/width-.5)*2*pi;
   return [Math.cos(a),Math.sin(a)] as const;
@@ -67,35 +68,53 @@ export function nightSky(airLight:(x:number,z:number)=>SkyRGB):EquirectAsset {
   const dy=Math.sin(elevation),horizontal=Math.cos(elevation);
   const above=Math.max(0,dy);
   const horizon=Math.exp(-Math.abs(dy)*6.7);
-  const highAir=smooth(.018,.133,above);
+
   for(let i=0;i<width;i++){
    const [x,z]=bearings[i]!;
    const [red,green,blue]=scattered[i]!;
    const directionX=x*horizontal,directionZ=z*horizontal;
    const moonDot=directionX*moonDirection[0]+dy*moonDirection[1]+directionZ*moonDirection[2];
    const away=Math.max(0,1-moonDot);
-   const halo=.072*Math.exp(-away*63)+.045*Math.exp(-away*520);
-   const moon=1.12*(1-smooth(.000011,.000036,away));
-
-   const projection=1/(above+.20);
-   const u=(directionX+.32*directionZ)*projection*.36+.17;
-   const v=(directionZ-.25*directionX)*projection*.64+.81;
-   const warp=.065*tileNoise(u,v,4,68);
-   const veil=.57*tileNoise(u+warp,v,5,56)+.27*tileNoise(u,v+warp,10,129)
-    +.11*tileNoise(u,v,22,139)+.05*tileNoise(u,v,42,177);
-   const cirrus=smooth(.43,.76,veil)*highAir;
-   const scatteredMoon=halo*(1-.63*cirrus)+moon*(1-.91*cirrus);
-   const below=1-smooth(-.26,0,dy);
-
+   // The equirect only carries the colour of the air and the low skyline.
+   // Stars and lunar linework are evaluated at the actual view resolution.
+   const halo=.038*Math.exp(-away*29)+.072*Math.exp(-away*210);
+   const radius=Math.sqrt(2*away);
+   const moon=1.34*(1-smooth(.039,.042,radius));
+   const west=Math.pow(.5+.5*Math.cos(Math.atan2(z,x)+2.93),3);
+   const u=(i+.5)/width;
+   const violet=Math.exp(-Math.abs(dy-.097)*12.2);
+   const ember=Math.exp(-Math.abs(dy-.046)*26);
+   const air=Math.exp(-above*5.9);
+   // Two broken, flat-based banks with different wind directions. Quantise
+   // their internal shade but leave the transition into the air continuous.
+   let bank=0,lip=0;
+   if(dy>.012&&dy<.334){
+    const cut=tileNoise(u,dy*.86,12,28);
+    const gust=tileNoise(u,dy*.82,36,42);
+    const curl=tileNoise(u,dy*.94,81,11);
+    const fibre=tileNoise(u,dy*1.45,154,92);
+    const scatter=tileNoise(u,dy*1.12,380,41);
+    const lines=gust*.25+curl*.137+fibre*.068+.039*scatter;
+    const shelf=dy-.058-.014*cut;
+    const lower=.346*cut+lines+.085*tileNoise(u,dy*.45,59,1)-.466
+     -Math.max(0,-shelf*5.5,shelf*1.31);
+    const drift=dy-.176+.05*(cut-.5);
+    const upper=.33*tileNoise(u+.17,dy*.86,19,88)+lines-.527
+     -Math.max(0,-drift*3.6,drift*1.54);
+    const shape=Math.max(lower,upper);
+    const cover=smooth(-.006,.008,shape)*smooth(.015,.058,dy)*(1-smooth(.27,.33,dy));
+    bank=cover*(.52+.28*smooth(.029,.039,shape)+.2*smooth(.076,.084,shape));
+    lip=cover*(1-smooth(.002,.023,shape))*(.17+fibre*.34);
+   }
+   const under=1-.67*bank;
+   const below=1-.57*smooth(0,.22,-dy);
+   const shine=halo+moon;
    const k=(j*width+i)*4;
-   data[k]=.006+.017*horizon+.064*red*horizon+.027*cirrus
-    +.62*scatteredMoon-.0035*below;
-   data[k+1]=.011+.023*horizon+.056*green*horizon+.033*cirrus
-    +.78*scatteredMoon-.006*below;
-   data[k+2]=.026+.034*horizon+.054*blue*horizon+.050*cirrus
-    +scatteredMoon-.013*below;
+   data[k]=below*(.002+.009*air+under*(.083*violet+.25*ember+west*.19*violet)+red*horizon*.056)+.88*shine+lip*.31;
+   data[k+1]=below*(.009+.043*air+under*(.012*violet+.054*ember)+green*horizon*.059)+.78*shine+lip*.093;
+   data[k+2]=below*(.04+.187*air+under*(.173*violet+.038*ember)+blue*horizon*.075)+.64*shine+lip*.20;
    data[k+3]=1;
   }
  }
- return {kind:'equirect',width,height,colorSpace:'linear',format:'rgba32float',data:new Uint8Array(data.buffer)};
+ return {kind:'equirect',width,height,colorSpace:'linear',format:'rgba16float',data:halfFloat.f32ToF16Bytes(new Uint8Array(data.buffer))};
 }

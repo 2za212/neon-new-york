@@ -18,7 +18,7 @@ export default async function(play){
  async function reloadHome(){
   await play.reload();
   await page.locator('html[data-forgeax-input="open"]').waitFor({state:'attached',timeout:120000});
-  await button('【占位】，继续游戏').waitFor({state:'visible',timeout:35000});
+  await button('起身探索').waitFor({state:'visible',timeout:35000});
   await wait(ready,120000);
  }
 
@@ -32,7 +32,7 @@ export default async function(play){
    history.replaceState(null,'',url);
   },{slot:'residence-collision-'+randomUUID(),key:SAVE_KEY});
   await reloadHome();
-  await button('【占位】，继续游戏').click({timeout:35000});
+  await button('起身探索').click({timeout:35000});
  }
 
  const coordinates=s=>s.cultivation.active?s.cultivation.position:[s.position[0],s.position[2]];
@@ -147,7 +147,7 @@ export default async function(play){
   await photo('cultivation-stair-handoff');
   await reloadHome();
   assert.equal((await state()).cultivation.stage,1);
-  await button('【占位】，继续游戏').click({timeout:35000});
+  await button('起身探索').click({timeout:35000});
   await face(0);
   await walk(-2.73,-1.73);
   await photo('resident-after-reload');

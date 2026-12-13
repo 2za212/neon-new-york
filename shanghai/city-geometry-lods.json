@@ -1,0 +1,72 @@
+{
+  "districts": {
+    "-1_-1": {
+      "guid": "e58a0ef4-bbdc-5fef-970f-d7f733579c2b",
+      "bytes": 24091212,
+      "sourceTriangles": 408301,
+      "triangles": 255048
+    },
+    "0_-2": {
+      "guid": "2d2771fe-e162-52fa-bea0-585528a89c88",
+      "bytes": 6301844,
+      "sourceTriangles": 77777,
+      "triangles": 64965
+    },
+    "0_-3": {
+      "guid": "a49644ef-58d5-5cca-870d-41f859e38ea8",
+      "bytes": 7682020,
+      "sourceTriangles": 114458,
+      "triangles": 76774
+    },
+    "1_-3": {
+      "guid": "566d1c91-5d23-5f1f-8a7d-0ca9dd396840",
+      "bytes": 6130496,
+      "sourceTriangles": 114047,
+      "triangles": 61213
+    },
+    "1_-4": {
+      "guid": "2b59af3f-933d-5cf2-9a1d-69c3817c1f48",
+      "bytes": 5379436,
+      "sourceTriangles": 118781,
+      "triangles": 53753
+    },
+    "0_-4": {
+      "guid": "eb1f62ff-c903-5aa3-b092-4c78c889f7d1",
+      "bytes": 7884664,
+      "sourceTriangles": 193017,
+      "triangles": 78745
+    },
+    "0_-1": {
+      "guid": "a449ab03-3836-5b62-a8b2-157b6e1ce66c",
+      "bytes": 18656048,
+      "sourceTriangles": 231675,
+      "triangles": 200446
+    },
+    "1_3": {
+      "guid": "efbbdafc-2be1-5881-8ffd-864ea89086e2",
+      "bytes": 6368280,
+      "sourceTriangles": 120560,
+      "triangles": 63630
+    },
+    "2_-3": {
+      "guid": "817bee98-cf98-58b5-847c-8e673a0588ad",
+      "bytes": 6434704,
+      "sourceTriangles": 113787,
+      "triangles": 64263
+    },
+    "-6_-2": {
+      "guid": "0d4fc556-2be6-5152-bb1e-82bda920a69b",
+      "bytes": 5348328,
+      "sourceTriangles": 100463,
+      "triangles": 53445
+    }
+  },
+  "survey": {
+    "survey_1_-2": {
+      "guid": "2d000004-52ac-5f6f-bb48-9ef109c3a05f",
+      "bytes": 31197660,
+      "sourceTriangles": 398343,
+      "triangles": 313290
+    }
+  }
+}

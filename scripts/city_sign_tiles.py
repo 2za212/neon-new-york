@@ -1,11 +1,25 @@
 """Keep the original signs and materials grouped with their 256 m city tiles."""
 from collections import defaultdict
+from io import BytesIO
 import json
 import struct
 
 import numpy as np
+from PIL import Image
 
 from city_mesh_bank import TileBank
+
+
+def compact_lettering(data):
+    with Image.open(BytesIO(data)) as image:
+        if max(image.size) <= 4096:
+            return data
+        # This atlas uses even-sized cells and gutters. A half-resolution box
+        # filter preserves cell boundaries and the existing normalized UVs.
+        reduced=image.resize((image.width//2,image.height//2),Image.Resampling.BOX)
+        encoded=BytesIO()
+        reduced.save(encoded,format='PNG')
+        return encoded.getvalue()
 
 
 def write_sign_tiles(source, output):
@@ -28,7 +42,8 @@ def write_sign_tiles(source, output):
     for atlas in doc['images']:
         view=old_views[atlas['bufferView']]
         offset=view.get('byteOffset',0)
-        atlas['bufferView']=write_view(bank.data[offset:offset+view['byteLength']])
+        data=bank.data[offset:offset+view['byteLength']]
+        atlas['bufferView']=write_view(compact_lettering(data) if atlas['name']=='Shop signs' else data)
 
     def write_accessor(values, original):
         info={key:original[key] for key in ('type','componentType','normalized') if key in original}

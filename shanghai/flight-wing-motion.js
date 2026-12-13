@@ -1,6 +1,8 @@
 import {clamp,MathUtils,quaternion} from './spatial.js';
 
-const colors=['#344e58','#598989','#b69a62'];
+// Dark blue lacquer, enamel vanes and a jade conductor. Visible signals
+// on both surfaces share the existing inlay batch of each wing segment.
+const colors=['#3a566b','#6dacad','#7be4d2'];
 const neutral=[0,0,0,1];
 const box=(position,scale,yaw=0)=>({kind:'box',position,scale,rotation:quaternion(0,yaw,0),color:''});
 
@@ -16,7 +18,15 @@ function featherRow(r,parent,side,outer){
   const dx=Math.sin(yaw),dz=Math.cos(yaw);
   layers[0].push(box([x+dx*length*.44,-.022*t,z+dz*length*.44],[width,.085,length],yaw));
   layers[1].push(box([x+dx*length*.21,.047-.022*t,z+dz*length*.21],[width*.86,.051,length*.62],yaw));
-  if(i%2===0)layers[2].push(box([x+dx*length*.09,.074-.022*t,z+dz*length*.09],[width*.37,.019,length*.22],yaw));
+  if(i%2===0){
+   layers[2].push(box([x+dx*length*.13,.079-.022*t,z+dz*length*.13],[width*.29,.018,length*.36],yaw));
+   // The viewer is below the vane on the upstroke. Put the lights near
+   // the trailing edge rather than burying them inside the overlapped roots.
+   layers[2].push(box([x+dx*length*.79,-.047-.022*t,z+dz*length*.79],[width*.41,.021,length*.18],yaw));
+  }
+  if(outer&&i>=4){
+   layers[2].push(box([x+dx*length*.91,-.022*t,z+dz*length*.91],[width*.62,.092,length*.085],yaw));
+  }
  }
  if(!outer)layers[0].push(box([side*.08,-.008,-.025],[.26,.14,.23]));
  layers.forEach((layer,i)=>r.wingMesh(parent,layer,colors[i],i===2));
@@ -43,7 +53,7 @@ export function flightWingMotion(r){
   if(mount)return;
   mount=r.wingMount();
   // Connected saddles keep the wing pivots at the shoulder blades as chord pitch changes.
-  r.wingMesh(mount,[box([0,-.034,.025],[.30,.15,.17]),box([0,-.11,.04],[.16,.18,.14])],'#405958');
+  r.wingMesh(mount,[box([0,-.034,.025],[.30,.15,.17]),box([0,-.11,.04],[.16,.18,.14])],'#aa8459');
   hinge=r.wingJoint(mount,[0,0,0]);
   const flat=quaternion(Math.PI/2,0,0);
   pairs=[-1,1].map(side=>{
@@ -96,7 +106,7 @@ export function flightWingMotion(r){
    [side*gust.span*size*(.76+.47*progress),gust.length*size*(.78+.31*puff.drive),1]);
  }
  function draw(spread,phase,t,dt,speed,bank,lean,opening,yaw,pitch,vertical){
-  const drawn=phase!=='dash'&&phase!=='impact'&&(phase!=='land'||spread>.012);
+  const drawn=spread>=0&&phase!=='dash'&&phase!=='impact'&&(phase!=='land'||spread>.012);
   if(visible!==drawn){r.showWings(mount,drawn);visible=drawn;}
   const shedding=spread>.23&&(phase==='launch'||phase==='flight');
   showFilms(shedding&&speed>8);

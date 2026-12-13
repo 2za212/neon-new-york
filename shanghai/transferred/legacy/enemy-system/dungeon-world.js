@@ -1,3 +1,4 @@
+import {dressTerrace} from './tide-terrace.js';
 import * as T from 'three';
 import {dungeonName,dungeonSectors,powerStations} from './dungeon.js';
 import {buildDungeonDistrict,districtBounds} from './dungeon-district.js';
@@ -6,10 +7,10 @@ import {createDungeonPursuit} from './dungeon-pursuit.js';
 
 /** Industrial dungeon map only; wave triggers and victory belong to the caller. */
 export function createDungeonWorld(cityMaterials){
-  const scene=new T.Scene();scene.name=dungeonName;
-  scene.background=new T.Color('#20313d');scene.fog=new T.FogExp2('#20313d',.0072);
+  const scene=new T.Scene();scene.userData.court=true;dressTerrace(scene,true);scene.name=dungeonName;
+  scene.background=new T.Color('#443555');scene.fog=new T.FogExp2('#443555',.0072);
   const sky=createCitySky();
-  sky.setNight(false);sky.setQuality('low');scene.add(sky.object);
+  sky.setNight(true);sky.setQuality('low');scene.add(sky.object);
   scene.environment=cityMaterials?.glass?.envMap??null;scene.environmentIntensity=.55;
   const colliders=[],walkSurfaces=[];
   const bounds={...districtBounds};

@@ -21,4 +21,4 @@ export type ShanghaiTransferredController = {
     cultivation: boolean; city: boolean; cameraPosition?: number[]; cameraQuaternion?: number[]; cameraFov?: number;
   }): void;
 };
-export function startGame(sim:ReturnType<typeof import('./session.ts').installShanghai>,render:Awaited<ReturnType<typeof import('./native-render.ts').nativeRender>>,options?:{startEncounter?(encounter:ShanghaiEncounter):void | (()=>void); transferred?: ShanghaiTransferredController}):{enterTransferred(mode: string): Promise<boolean>; leaveTransferred(): boolean; inspect():Record<string,unknown>;dispose():void};
+export function startGame(sim:ReturnType<typeof import('./session.ts').installShanghai>,render:Awaited<ReturnType<typeof import('./native-render.ts').nativeRender>>,options:{graphics:ReturnType<typeof import('./graphics-profile.ts').createGraphicsProfile>;startEncounter?(encounter:ShanghaiEncounter):void | (()=>void); transferred?: ShanghaiTransferredController}):{enterTransferred(mode: string): Promise<boolean>; leaveTransferred(): boolean; inspect():Record<string,unknown>;dispose():void};

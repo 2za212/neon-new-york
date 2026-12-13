@@ -1,3 +1,3 @@
-import {建筑背光,toLinear} from './shanghai-palette.ts';
+import {toLinear} from './shanghai-palette.ts';
 
-export const cityFog={density:.00046,color:toLinear(建筑背光),maxOpacity:.72};
+export const cityFog={density:.00123,color:toLinear('#483D79'),maxOpacity:.884};

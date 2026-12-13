@@ -7,7 +7,7 @@ const statusNames={Bleeding:'流血',Corrosion:'腐蚀',Slow:'减速',Paralysis:
 const spiritSkills={
   seal:'镇灵印　留意高举的手掌，灵弧收紧时向侧面闪避',
   sweep:'涤魂潮　留意落地的灵火，跃过它发出的波纹',
-  orb:'返心珠　面向来珠，迎着它出拳或挥剑',
+  orb:'返心珠　面向来珠，临身时按左键击回',
   pillars:'三叩星阵　持续移动，离开脚下出现的三个印圈',
 };
 
@@ -26,9 +26,10 @@ function spiritCue(boss){
     if(tide.stage==='impact')return tide.absorbed?'金色护罩挡住了血潮':'血潮覆岛';
     return tide.sheltered?'血海覆岛　已到种子旁，守在金环内':'血海覆岛　赶到金色种子旁，留在金环内';
   }
+  if(boss.targets?.some(t=>t.id==='orb'))return '返心珠　此时按左键击回';
+  if(boss.orbs.some(o=>o.stage==='returning'))return '灵珠已弹回，正飞向尊上的胸口';
   if(boss.combo?.skill==='pillars'&&boss.skill==='orb'&&boss.phase!=='recover')return '返心珠 · 三叩星阵　离开柱印，留意迎面来珠';
   if(boss.phase==='windup'||boss.phase==='active')return spiritSkills[boss.skill]??'';
-  if(boss.orbs.some(o=>o.stage==='returning'))return '灵珠已弹回，正飞向尊上的胸口';
   if(boss.fires.some(f=>f.stage==='between'))return '灵火仍有护盾，留意第二道波纹';
   if(boss.fires.some(f=>f.stage==='exposed'))return '灵火的护盾已散　击碎灵火可重创尊上';
   return '';
@@ -60,8 +61,8 @@ export function createArenaUI({document=globalThis.document,definitions,onSelect
   const make=(tag,cls)=>{const node=document.createElement(tag);if(cls)node.className=cls;return node;};
   const put=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
   const stage=find('.stage'),day=find('.day'),pauseReset=find('#reset'),pauseSubtitle=find('#pause .menu-subtitle');
-  const row=make('label','trial-opponent');row.textContent='测试敌人';
-  const select=make('select');select.id='enemy-arena-select';select.setAttribute('aria-label','选择测试敌人');
+  const row=make('label','trial-opponent');row.textContent='试炼对手';
+  const select=make('select');select.id='enemy-arena-select';select.setAttribute('aria-label','选择试炼对手');
   for(const definition of definitions){const option=make('option');option.value=definition.id;option.textContent=definition.name;select.append(option);}
   select.onchange=()=>onSelect(select.value);row.append(select);find('#pause').append(row);
 

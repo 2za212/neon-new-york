@@ -23,6 +23,114 @@ fn jadeMist(p:vec2<f32>)->f32{
  let h=vec2<f32>(.8*p.x+.6*p.y,-.6*p.x+.8*p.y)*2.08+1.7;
  return .56*jadeNoise(p)+.29*jadeNoise(h)+.15*jadeNoise(h*2.05+3.4);
 }
+// Layered thunderheads, with the break in the cloud deck offset from the face.
+fn islandHeavens(ray:vec3<f32>, t:f32, pressure:f32, flash:f32)->vec3<f32>{
+ let d=normalize(ray);
+ let az=atan2(d.x,-d.z+.00001);
+ let screen=vec2<f32>(az,d.y);
+ let drift=vec2<f32>(t*.011,0.);
+ let uv=screen*vec2<f32>(3.5,6.3);
+ let wind=jadeMist(uv+drift);
+ let folds=jadeMist(uv*2.6+wind*1.81+drift*1.3);
+ let fine=jadeMist(uv*7.9+folds*1.75+drift*2.04);
+ let w=.53*wind+.32*folds+.15*fine;
+ let horizon=d.y+(w-.5)*.28;
+ let glow=exp(-abs(horizon-.094)*3.1);
+ let haze=vec3<f32>(.31,.435,.55);
+ let ink=vec3<f32>(.004,.013,.034);
+ let sun=length((screen-vec2<f32>(-.444,.312))*vec2<f32>(.81,1.5));
+ let tear=exp(-sun*3.22);
+ let seam=horizon-.26+.094*sin(az*4.5)+.09*(fine-.5)+.08*pressure;
+ let gap=exp(-abs(seam)*12.);
+ let light=vec3<f32>(1.43,.629,.205)*tear;
+ var sky=mix(ink,haze,glow*.80);
+ let cover=smoothstep(-.055,.092,seam)*smoothstep(.27,.69,w);
+ let clouds=(.56*folds+.44*fine)*(.83-.29*pressure);
+ sky=mix(sky,ink+vec3<f32>(.084,.143,.201)*clouds*clouds,cover);
+ sky+=light*(.11+.42*gap+1.35*gap*gap)*(.7+.56*fine);
+ sky+=vec3<f32>(.058,.108,.16)*gap*smoothstep(.24,.65,fine);
+ let well=length((screen-vec2<f32>(.23,.61))*vec2<f32>(.84,1.3));
+ sky+=vec3<f32>(.31,.61,1.56)*flash*exp(-well*4.)*(.45+2.*fine);
+ // Far ridges recede into two distinct depths of atmospheric haze.
+ for(var i=0;i<3;i++){
+  let j=f32(i);
+  let x=az*17.+j*9.32;
+  let rough=jadeNoise(vec2<f32>(floor(x*22.)/22.,j*6.));
+  let y=.058+.29*jadeNoise(vec2<f32>(x*.33,j*1.3))+.065*rough+.022*jadeNoise(vec2<f32>(floor(x*62.)*.19,j))-.058*j;
+  let fog=1.-smoothstep(.0,.15,y-d.y);
+  let mountain=mix(vec3<f32>(.028,.058,.10),haze,.22+.49*f32(2-i)*.5);
+  sky=mix(sky,mountain*(.65+.25*fog+.12*rough)+light*.09,smoothstep(-.002,.002,y-d.y)*(.7+.1*j));
+ }
+ return sky+haze*exp(-abs(horizon-.038)*12.)*(.34+.59*folds);
+}
+
+// The existing stone mesh supplies world metres and the worn gilt inlay.
+// Evaluate the bevel, damp patches and reflected strike in the same space.
+fn islandStone(wp:vec3<f32>,view:vec3<f32>,uv:vec2<f32>,t:f32,age:f32)->vec3<f32>{
+ let p=wp.xz;
+ let feet=material.anchorA.xz;
+ let strikeXZ=material.anchorB.xz;
+ let pattern=textureSampleLevel(mainTexture,mainTexture_sampler,uv,0.).rgb;
+ let gold=smoothstep(.028,.32,pattern.r-pattern.b);
+ let noise=jadeMist(p*1.7);
+ let grain=jadeNoise(p*vec2<f32>(14.,38.));
+ let grit=jadeHash(floor(p*118.));
+ let water=jadeMist(p*.59+noise*.65);
+ let row=floor(p.y/1.62);
+ let box=vec2<f32>(3.24,1.62);
+ let grid=(p+vec2<f32>(1.62*row,0.))/box;
+ let seed=jadeHash(floor(grid));
+ let local=(fract(grid)-.5)*box;
+ let bevel=box*.5-abs(local);
+ let dist=min(bevel.x,bevel.y)+.027*(grain-.5)+.033*(noise-.5)-.007*grit;
+ let joint=smoothstep(.004,.029,dist);
+ let edge=1.-smoothstep(.021,.056,dist);
+ let cut=select(sign(local.y),sign(local.x),bevel.x<bevel.y);
+ let light=clamp(.28+.35*seed+.22*noise+.13*grain+.09*grit+.38*pattern.g,0.,1.);
+ let slab=vec3<f32>(.066,.103,.142)*light*light;
+ let inscription=vec3<f32>(.332,.181,.049)*(.32+.54*noise+.14*grit);
+ var stone=mix(slab,inscription,gold*.89);
+ let wet=smoothstep(.34,.62,water+.07*grain);
+ let v=normalize(view);
+ let grazing=pow(1.-clamp(v.y,0.,1.),3.);
+ let flicker=.025*(grain-.5)+.044*(noise-.5)+.014*(grit-.5);
+ let reflection=exp(-abs(v.x-.43+flicker*6.)*6.)*grazing;
+ stone+=vec3<f32>(.48,.267,.112)*reflection*(.11+.77*wet);
+ stone+=vec3<f32>(.124,.222,.274)*wet*grazing*(.39+noise*.57+.28*material.p2.w);
+ stone+=vec3<f32>(.14,.32,.26)*material.p2.x*exp(-abs(v.x)*5.)*(.08+wet);
+ let dp=p-feet;
+ let radius=length(dp);
+ let who=material.p2.z;
+ let blade=material.p2.y;
+ let tint=select(vec3<f32>(.06,.65,1.),vec3<f32>(1.52,.26,.032),blade<0.);
+ stone+=tint*abs(blade)*exp(-radius*.81)*(.42+wet*.69);
+ if(who>.5&&age<1.){
+  let r=distance(p,strikeXZ);
+  let decay=exp(-age*5.6);
+  let spec=normalize(vec3<f32>(strikeXZ.x-p.x,1.98,strikeXZ.y-p.y)+vec3<f32>(.001,0.,.001));
+  let reflected=length(v.xz+spec.xz+flicker*2.);
+  if(who>1.5){
+   let bolt=vec3<f32>(.115,.43,1.36);
+   let ripple=exp(-abs(r-9.*sqrt(age)+.38*noise)*5.);
+   let gleam=exp(-reflected*9.)*wet;
+   let spark=exp(-r*.61)*(.34+grain+wet)+gleam*1.23;
+   stone+=bolt*decay*(3.91*spark+.59*ripple);
+   stone+=vec3<f32>(.71,.86,1.)*decay*(8.*exp(-r*2.4)+gleam*3.);
+   stone+=bolt*(1.-joint)*exp(-r*.44)*exp(-age*3.4)*3.;
+  }else{
+   let axis=strikeXZ-feet;
+   let k=clamp(dot(dp,axis)/max(.1,dot(axis,axis)),0.,1.);
+   let side=distance(p,mix(feet,strikeXZ,k));
+   let frost=1.-smoothstep(.33,1.41,side+.39*noise);
+   let life=(1.-smoothstep(.20,.67,age+.21*(1.-k)))*smoothstep(.0,.12,k);
+   stone+=vec3<f32>(.22,.68,.93)*life*frost*(.32+.61*grain+.36*grit);
+  }
+ }
+ stone*=mix(.12,1.+edge*(.22+.64*cut),joint);
+ let shadow=length(vec2<f32>(dp.x+.27*dp.y,dp.y*.48));
+ stone*=1.-exp(-shadow*shadow*5.)*.70*(1.-smoothstep(.01,1.,material.anchorA.y));
+ return mix(vec3<f32>(.012,.024,.042)*(.65+.65*noise),stone,smoothstep(-.24,0.,wp.y));
+}
 fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let uv=input.uv0;let q=uv*2.-1.;let rad=length(q);let ang=atan2(q.y,q.x+.00001);
  let tm=material.p0.x;let phase=material.p0.y;let opacity=material.p0.z;let subtype=material.p0.w;
@@ -100,12 +208,22 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let curl=jadeMist(flow);let mass=smoothstep(.31,.76,curl);let sheath=exp(-abs(curl-.60)*26.);let strand=exp(-abs(sin(flow.x*3.8+flow.y*1.7+curl*12.-t))*12.);
   let eyeScale=vec3<f32>(.58,2.6,.91);let eye=min(length((wp-material.waveA.xyz)*eyeScale),length((wp-material.waveB.xyz)*eyeScale));let eyeLight=exp(-eye*eye*1.3)*smoothstep(.15,.8,n.z);
   let h=abs(wp-material.anchorB.xyz);let heart=exp(-dot(h,h)*.31);let f=(wp-(material.waveA.xyz+material.waveB.xyz)*.5)*vec3<f32>(.082,.10,.145);let face=exp(-dot(f,f));
-  color=mix(vec3<f32>(.019,.32,.205),vec3<f32>(.23,.87,.50),shade)+vec3<f32>(.28,.53,.40)*(sheath*.85+strand*.65+rim*.86);
-  color=mix(color,mix(vec3<f32>(.008,.13,.102),vec3<f32>(.17,.64,.34),shade),face*.58)+vec3<f32>(.68,1.35,.84)*(eyeLight+heart*(.49+.34*material.p1.x));
+  // Retain the voxel facets. Keep the face in shadow under a moving layer
+  // of mist, so the eyes and the heart read before the individual features.
+  let veil=smoothstep(.19,.79,face)*(.80+.19*mass);
+  let chi=material.p1.x;
+  let mantle=vec3<f32>(.002,.014,.021)+vec3<f32>(.022,.124,.109)*shade*shade*(.55+.72*mass);
+  let trace=vec3<f32>(.11,.72,.51)*(.099*sheath+.055*strand+.53*rim)*(.39+.52*mass);
+  color=mix(mantle+trace,vec3<f32>(.002,.019,.042)+vec3<f32>(.02,.065,.086)*curl,veil);
+  let crown=clamp(.7*n.y+.6*abs(n.x)-.13*n.z,0.,1.)*smoothstep(9.,28.,p.y);
+  color+=vec3<f32>(.78,.49,.22)*crown*(rim*.46+.062)*(1.-veil);
+  color+=vec3<f32>(2.65,1.76,.72)*(eyeLight*(.9+.65*chi)+heart*(.41+.81*chi));
   let grain=jadeHash(floor((s+.43*p.z)*5.6));let glint=smoothstep(.989,1.,grain)*(.22+.78*pow(.5+.5*sin(t*4.7+grain*810.+p.x*.75),4.));
   color+=vec3<f32>(.28,.53,.40)*glint+vec3<f32>(.31,.79,.46)*(1.-smoothstep(.03,.22,abs(edge)))*(1.-smoothstep(.82,1.,phase));
-  color+=vec3<f32>(.12,.32,.18)*(subtype*(.4+rim)+material.p1.x*rim*.45);
-  alpha=reveal*waist*opacity*clamp(.07+.27*mass+.39*sheath+.18*strand+.31*rim+.27*face+.12*smoothstep(.20,.87,value)*face+.72*eyeLight+.47*heart+.44*glint,.045,.91);
+  let wave=exp(-abs(length(h)-23.*(1.-subtype))*1.12)*subtype;
+  color+=vec3<f32>(1.46,.584,.131)*(subtype*(sheath*.53+rim*.47+heart*3.)+wave*.68);
+  color+=vec3<f32>(.09,.35,.21)*chi*(rim*.33+sheath*.05);
+  alpha=reveal*waist*opacity*clamp(.97+.055*mass-.12*rim+.22*face+.22*eyeLight+.14*heart,.78,1.);
   if(alpha<.015){discard;}
  }
  else if(mode<23.5){
@@ -233,12 +351,33 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let mask=smoothstep(edge-.045,edge+.045,r);let foam=exp(-abs(r-edge)*37.);let ridge=pow(.5+.5*sin(r*65.-tm*5.+9.*noise),12.);
   color=mix(vec3<f32>(.055,.001,.009),vec3<f32>(.31,.010,.026),noise+ridge*.2)+vec3<f32>(.66,.049,.047)*(foam+.15*ridge);alpha*=min(.87,.64*mask+.32*foam);
  }
+ else if(mode<51.5){
+  color=islandHeavens(input.positionOS,tm,phase,material.p2.x);alpha=1.;
+ }else if(mode<52.5){
+  color=islandStone(input.positionWS,input.viewDirectionWS,uv,tm,phase);alpha=1.;
+ }
  else{
-  let d=normalize(input.positionOS);let p=vec2<f32>(d.x+.57*d.z,d.y)*vec2<f32>(4.4,9.2);
-  let n=.60*noise2(p)+.27*noise2(2.1*p+8.)+.13*noise2(4.17*p+2.);let h=d.y+.065*d.x+.09*d.z;
-  let haze=exp(-abs(h+.10+.065*n)*4.8);
-  color=mix(vec3<f32>(.012,.020,.043),vec3<f32>(.044,.058,.093),smoothstep(-.6,.6,d.y))+haze*mix(vec3<f32>(.041,.072,.111),vec3<f32>(.16,.125,.19),n);
-  color+=exp(-abs(h-.14-.14*n)*17.)*(.16+.84*n)*vec3<f32>(.101,.105,.155)+exp(-abs(h+.27+.11*n)*15.)*vec3<f32>(.049,.069,.095);alpha=1.;
+  let p=input.positionWS.xz;
+  let r=length(p);let a=atan2(p.y,p.x+.00001);
+  let vein=noise2(p*vec2<f32>(2.,6.));
+  let grout=abs(fract(p/vec2<f32>(1.73,2.28)+.5)-.5);
+  let edge=smoothstep(.475,.496,max(grout.x,grout.y));
+  let rough=.72+.22*noise2(p*.68)+.13*vein;
+  let face=vec3<f32>(.041,.069,.126)*rough*(1.-edge*.43);
+  let ring=exp(-abs(r-10.17)*32.)+.51*exp(-abs(r-10.54)*34.)+.27*exp(-abs(r-6.73)*33.);
+  let bar=smoothstep(.965,.99,cos(a*48.))*smoothstep(9.,9.44,r)*(1.-smoothstep(9.85,10.,r));
+  let circuit=.57+.43*cos(6.*a-tm*.93);
+  let glyph=vec3<f32>(.96,.421,.104)*(ring+bar)*(.21+.19*circuit);
+  let grazing=1.-clamp(input.viewDirectionWS.y,0.,1.);
+  let rim=max(abs(p.x)*1.12,abs(p.y-1.5));
+  let ink=vec3<f32>(.046,.55,.73)*exp(-abs(rim-22.42)*33.);
+  let bank=exp(-abs(rim-24.)*.42)*(.55+.4*sin(p.x*.6+p.y));
+  let dusk=vec3<f32>(.75,.112,.123)*bank*.4;
+  let glint=vec3<f32>(.48,.176,.052)*exp(-abs(p.x+vein-.5)*.41)*grazing*grazing*vein*vein;
+  let delta=max(abs(vec2<f32>(abs(p.x)-7.,p.y+1.5))-vec2<f32>(1.31,1.82),vec2<f32>(0.));
+  let dock=exp(-length(delta)*2.26);
+  color=(face+glyph+ink+dusk+glint)*(1.-.79*dock)+vec3<f32>(.009,.094,.15)*dock;
+  alpha=1.;
  }
  return surfaceEmissionOnly(input,color,clamp(alpha,0.,1.));
 }

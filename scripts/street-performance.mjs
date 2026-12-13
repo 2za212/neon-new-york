@@ -39,7 +39,7 @@ export default async function streetPerformance(play) {
     console.log(name+' '+JSON.stringify(result[name]));
   }
   await play.waitFor(s => s.ready && s.mode === 'home', {read, timeoutMs:150000});
-  const dialog = page.getByRole('dialog',{name:'【占位】',exact:true});
+  const dialog = page.getByRole('dialog',{name:'赛博修仙传上海篇',exact:true});
   await dialog.waitFor();
   await measure('bedroom');
   await dialog.getByRole('button').click();

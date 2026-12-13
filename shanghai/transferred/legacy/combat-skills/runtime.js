@@ -14,7 +14,7 @@ const martial=[
 
 const up=new T.Vector3(0,1,0);
 // Movement, clip playback, hit events and effects all sample the same authored clock.
-const castRate=1.22;
+const defaultCastRate=1.22;
 const horizontal=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const skillBindings=[...martial,...legacySkillSpecs].map(({id,title,hold})=>({id,title,hold}));
 
@@ -27,7 +27,7 @@ export function prepareMysticAssets(renderer){
   return assets;
 }
 
-export function createMysticSkills({world,scene,motor,avatar,renderer,camera,assets,enemy,enemies=enemy?[enemy]:[],hit,feedback}){
+export function createMysticSkills({world,scene,motor,avatar,renderer,camera,assets,enemy,enemies=enemy?[enemy]:[],hit,feedback,castRate=defaultCastRate}){
   const skills=new Map([...martial,...timeLegacySkills(avatar)].map(skill=>[skill.id,skill]));
   const planCast=createCastPlanner(world,world.spawn,avatar.walkingSpeed,enemies);
   const drawAim=createAimGuide(scene);
@@ -198,6 +198,12 @@ export function createMysticSkills({world,scene,motor,avatar,renderer,camera,ass
 
   return {beforeMove,update,afterAvatar,stop,
     get aiming(){return aimSkill?.id??null;},
+    get presentation(){
+      if(!cast?.locked)return null;
+      const {skill,elapsed,heading}=cast;
+      return {role:skill.id,heading,age:elapsed/castRate,duration:skill.recover/castRate,
+        contact:skill.contact/castRate};
+    },
     get action(){return cast?.locked?cast.skill.id:null;},
     get heading(){return cast?.heading??null;},
     get state(){return {id:cast?.skill.id??null,aiming:aimSkill?.id??null,

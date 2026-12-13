@@ -34,7 +34,7 @@ import {clearStreetBoom} from './street-walls.js';
 const identity=[0,0,0,1],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const visitStartDepth=5;
 const TITLES=['','去七街大厦天台','试一招','现场见习','第一次修炼','选择修行门路','炼气后期','出发前','外围勘察','争取核心','筑基准备','立下道基','试用新力量','独当一面','上海篇 · 初成'];
-export function cultivation({r,sim,ui,travel,cameraQ,city,residence,transferred}){
+export function cultivation({r,sim,ui,travel,cameraQ,city,residence,graphics,transferred}){
  const spellFx=realmCastFx(r);
  const pierGauge=createPierGauge(r);
  let cargoView=null;
@@ -90,15 +90,11 @@ export function cultivation({r,sim,ui,travel,cameraQ,city,residence,transferred}
   if(framing)orbit=framing.original;
   framing=null;schoolFramed=false;
  }
- const graphicsKey="shanghai-pearl.graphics";
- let reducedEffects=false;
- try{reducedEffects=localStorage.getItem(graphicsKey)==="reduced";}catch{}
- if(reducedEffects)r.setReducedEffects(true);
  function toggleGraphics(){
-  reducedEffects=!reducedEffects;
-  r.setReducedEffects(reducedEffects);
-  try{localStorage.setItem(graphicsKey,reducedEffects?"reduced":"standard");}catch{}
+  graphics.cycle();
+  r.setGraphicsProfile(graphics.pacedStreaming,graphics.fullPresentation);
  }
+ const graphicsLabel=()=>graphics.label;
  const sound=cultivationAudio();let aiming=false,aimPoint=null,orbit=0,tilt=0,drag=null,lastPointer=[0,0],cameraState=null,footstep=0,lastAction=null,lastDodge=false,idleTime=0,idleCommit=0;const heardPhase=new WeakMap();
  const params=new URLSearchParams(location.search),slot=params.get('cultivation-slot');
  const previewId={grid:'g-grid',rail:'g-metal',crystal:'g-crystal',crown:'g-golden',wild:'island-a'}[params.get('play')];
@@ -618,7 +614,7 @@ export function cultivation({r,sim,ui,travel,cameraQ,city,residence,transferred}
      modalButton('走上街道',()=>streetTo(s().city?.site||destination(modelArea),{restore:true})).className='menu-tile';
      if(transferred?.available)buildTransferMenu((title,action)=>{const b=modalButton(title,action);b.className='menu-tile';return b;});
     }
-    modalButton('画质 · '+(reducedEffects?'流畅':'标准'),toggleGraphics);
+    modalButton(graphics.label,toggleGraphics);
     modalButton(sound.muted?'开启音效':'关闭音效',()=>sound.toggle());modalButton('继续游戏',closePanel).className='primary resume';modalButton('导出存档',exportSave);modalButton('导入修行存档',chooseSave);if(battle&&!(entry?.rift&&battle.outcome==='won'))modalButton('退出到上海漫游',()=>{modal='';paused=false;leave();});}
  }
  function chooseSave(){
@@ -1016,5 +1012,5 @@ export function cultivation({r,sim,ui,travel,cameraQ,city,residence,transferred}
  function openTransferred(mode){if(!transferred?.available||!canEnterTransferred())return false;return transferred.enter(mode);}
  function suspendForTransferred(){const snapshot={hidden:root.hidden};externallySuspended=true;stop();root.hidden=true;return snapshot;}
  function resumeFromTransferred(snapshot){externallySuspended=false;root.hidden=snapshot?.hidden??!active;lastSignature='';}
- return {open,enterRift,startSiteJob,transferFeedback,buildTransferMenu,canEnterTransferred,transferredAvailable:()=>!!transferred?.available,openTransferred,suspendForTransferred,resumeFromTransferred,previewEncounter(){if(gridPreview){open();begin(previewId);}},enterSite,locked,questTitle:()=>ROUTE_TITLES[quest(s())]||TITLES[quest(s())],command:commit,commandError:()=>last,prepareAudio:sound.prepare,effectSound(kind){const resumed=sound.unlock();if(resumed)void resumed.then(()=>sound.play(kind));else sound.play(kind);},data:s,resume(){if(riftById[s().active?.id]&&!commit('recover'))return;if(s().city?.mode==='rooftop'){city.enterRoof(true);return;}if(s().city?.mode==='street'){city.show(s().city.target,{restore:true});}else open();},active:()=>active,key,tick,blur(){stop();if(active&&!externallySuspended)panel('pause');},inspect:()=>({active,paused,suspended:externallySuspended,modal,aiming,orbit,ceremony:ceremony?.label,quest:s().tasksSuspended?null:quest(s()),area:modelArea,feet:active?cameraState?.feet??null:null,instance:instanceLabel||null,streetBattle:outdoor(modelArea)&&!cargoFloor?battleBase:null,cargoGate:cargoFloor?{x:sideGate.x,z:sideGate.z,phase:cargoRelease!==null?'open':cargoChoice||'waiting',distance:Math.hypot(p.x-sideGate.x,p.z-sideGate.z)}:null,position:[p.x,p.z],goal:modelArea==='home'?Math.hypot(p.x+3.1,p.z+2.23):Math.hypot(p.x,p.z+3),discoveredRifts:Object.keys(s().discoveredRifts||{}),stage:s().stage,branch:s().branch,coreForm:s().coreForm,goldenTrait:s().goldenTrait,realmCap:stats(s()).cap,xp:s().xp,credits:s().credits,hp:battle?.p.hp??s().hp,mp:battle?.p.mp??s().mp,flags:{...s().flags},items:{...s().items},equipped:{...s().equipped},jobs:{...s().jobs},accepted:s().flags.accepted,trait:s().trait,wins:[...s().wins],samples:[...s().samples],battle:battle?{id:s().active?.id,outcome:battle.outcome,dodgeCasts:battle.dodgeCasts,hits:[...battle.hits],time:battle.seconds,branchHits:{...battle.branchHits},used:{...battle.used},cooldowns:{...battle.cd},player:{...battle.p},enemies:battle.enemies.map(e=>({kind:e.kind,rank:e.rank,theme:e.theme,attack:e.attack,x:e.x,z:e.z,hp:e.hp,phase:e.phase,time:e.time,duration:e.duration,yaw:e.yaw})),score:[...battle.score]}:null}),dispose(){closeCargoFloor();hide();sound.dispose();for(const [name,fn] of pointerListeners)window.removeEventListener(name,fn);root.remove();}};
+ return {open,enterRift,startSiteJob,graphicsLabel,toggleGraphics,transferFeedback,buildTransferMenu,canEnterTransferred,transferredAvailable:()=>!!transferred?.available,openTransferred,suspendForTransferred,resumeFromTransferred,previewEncounter(){if(gridPreview){open();begin(previewId);}},enterSite,locked,questTitle:()=>ROUTE_TITLES[quest(s())]||TITLES[quest(s())],command:commit,commandError:()=>last,prepareAudio:sound.prepare,effectSound(kind){const resumed=sound.unlock();if(resumed)void resumed.then(()=>sound.play(kind));else sound.play(kind);},data:s,resume(){if(riftById[s().active?.id]&&!commit('recover'))return;if(s().city?.mode==='rooftop'){city.enterRoof(true);return;}if(s().city?.mode==='street'){city.show(s().city.target,{restore:true});}else open();},active:()=>active,key,tick,blur(){stop();if(active&&!externallySuspended)panel('pause');},inspect:()=>({active,paused,suspended:externallySuspended,modal,aiming,orbit,ceremony:ceremony?.label,quest:s().tasksSuspended?null:quest(s()),area:modelArea,feet:active?cameraState?.feet??null:null,instance:instanceLabel||null,streetBattle:outdoor(modelArea)&&!cargoFloor?battleBase:null,cargoGate:cargoFloor?{x:sideGate.x,z:sideGate.z,phase:cargoRelease!==null?'open':cargoChoice||'waiting',distance:Math.hypot(p.x-sideGate.x,p.z-sideGate.z)}:null,position:[p.x,p.z],goal:modelArea==='home'?Math.hypot(p.x+3.1,p.z+2.23):Math.hypot(p.x,p.z+3),discoveredRifts:Object.keys(s().discoveredRifts||{}),stage:s().stage,branch:s().branch,coreForm:s().coreForm,goldenTrait:s().goldenTrait,realmCap:stats(s()).cap,xp:s().xp,credits:s().credits,hp:battle?.p.hp??s().hp,mp:battle?.p.mp??s().mp,flags:{...s().flags},items:{...s().items},equipped:{...s().equipped},jobs:{...s().jobs},accepted:s().flags.accepted,trait:s().trait,wins:[...s().wins],samples:[...s().samples],battle:battle?{id:s().active?.id,outcome:battle.outcome,dodgeCasts:battle.dodgeCasts,hits:[...battle.hits],time:battle.seconds,branchHits:{...battle.branchHits},used:{...battle.used},cooldowns:{...battle.cd},player:{...battle.p},enemies:battle.enemies.map(e=>({kind:e.kind,rank:e.rank,theme:e.theme,attack:e.attack,x:e.x,z:e.z,hp:e.hp,phase:e.phase,time:e.time,duration:e.duration,yaw:e.yaw})),score:[...battle.score]}:null}),dispose(){closeCargoFloor();hide();sound.dispose();for(const [name,fn] of pointerListeners)window.removeEventListener(name,fn);root.remove();}};
 }

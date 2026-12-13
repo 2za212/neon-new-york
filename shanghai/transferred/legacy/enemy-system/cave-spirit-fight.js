@@ -6,7 +6,8 @@ const distance = (a, b) => Math.hypot(a.x-b.x, a.z-b.z);
 const position = point => ({x:point.x, y:point.y, z:point.z});
 const mix = (a,b,t) => ({x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,t),z:lerp(a.z,b.z,t)});
 const maxHP = 300;
-const moves = {
+export const riteRetinue = Object.freeze(['CyberRat','Patrol','CyberRat']);
+const baseMoves = {
   seal: {windup:2.55, active:.94, recovery:1.45},
   sweep: {windup:1.85, active:.94, recovery:1.18},
   orb: {windup:1.38, active:5.75, recovery:1.10},
@@ -14,7 +15,17 @@ const moves = {
   clasp: {windup:16, active:1.45, recovery:1.75},
   bloodTide: {windup:7.95, active:1.30, recovery:2.0},
 };
-const skillNames = Object.keys(moves);
+// The island budgets leave the active warning, shelter and spark travel
+// windows intact. Shorten the dead time between the original six moves.
+const duelMoves = {
+  seal:{windup:1.63,active:.75,recovery:.51},
+  sweep:{windup:1.16,active:.68,recovery:.45},
+  orb:{windup:1.05,active:4.68,recovery:.46},
+  pillars:{windup:1.05,active:2.32,recovery:.52},
+  clasp:{...baseMoves.clasp,recovery:.68},
+  bloodTide:{...baseMoves.bloodTide,recovery:.68},
+};
+const skillNames = Object.keys(baseMoves);
 const isRitual = name => name==='clasp' || name==='bloodTide';
 const tideRise = 7;
 const sealDrop = .22;
@@ -35,7 +46,8 @@ function safeGround(layout, p) {
   return {x:layout.center.x+dx/scale, y:.86, z:layout.center.z+dz/scale};
 }
 
-export function createCaveSpiritFight(layout = CAVE_LAYOUT.boss, random = Math.random, {openingSkill}={}) {
+export function createCaveSpiritFight(layout = CAVE_LAYOUT.boss, random = Math.random, {openingSkill,duel=false}={}) {
+  const moves=duel?duelMoves:baseMoves;
   const fallbackCore = {x:layout.center.x, y:15.5, z:layout.center.z-layout.depth*.5-18};
   let attempt = 0, hp, phase, skill, elapsed, duration, time, sequence, flash, hitSerial;
   let core, palm, player, castStart, sweepReady, lastFireCount, marks, impacts, fires, waves, orbs, lastBossHit;
@@ -59,7 +71,7 @@ export function createCaveSpiritFight(layout = CAVE_LAYOUT.boss, random = Math.r
     lastUse=new Map();
     lastRitualEnd=-Infinity;
     orbSinceCombo=0;
-    enter('forming',3.8);
+    enter('forming',duel?1.6:3.8);
     return getState();
   }
   const keyFor = (kind, i) => [attempt,sequence,kind,i].join('/');
@@ -86,7 +98,7 @@ export function createCaveSpiritFight(layout = CAVE_LAYOUT.boss, random = Math.r
     offsets.slice(0,count).forEach(([dx,dy,dz],i) => {
       const from = {x:core.x+dx,y:core.y+dy,z:core.z+dz};
       orbs.push({...from,from,to:{...from},key:keyFor('orb',i),i,stage:'forming',
-        born:time,launchAt:time+moves.orb.windup+i*orbInterval});
+        born:time,launchAt:time+moves.orb.windup+i*(duel?.74:orbInterval)});
     });
   }
   function plantFires() {
@@ -117,7 +129,8 @@ export function createCaveSpiritFight(layout = CAVE_LAYOUT.boss, random = Math.r
     sweepReady = time+trapCooldown;
   }
   function chooseSkill() {
-    const unsafeRitual = orbs.length>0 || waves.length>0 || fires.some(f=>f.stage!=='exposed') || time-lastRitualEnd<7;
+    if(duel&&sequence===0)return 'orb';
+    const unsafeRitual = (duel&&sequence===1) || orbs.length>0 || waves.length>0 || fires.some(f=>f.stage!=='exposed') || time-lastRitualEnd<7;
     let choices=skillNames.filter(name=>name!==skill && !(isRitual(name)&&unsafeRitual) &&
       !(name==='sweep'&&(time<sweepReady||fires.length>=4)));
     // Prefer unseen moves. After that the oldest eventually becomes compulsory,
@@ -151,7 +164,7 @@ export function createCaveSpiritFight(layout = CAVE_LAYOUT.boss, random = Math.r
       const at=safeGround(layout,{x:hub.x+Math.cos(a)*r,z:hub.z+Math.sin(a)*r});
       return {...at,key:keyFor('spark',i),stage:'ground',from:position(at),to:position(core),progress:0};
     });
-    const addSpawns=['CyberRat','Patrol','CyberRat'].map((id,i)=>{
+    const addSpawns=riteRetinue.map((id,i)=>{
       const a=angle+(i+.5)*Math.PI*2/3;
       const p=safeGround(layout,{x:hub.x+Math.cos(a)*(spread+4),z:hub.z+Math.sin(a)*(spread+4)});
       return {id,x:p.x,z:p.z};
@@ -183,7 +196,7 @@ export function createCaveSpiritFight(layout = CAVE_LAYOUT.boss, random = Math.r
     if (skill==='pillars') addMark('pillar',0,0);
     if (skill==='orb') {
       addOrbs();
-      if(orbSinceCombo>=1||random()<.52){combo={skill:'pillars'};orbSinceCombo=0;}
+      if((!duel||sequence>0)&&(orbSinceCombo>=1||random()<.52)){combo={skill:'pillars'};orbSinceCombo=0;}
       else orbSinceCombo++;
     }
     if(skill==='clasp')windup=spawnClasp();
@@ -291,7 +304,20 @@ export function createCaveSpiritFight(layout = CAVE_LAYOUT.boss, random = Math.r
     const extra = 1+13/length;
     orb.to=mix(orb.from,aim,extra);
     orb.flight=(length+13)/orbSpeed;
+    if(duel){
+      // The final six metres slow to 14 m/s, giving a real melee counter
+      // several frames to connect. A missed pearl still flies past the hero.
+      orb.brake=Math.max(0,length-6);
+      orb.total=length+13;
+      orb.flight=orb.brake/38+(orb.total-orb.brake)/14;
+    }
     orb.stage='flying';
+  }
+  function flightProgress(orb) {
+    const age=time-orb.launchAt;
+    if(!duel)return clamp01(age/orb.flight);
+    const fast=Math.min(age,orb.brake/38);
+    return clamp01((fast*38+(age-fast)*14)/orb.total);
   }
   function canCounter(orb) {
     if(orb.stage!=='flying' || distance(orb,player)>counterRadius) return false;
@@ -307,7 +333,7 @@ export function createCaveSpiritFight(layout = CAVE_LAYOUT.boss, random = Math.r
       if(orb.stage==='forming' && time-orb.born>=.78+orb.i*.10)orb.stage='ready';
       if(orb.stage==='ready' && time+1e-8>=orb.launchAt)lockShot(orb);
       if(orb.stage==='flying') {
-        const p=clamp01((time-orb.launchAt)/orb.flight);
+        const p=flightProgress(orb);
         Object.assign(orb,mix(orb.from,orb.to,p));
         if(distance(orb,player)<.65 && player.y<orb.y+.34 && player.y+1.55>orb.y-.34) {
           hurt(11,orb,'orb');
@@ -357,7 +383,7 @@ export function createCaveSpiritFight(layout = CAVE_LAYOUT.boss, random = Math.r
     const beads=orbs.map(o=>{
       let progress;
       if(o.stage==='returning')progress=(time-o.returnAt)/o.flight;
-      else if(o.stage==='flying')progress=(time-o.launchAt)/o.flight;
+      else if(o.stage==='flying')progress=flightProgress(o);
       else if(o.stage==='ready')progress=1-clamp01((o.launchAt-time)/.6);
       else progress=(time-o.born)/(.78+o.i*.10);
       const aim=o.stage==='forming'||o.stage==='ready'?{...player,y:player.y+.96}:o.to;

@@ -31,7 +31,7 @@
 .scroll-hud .vital .track i {display:block;height:100%;background:#dda16c;}
 :is(#cultivation,#city-journey,#trial-hud).scroll-hud .hp i {background:linear-gradient(90deg,#b95046,#f2a080);}
 :is(#cultivation,#city-journey,#trial-hud).scroll-hud .mp i {background:linear-gradient(90deg,#488f88,#a1d9c3);}
-:is(#cultivation,#city-journey).scroll-hud .xp i {background:#d8bf76;}
+:is(#cultivation,#city-journey,#trial-hud).scroll-hud .xp i {background:#d8bf76;}
 
 :is(#cultivation,#city-journey,#trial-hud).scroll-hud .nav {
   position:absolute;right:var(--right);top:var(--top);width:var(--corner-width);
@@ -50,7 +50,7 @@
 }
 .scroll-hud .inbox-count {font:600 10px/1.1 system-ui;color:#ffdaaa;}
 :is(#cultivation,#trial-hud).scroll-hud[data-battle=true] .nav-sub {display:none;}
-#cultivation.scroll-hud[data-battle=true] {--map-top:53px;}
+:is(#cultivation,#trial-hud).scroll-hud[data-battle=true] {--map-top:53px;}
 .scroll-hud .nav .glyph {width:17px;height:17px;display:block;background:currentColor;}
 .scroll-hud .nav .spirit-eye {
   width: .86em;
@@ -63,7 +63,7 @@
 .scroll-hud .nav .blade {clip-path:polygon(89% 0,75% 28%,45% 59%,58% 64%,54% 73%,38% 68%,17% 96%,8% 88%,30% 62%,20% 49%,26% 43%,37% 51%);}
 .scroll-hud .nav .satchel {clip-path:polygon(27% 10%,73% 10%,63% 31%,82% 56%,88% 82%,71% 94%,28% 94%,12% 82%,19% 55%,37% 31%);}
 :is(#cultivation,#city-journey,#trial-hud).scroll-hud .nav .tiles {background:repeating-linear-gradient(0deg,transparent 0 3px,currentColor 3px 5px);clip-path:none;transform:none;}
-:is(#cultivation,#city-journey).scroll-hud .hud-chart {
+:is(#cultivation,#city-journey,#trial-hud).scroll-hud .hud-chart {
   display:block;box-sizing:border-box;position:absolute;right:var(--right);top:calc(var(--top) + var(--map-top));
   width:var(--corner-width);height:var(--map-height);padding:3px;overflow:hidden;cursor:pointer;
   border:1px solid #c7b383;border-radius:3px;background:#1e3731;color:var(--paper);text-align:left;
@@ -93,19 +93,19 @@
 #cultivation.scroll-hud .task-title-only {font-size:14px;color:var(--paper);}
 
 #cultivation.scroll-hud .enemy {top:calc(var(--top) + 126px);left:var(--left);right:auto;}
-:is(#cultivation,#trial-hud).scroll-hud[data-awake=false]:not([data-panel=true]) .journey-status {display:flex;}
+#cultivation.scroll-hud[data-awake=false]:not([data-panel=true]) .journey-status {display:flex;}
 #cultivation.scroll-hud[data-awake=false] .journey-card {top:var(--quest-top);}
-#cultivation.scroll-hud[data-battle=true] .hud-chart {opacity:.9;}
+:is(#cultivation,#trial-hud).scroll-hud[data-battle=true] .hud-chart {opacity:.9;}
 #cultivation.scroll-hud[data-live-battle=true] .hud-chart {display:block;}
-:is(#cultivation,#trial-hud).scroll-hud[data-live-battle=true] .nav [data-action=explore] {display:flex;}
+#cultivation.scroll-hud[data-live-battle=true] .nav [data-action=explore] {display:flex;}
 :is(#cultivation,#trial-hud).scroll-hud[data-battle=true] .nav button:disabled {opacity:.75;cursor:default;}
-:is(#cultivation,#trial-hud).scroll-hud[data-panel=true] .journey-status,:is(#cultivation,#trial-hud).scroll-hud[data-panel=true] .hud-chart,:is(#cultivation,#trial-hud).scroll-hud[data-panel=true] .nav,:is(#cultivation,#trial-hud).scroll-hud[data-panel=true] .journey-card {display:none;}
+#cultivation.scroll-hud[data-panel=true] .journey-status,#cultivation.scroll-hud[data-panel=true] .hud-chart,#cultivation.scroll-hud[data-panel=true] .nav,#cultivation.scroll-hud[data-panel=true] .journey-card {display:none;}
 #city-journey.scroll-hud:has(article:not([hidden])) :is(.journey-status,.hud-chart,.nav,.street-hud) {visibility:hidden;}
-:is(#cultivation,#trial-hud).scroll-hud .modal,#city-journey.scroll-hud article {background:linear-gradient(135deg,#293f35,#172c29);border-color:#ae9b73;border-top-color:#d8bd81;}
-:is(#cultivation,#trial-hud).scroll-hud .sheet-heading {background:#293e35;}
+#cultivation.scroll-hud .modal,#city-journey.scroll-hud article {background:linear-gradient(135deg,#293f35,#172c29);border-color:#ae9b73;border-top-color:#d8bd81;}
+#cultivation.scroll-hud .sheet-heading {background:#293e35;}
 
 /* The character sheet shares its paper, column widths and close control across both game locations. */
-:is(#cultivation,#city-journey).scroll-hud [role=dialog]:has(>.profile-folio) {
+:is(#cultivation,#city-journey,#trial-hud).scroll-hud [role=dialog]:has(>.profile-folio) {
   left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);
   box-sizing:border-box;width:min(984px,calc(100cqw - var(--left) - var(--right)));
   max-height:calc(100cqh - var(--top) - var(--bottom));padding:0;overflow:auto;
@@ -117,10 +117,10 @@
   margin:0;padding:7px 18px 7px 24px;border-bottom:2px solid #bba36d;
   background:linear-gradient(100deg,#19352e,#314a3f);color:#f6e6bb;
 }
-:is(#cultivation,#city-journey).scroll-hud [role=dialog]:has(>.profile-folio) h2 {
+:is(#cultivation,#city-journey,#trial-hud).scroll-hud [role=dialog]:has(>.profile-folio) h2 {
   padding:0;margin:0;font:700 25px/1.25 var(--serif);letter-spacing:.13em;color:inherit;
 }
-:is(#cultivation,#city-journey).scroll-hud [role=dialog]:has(>.profile-folio) .dialog-close {
+:is(#cultivation,#city-journey,#trial-hud).scroll-hud [role=dialog]:has(>.profile-folio) .dialog-close {
   min-width:56px;min-height:44px;margin:0;padding:6px 12px;border:1px solid #b7a574;
   border-radius:2px;background:#253e33;color:#ffedbf;font:600 14px/1.2 var(--serif);
 }
@@ -145,7 +145,7 @@
 .scroll-hud .profile-progress {grid-area:progress;}
 .scroll-hud .profile-attributes {grid-area:stats;}
 .scroll-hud .profile-equipment {grid-area:equipment;}
-:is(#cultivation,#city-journey).scroll-hud .profile-folio h3 {
+:is(#cultivation,#city-journey,#trial-hud).scroll-hud .profile-folio h3 {
   display:flex;align-items:center;gap:8px;margin:0 0 8px;color:#53644f;
   font:700 15px/1.35 var(--serif);letter-spacing:.12em;
 }
@@ -180,25 +180,60 @@
   .scroll-hud .profile-figure {min-height:206px;}
   .scroll-hud .profile-realm strong,.scroll-hud .profile-progress strong {font-size:22px;}
   :is(#cultivation,#city-journey,#trial-hud).scroll-hud [role=dialog]:has(>.profile-folio) .sheet-heading {padding:4px 12px;}
-  :is(#cultivation,#city-journey).scroll-hud [role=dialog]:has(>.profile-folio) h2 {font-size:21px;}
+  :is(#cultivation,#city-journey,#trial-hud).scroll-hud [role=dialog]:has(>.profile-folio) h2 {font-size:21px;}
   .scroll-hud .profile-attributes dl {column-gap:14px;}
   .scroll-hud .profile-attributes dl>div,.scroll-hud .profile-equipment dl>div {padding:6px 0;}
 }
-@container game-screen (max-width:640px) {
-  :is(#cultivation,#city-journey,#trial-hud).scroll-hud {--corner-width:185px;--map-top:0px;--map-height:90px;--quest-top:calc(var(--top) + 199px);}
+@container game-screen (max-width:640px) and (orientation:portrait) {
+  :is(#cultivation,#city-journey,#trial-hud).scroll-hud {--corner-width:185px;--map-top:0px;--map-height:90px;--quest-top:calc(var(--top) + 215px);}
   :is(#cultivation,#city-journey,#trial-hud).scroll-hud .journey-status {width:min(62cqw,232px);gap:5px;min-height:100px;padding:6px 9px 6px 5px;}
   :is(#cultivation,#city-journey,#trial-hud).scroll-hud .realm-seal {width:45px;height:58px;}
   :is(#cultivation,#city-journey,#trial-hud).scroll-hud .stage {font-size:17px;}
-  :is(#cultivation,#city-journey).scroll-hud .hud-chart {width:calc(100% - min(62cqw,232px) - var(--left) - var(--right) - 6px);max-width:180px;}
-  :is(#cultivation,#city-journey).scroll-hud .hud-chart canvas {object-fit:cover;}
+  :is(#cultivation,#city-journey,#trial-hud).scroll-hud .hud-chart {width:calc(100% - min(62cqw,232px) - var(--left) - var(--right) - 6px);max-width:180px;}
+  :is(#cultivation,#city-journey,#trial-hud).scroll-hud .hud-chart canvas {object-fit:cover;}
   :is(#cultivation,#city-journey,#trial-hud).scroll-hud .nav {top:calc(var(--top) + 116px);}
   :is(#cultivation,#trial-hud).scroll-hud[data-battle=true] .nav {top:var(--top);}
   :is(#cultivation,#trial-hud).scroll-hud[data-battle=true] :is(.nav button:disabled,.hud-chart) {display:none;}
   :is(#cultivation,#trial-hud).scroll-hud[data-battle=true] .nav [data-action=pause] {grid-column:4;}
-  #cultivation.scroll-hud[data-battle=true] .journey-card {top:calc(var(--top) + 117px);}
-  #cultivation.scroll-hud .enemy {top:calc(var(--top) + 117px);max-width:calc(100cqw - 180px - var(--left) - var(--right) - 7px);}
+  :is(#cultivation,#trial-hud).scroll-hud[data-battle=true] .journey-card {top:calc(var(--top) + 161px);}
+  #cultivation.scroll-hud .enemy {
+    top:calc(var(--top) + 109px);
+    max-width:calc(100cqw - var(--corner-width) - var(--left) - var(--right) - 8px);
+  }
 }
 @container game-screen (max-height:500px) and (orientation:landscape) {
   :is(#cultivation,#city-journey,#trial-hud).scroll-hud {--map-height:64px;--map-top:79px;}
   #cultivation.scroll-hud #cultivation-task-detail {max-height:calc(100cqh - 282px);min-height:44px;}
+}
+@media (hover:none), (pointer:coarse) {
+  :is(#cultivation,#city-journey,#trial-hud).scroll-hud .nav .nav-sub button {min-height:44px;}
+  @container game-screen (orientation:landscape) {
+    :is(#cultivation,#city-journey,#trial-hud).scroll-hud:not([data-battle=true]) {--map-top:97px;}
+  }
+}
+
+/* Keep the sky and street visible around the top corners in the city. */
+@media (pointer:fine) {
+ @container game-screen (min-width:760px) {
+  #city-journey.scroll-hud {
+   --corner-width:clamp(190px,17.1cqw,232px);
+   --map-top:80px;--map-height:clamp(75px,12.4cqh,94px);
+  }
+  #city-journey.scroll-hud .journey-status {
+   width:clamp(213px,19.7cqw,258px);min-height:90px;gap:8px;padding:6px 12px 7px 6px;
+   background:linear-gradient(108deg,#0d2534f2,#101d2cda 75%,#101e2bb8);
+   border-color:#baaa7c96;border-radius:27px 4px 10px 4px;
+   box-shadow:inset 0 0 0 3px #07141a7a,0 3px 12px #03091350;
+  }
+  #city-journey.scroll-hud .journey-status .realm-seal {width:52px;height:64px}
+  #city-journey.scroll-hud .journey-status .stage {font-size:17px;margin:0 0 2px}
+  #city-journey.scroll-hud .nav button {
+   background:linear-gradient(115deg,#193440e8,#0c192add);
+   border-color:#83a6a364;color:#e9d5a2;min-height:40px;
+  }
+  #city-journey.scroll-hud .nav .nav-sub button {min-height:28px}
+  #city-journey.scroll-hud .hud-chart {background:#0a1e2ce6;border-color:#8eb2b494}
+  #city-journey.scroll-hud .nav button:is(:hover,:focus-visible) {background:#225363;border-color:#71e0d4}
+  #city-journey.scroll-hud[data-flying] .hud-chart:not(:hover) {opacity:.88}
+ }
 }

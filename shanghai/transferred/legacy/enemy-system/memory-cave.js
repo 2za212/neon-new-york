@@ -395,14 +395,14 @@ export function createMemoryCaveWorld(zone='fork'){
   if(zone!=='fork')return createMemoryChamberWorld(zone,{addFireChamber,addShaft});
   const scene=new T.Scene();
   scene.name='记忆碎片 · 雾中洞穴';
-  scene.background=new T.Color('#809498');scene.fog=new T.FogExp2('#809498',.024);
+  scene.background=new T.Color('#283952');scene.fog=new T.FogExp2('#283952',.024);
   const rock=createRock(scene);
   addMinerals(scene,rock.ground,rock.margins);
-  scene.add(new T.HemisphereLight('#d1e1e4','#96908b',1.11));
-  const key=new T.DirectionalLight('#d9ede9',1.5);key.position.set(-12,19,-8);scene.add(key);
+  scene.add(new T.HemisphereLight('#afd7ee','#897295',1.05));
+  const key=new T.DirectionalLight('#9ec9ed',1.5);key.position.set(-12,19,-8);scene.add(key);
   const shafts=[
-    [[-7,20,-1],[-2,-1,4],5,'#c5e3df',.095,120],
-    [[-15,16,-20],[-10,-1,-16],6,'#d6e3ee',.105,70],
+    [[-7,20,-1],[-2,-1,4],5,'#63fff2',.145,170],
+    [[-15,16,-20],[-10,-1,-16],6,'#ffbe61',.17,146],
     [[-28,14,-41],[-25,-.4,-38],4.4,'#dce7ef',.10,54],
   ];
   for(const [a,b,w,c,s,power] of shafts){

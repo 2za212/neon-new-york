@@ -9,9 +9,9 @@ const targetNames = {ember:'无盾灵火', orb:'返心珠'};
 // The live target uses the same foot, height and radius convention as a skinned enemy.
 export async function loadCaveSpiritEncounter({scene, opponents, onContact, openingSkill}) {
   const avatar = await loadCaveSpiritAvatar();
-  const fight = createCaveSpiritFight(undefined,Math.random,{openingSkill});
+  const fight = createCaveSpiritFight(undefined,Math.random,{openingSkill,duel:true});
   const effects = createCaveSpiritEffects(scene);
-  const sockets = {core:new T.Vector3(), left:new T.Vector3(), right:new T.Vector3()};
+  const sockets = {core:new T.Vector3(), left:new T.Vector3(), right:new T.Vector3(), eyes:new T.Vector3()};
   let state = fight.getState();
   const proxies = new Map();
   scene.add(avatar.group);
@@ -64,6 +64,8 @@ export async function loadCaveSpiritEncounter({scene, opponents, onContact, open
   pose(0);
   return {
     getState:() => state,
+    // Borrow the animated pose for one render frame. The fight owns all targets.
+    get sockets(){return sockets;},
     update(dt, player) {
       const result = fight.update(dt, {...player, core:sockets.core, palm:sockets.left});
       state = result.state;

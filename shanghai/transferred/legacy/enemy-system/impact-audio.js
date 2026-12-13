@@ -3,6 +3,21 @@ import {loadNativeAudio} from '../native-assets.js';
 // Frequencies are in Hz and envelope lengths in seconds. Each contact has a
 // short band of noise for the transient and one or two pitched resonances.
 const timbres = {
+  returnBell:{
+    noise:{frequency:712,duration:.21,gain:.13},
+    tones:[{wave:'sine',from:782,to:777,duration:.72,gain:.14},
+      {wave:'sine',from:1568,to:1560,duration:.52,gain:.084},
+      {wave:'sine',from:104,to:43,duration:.53,gain:.46}],
+  },
+  frostCast: {
+    noise:{frequency:4100,duration:.34,gain:.17},
+    tones:[{wave:'sine',from:1397,to:1174,duration:.23,gain:.11},
+      {wave:'sine',from:2349,to:2093,duration:.38,gain:.055}],
+  },
+  thunderCast:{
+    noise:{frequency:440,duration:.42,gain:.35},
+    tones:[{wave:'sine',from:151,to:39,duration:.48,gain:.39}],
+  },
   blade: {
     noise: {frequency: 2850, duration: .062, gain: .19},
     tones: [{wave: 'triangle', from: 780, to: 270, duration: .052, gain: .10}],
@@ -139,7 +154,7 @@ export function createImpactAudio({
     const incoming = kind === 'hurt';
     const timbre = armored && !incoming ? timbres.armor : timbres[kind];
     if (!timbre) return false;
-    const lane = incoming ? 'incoming' : 'outgoing';
+    const lane = incoming ? 'incoming' : kind==='returnBell'?'spirit':kind==='frostCast'||kind==='thunderCast' ? 'cast' : 'outgoing';
     const priority = killed ? 2 : armored ? 1 : 0;
     const now = context.currentTime, previous = recent.get(lane);
     // A sweep into a crowd gets one contact sound. A simultaneous lethal hit

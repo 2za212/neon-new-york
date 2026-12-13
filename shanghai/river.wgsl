@@ -2,7 +2,7 @@
 #import shanghai::cel_fog::{cityFogAmounts}
 #import shanghai::spirit_contact::{spiritContact}
 #import shanghai::sky_air::{cloudUnderside, skyMoonlight}
-#import shanghai::city_night::{cityLightUv, decodeCitySpill}
+#import shanghai::city_night::{cityLightUv, cityLightPulse, decodeCitySpill, pearlLightGain}
 #import forgeax_material::parameters::{material, citySpill, citySpill_sampler, airGlow, airGlow_sampler, cloudPattern, cloudPattern_sampler}
 #import forgeax_material::surface_v1::{SurfaceData, SurfaceInput}
 
@@ -19,7 +19,37 @@ fn lampRibbon(p:vec2<f32>,eye:vec3<f32>,lamp:vec2<f32>,warp:f32)->f32 {
 fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let p=input.positionWS.xz;
  let bank=input.uv0.y;
+ let flowPhase=input.uv0.x*.24+p.y*.61-input.frameTime*.68;
+#ifdef RAY_SURFACE_CONTEXT
+ let phaseWidth=.85*max(input.uvFootprint0.x,input.uvFootprint0.y);
+#else
+ let phaseWidth=fwidth(flowPhase);
+#endif
+ if(material.reducedWater>.5){
+  let v=normalize(input.viewDirectionWS);
+  let grazing=1.-clamp(v.y,0.,1.);
+  let fresnel=grazing*grazing;
+  // Average the whole wave once the projected crest approaches a pixel.
+  // The lower edge is signed outside the river, so foam stays at the banks.
+  let depth=max(0.,dot(vec4<f32>(input.positionWS,1.),material.celFogPlane));
+  let detail=(1.-smoothstep(.75,2.35,phaseWidth))*(1.-smoothstep(180.,760.,depth));
+  let ripples=.5+.5*sin(flowPhase)*detail;
+  let shore=smoothstep(-.35,.17,bank)*(1.-smoothstep(.18,2.2,bank));
+  let reach=min(32.,max(0.,bank)+5.5);
+  let reflected=p-v.xz*reach+vec2<f32>(1.5*ripples,0.);
+  let pulse=cityLightPulse(input.frameTime,material.cityLightMotion);
+  let lamps=decodeCitySpill(textureSampleLevel(citySpill,citySpill_sampler,cityLightUv(reflected),0.),pulse);
+  let color=vec3<f32>(.009,.025,.048)+fresnel*vec3<f32>(.016,.032,.056)
+   +ripples*vec3<f32>(.007,.016,.024)+shore*ripples*vec3<f32>(.026,.046,.056)
+   +lamps*(.038+.090*fresnel)*(.26+.74*ripples)*(1.-smoothstep(180.,980.,depth));
+  let normal=vec3<f32>(0.,1.,0.);
+  let edge=1.-smoothstep(.61,.83,length(p/vec2<f32>(3700.,3600.)));
+  let fog=cityFogAmounts(input.positionWS,material.celFogPlane,material.celFog.w,material.celFogMax).x;
+  let lit=color+spiritContact(input.positionWS,normal,material.spiritPulse,material.spiritStrength);
+  return SurfaceData(vec3<f32>(0.),normal,0.,1.,mix(lit,material.celFog.rgb,fog),1.,mix(.90,.72,fresnel)*edge,0.);
+ }
  let deep=clamp(bank/27.,0.,1.);
+ let pulse=cityLightPulse(input.frameTime,material.cityLightMotion);
  let u=input.uv0.x-input.frameTime*(.43+1.15*deep);
  let breadth=p.y;
  // Long crests travel along the curved fairway. Short waves break up their edges.
@@ -51,7 +81,7 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   +skyMoonlight(skyRay,moon);
  let ceiling=material.skyWeather.w-input.positionWS.y;
  let airborne=p+skyRay.xz*ceiling/max(.034,skyRay.y);
- let clouds=cloudUnderside(airborne,skyRay,input.frameTime,moon,cloudPattern,cloudPattern_sampler,airGlow,airGlow_sampler);
+ let clouds=cloudUnderside(airborne,skyRay,input.frameTime,moon,pulse,cloudPattern,cloudPattern_sampler,airGlow,airGlow_sampler);
  let sky=mix(vec3<f32>(.019,.044,.086),mix(distant,clouds.rgb,clouds.a*.70),inChannel);
  let lightRay=reflect(-v,normal);
  let moonTrack=exp(-max(0.,1.-dot(lightRay,moon))*2950.)*inChannel*(.19+.81*surfaceGrain);
@@ -72,12 +102,14 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let along=clamp(v.x/max(.15,abs(v.z)),-1.4,1.4);
  let reach=min(52.,max(0.,bank)+5.5);
  let bankUv=cityLightUv(p+vec2<f32>(-along,-sign(v.z))*reach+vec2<f32>(2.7*band,1.2*drift));
- let bankColor=decodeCitySpill(textureSampleLevel(citySpill,citySpill_sampler,bankUv,0.).rgb);
+ let bankColor=decodeCitySpill(textureSampleLevel(citySpill,citySpill_sampler,bankUv,0.),pulse);
  let reflectedBank=bankColor*(.05+.39*fres)*(.08+.92*surfaceGrain)*exp(-max(0.,bank)*.027);
  let color=mix(base,sky,.48*fres+.12*inChannel)+moonTrack*vec3<f32>(.17,.29,.51)+crestLight*vec3<f32>(.018,.052,.083)+foam*vec3<f32>(.090,.150,.164)
-  +tower*lightHeight*(.14+.86*surfaceGrain)*vec3<f32>(1.38,.045,.28)
-  +quay*(.06+.46*surfaceGrain)*vec3<f32>(.040,.52,.60)
-  +reflectedBank;
+  +tower*lightHeight*(.14+.86*surfaceGrain)*vec3<f32>(2.32,.089,.53)*pearlLightGain(pulse)
+  +quay*(.06+.46*surfaceGrain)*vec3<f32>(.036,.82,1.08)*(1.-.24*pulse)
+  +reflectedBank*1.39
+  +vec3<f32>(.17,.044,.21)*fres*(.43+.57*surfaceGrain)
+  +vec3<f32>(.12,.68,.93)*foam*(.22+.77*surfaceGrain);
  // Fade at the edge of the harbour so distant water disappears into the sky.
  let mapEdge=length(p/vec2<f32>(3700.,3600.));
  let horizonFade=1.-smoothstep(.61,.83,mapEdge);

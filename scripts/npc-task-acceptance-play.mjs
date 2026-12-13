@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {evolve,fresh,SAVE_KEY} from '../shanghai/cultivation-state.js';
 import {SITES} from '../shanghai/city-cultivation.js';
 
-const read='shanghai.player',taskId='school-task-placeholder',taskTitle='【占位】';
+const read='shanghai.player',taskId='school-task-placeholder',taskTitle='七街中学 · 夜巡委托';
 
 export default async function(play){
  const {page}=play,school=SITES.school;

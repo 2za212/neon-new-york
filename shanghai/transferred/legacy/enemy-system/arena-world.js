@@ -1,18 +1,20 @@
+import {dressTerrace} from './tide-terrace.js';
 import * as T from 'three';
 
 export function createArenaWorld(){
-  const scene=new T.Scene();scene.name='零号纪元 · 敌人试炼场';
-  scene.background=new T.Color('#192833');scene.fog=new T.Fog('#192833',38,92);
+  const scene=new T.Scene();scene.userData.court=true;dressTerrace(scene,false);scene.name='七街 · 问星台';
+  scene.background=new T.Color('#382d58');scene.fog=new T.Fog('#382d58',28,116);
   const colliders=[],walkSurfaces=[],spawn=new T.Vector3(0,0,14);
   const fieldPosition=new T.Vector3(0,0,-6),chamberPosition=new T.Vector3(15,0,-15);
   const bounds={minX:-23,maxX:23,minZ:-24,maxZ:27};
   const materials={
-    floor:new T.MeshStandardMaterial({color:'#63707a',roughness:.88}),
-    concrete:new T.MeshStandardMaterial({color:'#8fa5aa',roughness:.8}),
+    floor:new T.ShaderMaterial({uniforms:{time:{value:0}}}),
+    concrete:new T.MeshStandardMaterial({color:'#303b59',roughness:.8}),
     dark:new T.MeshStandardMaterial({color:'#293b4a',roughness:.7}),
     mint:new T.MeshBasicMaterial({color:'#79e3d5'}),
     amber:new T.MeshBasicMaterial({color:'#edbf80'}),
   };
+  materials.floor.userData.effectFamily="observatory";
   function box(mat,x,y,z,sx,sy,sz,solid=false){
     const mesh=new T.Mesh(new T.BoxGeometry(sx,sy,sz),materials[mat]);
     mesh.position.set(x,y,z);mesh.castShadow=mesh.receiveShadow=mat!=='mint'&&mat!=='amber';scene.add(mesh);
@@ -20,8 +22,6 @@ export function createArenaWorld(){
     return mesh;
   }
   box('floor',0,-.28,1.5,48,.56,54);
-  for(let x=-22;x<=22;x+=2)box('dark',x,.006,1.5,.025,.012,52);
-  for(let z=-24;z<=27;z+=2)box('dark',0,.007,z,46,.014,.025);
   for(const x of [-23.5,23.5])box('concrete',x,1.25,1.5,1,2.5,54,true);
   for(const z of [-25,28])box('concrete',0,1.25,z,48,2.5,1,true);
   for(const x of [-23,23])box('mint',x,2.52,1.5,.08,.07,52);
@@ -71,11 +71,11 @@ export function createArenaWorld(){
     box('amber',x,5.55,z,2,.16,.5);
     const lamp=new T.PointLight('#f1d4a7',14,19,2);lamp.position.set(x,5,z);scene.add(lamp);
   }
-  const hemi=new T.HemisphereLight('#c0dae8','#46545f',2.0);scene.add(hemi);
-  const key=new T.DirectionalLight('#f4e4c9',2.7);key.position.set(-12,22,14);key.castShadow=true;
+  const hemi=new T.HemisphereLight('#8cc8ff','#9472aa',2.0);scene.add(hemi);
+  const key=new T.DirectionalLight('#ffcd92',2.7);key.position.set(-12,22,14);key.castShadow=true;
   key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-28,right:28,top:30,bottom:-30,near:.5,far:65});
   key.shadow.bias=-.00025;key.shadow.normalBias=.025;scene.add(key,key.target);
-  return {scene,colliders,cameraColliders:colliders,walkSurfaces,spawn,bounds,materials,
+  return {updateDetail(_p,dt=0){materials.floor.uniforms.time.value+=dt;},scene,colliders,cameraColliders:colliders,walkSurfaces,spawn,bounds,materials,
     enemySpawn:new T.Vector3(0,0,-4),fieldPosition,chamberPosition,setScenario,
     reinforcementEntry:new T.Vector3(-16,0,4),
     ground:()=>0,isPlayable:(x,z)=>x>bounds.minX&&x<bounds.maxX&&z>bounds.minZ&&z<bounds.maxZ,

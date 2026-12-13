@@ -1,7 +1,7 @@
 import {mainObjective} from './journey-objectives.js';
 import {renderFieldGuide,renderRiftDirectory} from './field-guide.js';
 import {atDesk,goldenTraits,jobs,offices,realmTraits,safeStudy,trackedPlace} from './field-guide-rules.js';
-import {citySupport,nearbyCitySeat,isRiverWater,waterLevel,resolveCityStops} from './city-surfaces.js';
+import {citySupport,restoreCitySeat,isRiverWater,waterLevel,resolveCityStops} from './city-surfaces.js';
 import {waterRest} from './river-channel.ts';
 import {scanRifts,scanRadius,closestEntrance} from './secret-realms.js';
 import {spiritWave,entranceMarkers} from './rift-survey.js';
@@ -28,7 +28,7 @@ import './street-journey.css';
 const flightHelp='W／摇杆前进，松开悬停，A/D 转向，S 刹车，Shift 加速。抬头爬升，低头俯冲。';
 const neutralAxes={x:0,z:0};
 
-export function streetJourney({r,ui,height,move,position,headingAngle,stopWalking,getJourney,returnToDoor,roofControls,transporting,waterSplash}){
+export function streetJourney({r,ui,height,move,showStreetCast,position,headingAngle,stopWalking,getJourney,returnToDoor,roofControls,transporting,waterSplash}){
  const stops=resolveCityStops(),sites=Object.values(stops),yards=new Map();let npc,visibleNpc=null;
  const gauge=createPierGauge(r),markers=entranceMarkers(r,height);
  const wave=spiritWave(r,height);
@@ -60,7 +60,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  const flightPanel=root.querySelector('.flight-controls'),flightButton=flightPanel.querySelector('[data-flight]');
  const boostButton=flightPanel.querySelector('[data-boost]'),senseButton=root.querySelector('[data-action=explore]');
  const flightNotice=flightPanel.querySelector('.flight-notice');
- let noticeUntil=0,lastFlightControls='';
+ let noticeUntil=0,lastFlightControls='',preparingAction=null;
  const sound=kind=>j().effectSound(kind);
  const flight=cityFlight({r,position,height,heading:()=>roof.phase==='roof'?roof.heading:headingAngle(),controls:roofControls,sound,waterSplash,
   notice(text){flightNotice.textContent=text;flightNotice.hidden=false;noticeUntil=performance.now()+2400;},
@@ -69,26 +69,40 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  const canTravel=()=>!flight.flying&&!roof.phase&&!transporting();
  function syncFlightControls(){
   const available=enabled&&data().stage>0&&(!roof.phase||roof.phase==='roof');
+  if(available&&!flight.flying&&!preparingAction&&!r.aerialEffectReady('flight'))r.primeFlightOnEntry?.();
   if(!flightNotice.hidden&&performance.now()>=noticeUntil)flightNotice.hidden=true;
-  const key=[available,r.flightPrepared,flight.phase,!!currentPanel,!!sense,transporting()].join('/');
+  const key=[available,r.flightAvailable,preparingAction?.name,flight.phase,!!currentPanel,!!sense,transporting()].join('/');
   if(key===lastFlightControls)return;
   lastFlightControls=key;
   flightPanel.hidden=!available||!!currentPanel;
-  const label=flight.flying?'收起':'身法';
+  const label=flight.flying?'收起':preparingAction?.name==='flight'?'身法准备中':'身法';
   if(flightButton.textContent!==label)flightButton.textContent=label;
   flightButton.title=flight.flying?'收起':flightHelp;
-  flightButton.disabled=!r.flightPrepared||transporting()||flight.flying&&!flight.canDescend;
+  flightButton.disabled=!r.flightAvailable||!!preparingAction||transporting()||flight.flying&&!flight.canDescend;
+  flightButton.setAttribute('aria-busy',String(preparingAction?.name==='flight'));
   boostButton.hidden=!flight.canBoost;
   boostButton.disabled=!!sense||flight.phase!=='flight';
-  senseButton.disabled=!r.flightPrepared||!!sense||(flight.flying&&flight.phase!=='flight');
+  senseButton.disabled=!r.flightAvailable||!!preparingAction||!!sense||(flight.flying&&flight.phase!=='flight');
+  senseButton.setAttribute('aria-busy',String(preparingAction?.name==='scan'));
   const journalScan=box.querySelector('[data-journal-scan]');
   if(journalScan)journalScan.disabled=senseButton.disabled||transporting();
   root.toggleAttribute('data-flying',flight.flying);
  }
- flightButton.onclick=()=>{
-  if(flight.flying){if(flight.descend()){syncFlightControls();}return;}
+ function launchFlight(){
+  if(!enabled||data().stage<=0||roof.phase&&roof.phase!=='roof')return;
   if(sense||currentPanel||transporting()||!save(true))return;
   if(flight.start()){streetHudElapsed=.1;syncFlightControls();}
+ }
+ function prepareAction(name,run){
+  if(preparingAction)return;
+  if(r.aerialEffectReady(name)){run();return;}
+  if(!r.requestFlightPreparation(name))return;
+  preparingAction={name,run};
+  syncFlightControls();
+ }
+ flightButton.onclick=()=>{
+  if(flight.flying){if(flight.descend()){syncFlightControls();}return;}
+  prepareAction('flight',launchFlight);
  };
  boostButton.onclick=()=>flight.boost();
  const banner=document.createElement('output');banner.className='root-awakening';banner.textContent='灵根觉醒 · 炼气前期';banner.hidden=true;root.append(banner);
@@ -114,7 +128,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   if(!enabled)root.hidden=true;
   if(restore)back?.();
  }
- function hide(){flight.clear();markers.clear();stick.reset();enabled=false;root.hidden=true;delete ui.dataset.journey;dismiss(false);npc?.(0,-900,0);visibleNpc=null;gauge.hide();}
+ function hide(){preparingAction=null;r.cancelFlightPreparation();flight.clear();markers.clear();stick.reset();enabled=false;root.hidden=true;delete ui.dataset.journey;dismiss(false);npc?.(0,-900,0);visibleNpc=null;gauge.hide();}
  function show(id,{restore=false,walk=false,facePier=false,arrival=null}={}){
   if(!canTravel())return;
   stick.reset();delete root.dataset.rooftop;banner.hidden=true;
@@ -126,7 +140,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    angle=Math.atan2(seat[0]-stops.westpier.x,seat[2]-stops.westpier.z)+.18;
   }
   else if(restore&&city&&Number.isFinite(city.x)&&Number.isFinite(city.z)){
-   const recovered=nearbyCitySeat(city.x,city.z,Number.isFinite(city.y)?city.y:1.8);
+   const recovered=restoreCitySeat(city.x,city.z,Number.isFinite(city.y)?city.y:1.8);
    if(recovered){
     seat=recovered;
     if(city.y<waterLevel-.22&&isRiverWater(seat[0],seat[2]))seat[1]=waterRest;
@@ -215,8 +229,8 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   header.append(box.querySelector('h2'),close);box.replaceChildren(header);
   renderFieldGuide(box,tab,{d:data(),title:j().questTitle(),feedback,open:guide,track,plan,traits:realmTraits,golden:goldenTraits,
    position:position(),
-   scan:data().stage>0&&!transporting()&&canUseHud()?()=>{if(r.flightPrepared){dismiss(false);explore(null,true);}}:null,
-   scanReady:r.flightPrepared,
+   scan:data().stage>0&&!transporting()&&canUseHud()?()=>{dismiss(false);prepareAction('scan',()=>explore(null,true));}:null,
+   scanReady:r.flightAvailable&&!preparingAction,
    at:atGuideDesk,
    apply(type,id,extra){
     const locationAction=['job','waitForShift','workshopCraft','reclaimScrap','tradeSupply','registerOffice','officeReward'].includes(type);
@@ -233,6 +247,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   currentPanel='menu';
   heading('菜单','');
   button('继续游戏',dismiss).className='primary';
+  button(j().graphicsLabel(),()=>{j().toggleGraphics();menu();});
   if(data().stage===0)button('技法',()=>characterPage('skills'));
   button('修行手册',()=>guide(data().tasksSuspended?'realm':'tasks'));
   if(j().transferredAvailable())j().buildTransferMenu(button);
@@ -462,6 +477,12 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
  }
  function tick(dt){
   if(!enabled)return;
+  if(preparingAction&&(currentPanel||transporting()||roof.phase&&roof.phase!=='roof')){
+   preparingAction=null;r.cancelFlightPreparation();
+  }
+  if(preparingAction&&r.aerialEffectReady(preparingAction.name)){
+   const {run}=preparingAction;preparingAction=null;run();
+  }
   syncFlightControls();
   if(flight.flying){
    const axes=currentPanel||sense?neutralAxes:roofControls.axes(stick.axis);
@@ -517,7 +538,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
   const tracking=commute?null:trackedPlace(player),s=tracking??stops[target];
   const d=Math.sqrt(distanceSquared(s)),close=withinNpcReach(p,nearest);
   const isDoor=nearest.id==='home'||nearest.id==='terrace';
-  const nextNpc=nearest.id!=='terrace'&&!isDoor&&nearestDistance<45**2?nearest:null;
+  const nextNpc=nearest.id!=='terrace'&&!isDoor&&nearestDistance<45**2&&showStreetCast()&&r.streetReadyAt(nearest.x,nearest.z)?nearest:null;
   if(nextNpc!==visibleNpc){
    if(nextNpc){npc??=figure(r,'staff');npc(nextNpc.x,nextNpc.y,nextNpc.z,nextNpc.yaw);}else npc?.(0,-900,0);
    visibleNpc=nextNpc;
@@ -555,7 +576,7 @@ export function streetJourney({r,ui,height,move,position,headingAngle,stopWalkin
    {canStudy:()=>canTravel()&&safeStudy(data()),commit:(...args)=>j().command(...args),error:()=>j().commandError()});
   if(page==='bag')renderInventory(box,d,null,(slot,id)=>j().command('setQuickItem',id,{slot}));
  }
- const pages={map,explore:()=>explore(),profile:()=>characterPage('profile'),skills:()=>characterPage('skills'),bag:()=>characterPage('bag'),pause:menu,
+ const pages={map,explore:()=>prepareAction('scan',()=>explore()),profile:()=>characterPage('profile'),skills:()=>characterPage('skills'),bag:()=>characterPage('bag'),pause:menu,
   tasks:()=>guide('tasks'),inbox:()=>guide('inbox'),realm:()=>guide('realm')};
  const canUseHud=()=>!flight.flying||flight.phase==='flight';
  for(const el of root.querySelectorAll('[data-action]'))el.onclick=()=>{if(canUseHud())pages[el.dataset.action]();};

@@ -1,0 +1,581 @@
+{
+  "districts": {
+    "-1_-1": {
+      "guid": "f4bb13dd-d375-5a35-b6e7-5348093533fd",
+      "bytes": 4452844,
+      "sourceTriangles": 408301,
+      "triangles": 53427
+    },
+    "-1_0": {
+      "guid": "aea12999-1b9c-5eb7-9783-81282e19d300",
+      "bytes": 1788100,
+      "sourceTriangles": 110269,
+      "triangles": 26676
+    },
+    "0_-2": {
+      "guid": "ac8476dc-65d2-5494-a127-ad4f6e1d85ee",
+      "bytes": 2942070,
+      "sourceTriangles": 77777,
+      "triangles": 32701
+    },
+    "-1_-2": {
+      "guid": "a13a5f74-f726-5741-befd-3e9f23c759e7",
+      "bytes": 2267674,
+      "sourceTriangles": 63889,
+      "triangles": 25403
+    },
+    "0_1": {
+      "guid": "f953150b-06a5-5e32-a478-3b5a0437afd9",
+      "bytes": 1447700,
+      "sourceTriangles": 114065,
+      "triangles": 18680
+    },
+    "-2_-1": {
+      "guid": "b5d39768-89e5-526a-b68c-5ba7c5bc2176",
+      "bytes": 2513622,
+      "sourceTriangles": 66871,
+      "triangles": 27403
+    },
+    "-2_0": {
+      "guid": "d8a7d6e8-4ae5-53db-8537-88c875a54a55",
+      "bytes": 1626778,
+      "sourceTriangles": 40702,
+      "triangles": 20447
+    },
+    "1_-1": {
+      "guid": "bd259c4f-81d1-5a89-9089-ba50cfba6839",
+      "bytes": 1227878,
+      "sourceTriangles": 27124,
+      "triangles": 13679
+    },
+    "1_0": {
+      "guid": "057653c6-df13-5dbe-abdc-ba9ab1ddf0fd",
+      "bytes": 1104726,
+      "sourceTriangles": 25367,
+      "triangles": 13225
+    },
+    "2_0": {
+      "guid": "f8010501-8f8f-53f0-934e-9329c53cff61",
+      "bytes": 805046,
+      "sourceTriangles": 19539,
+      "triangles": 9141
+    },
+    "-3_0": {
+      "guid": "d642c092-cc5a-5212-8bcd-beaeef54a7a3",
+      "bytes": 1108256,
+      "sourceTriangles": 26606,
+      "triangles": 12200
+    },
+    "-4_-1": {
+      "guid": "721a3328-1ff1-5afe-9999-6c613165cec0",
+      "bytes": 971966,
+      "sourceTriangles": 28169,
+      "triangles": 10319
+    },
+    "-5_-1": {
+      "guid": "33a92064-e7b5-5e5e-bca3-e0bbb2c81340",
+      "bytes": 631274,
+      "sourceTriangles": 18899,
+      "triangles": 6667
+    },
+    "-3_-1": {
+      "guid": "de245ed6-7c81-541c-8d36-33280de37073",
+      "bytes": 1565600,
+      "sourceTriangles": 45114,
+      "triangles": 17144
+    },
+    "-2_-2": {
+      "guid": "0edaf85a-9b52-5afc-9a50-bede926f5c22",
+      "bytes": 1489178,
+      "sourceTriangles": 41029,
+      "triangles": 16243
+    },
+    "-3_-2": {
+      "guid": "c91088e9-a568-596a-9bb1-a2ced4ec0a3e",
+      "bytes": 1601384,
+      "sourceTriangles": 45898,
+      "triangles": 17036
+    },
+    "-4_-2": {
+      "guid": "6b4d7d3c-d841-514c-8b38-61610d8c79d9",
+      "bytes": 1258076,
+      "sourceTriangles": 56546,
+      "triangles": 13322
+    },
+    "-5_-2": {
+      "guid": "200bc860-b05a-5076-bd1b-6cdee6db3921",
+      "bytes": 1012098,
+      "sourceTriangles": 53515,
+      "triangles": 10701
+    },
+    "3_-1": {
+      "guid": "ed213003-3f43-503d-9d54-4a0835c6818e",
+      "bytes": 972320,
+      "sourceTriangles": 25354,
+      "triangles": 10444
+    },
+    "2_-1": {
+      "guid": "4b6162bc-a6ae-5cc5-8421-a6954c5a896f",
+      "bytes": 1108228,
+      "sourceTriangles": 27640,
+      "triangles": 12166
+    },
+    "4_-1": {
+      "guid": "eddad628-691b-58f2-97b2-d6b36644344d",
+      "bytes": 782618,
+      "sourceTriangles": 20033,
+      "triangles": 8329
+    },
+    "5_-1": {
+      "guid": "ed5a43f9-cc46-5e94-ae52-dcf184d19392",
+      "bytes": 649914,
+      "sourceTriangles": 21259,
+      "triangles": 6877
+    },
+    "1_-2": {
+      "guid": "1b381bfe-8bc1-5d4e-87cf-971317e12748",
+      "bytes": 1414680,
+      "sourceTriangles": 35393,
+      "triangles": 15362
+    },
+    "2_-2": {
+      "guid": "2df8271c-e5ee-5c4e-a5cc-fa8766ad6c17",
+      "bytes": 1308160,
+      "sourceTriangles": 54050,
+      "triangles": 14072
+    },
+    "3_-2": {
+      "guid": "fd01bd10-8874-52ee-a34f-ef313f3a7119",
+      "bytes": 1173570,
+      "sourceTriangles": 38971,
+      "triangles": 12423
+    },
+    "-1_-3": {
+      "guid": "860de17a-cffb-5ce3-a05f-7e258e867ff0",
+      "bytes": 1601478,
+      "sourceTriangles": 48362,
+      "triangles": 17037
+    },
+    "0_-3": {
+      "guid": "a6109ae8-d385-5684-ac0f-22fe06d102f1",
+      "bytes": 2118540,
+      "sourceTriangles": 114458,
+      "triangles": 22540
+    },
+    "1_-3": {
+      "guid": "c39fca8b-c52a-5115-aa92-bea854b92f6a",
+      "bytes": 1895614,
+      "sourceTriangles": 114047,
+      "triangles": 20087
+    },
+    "-5_2": {
+      "guid": "a83068ae-c4d2-50c3-a8dc-d6774f7ae12d",
+      "bytes": 984026,
+      "sourceTriangles": 31503,
+      "triangles": 10437
+    },
+    "-4_2": {
+      "guid": "2fc82eb4-f179-5d5c-a9d8-1b8141237340",
+      "bytes": 1156536,
+      "sourceTriangles": 28546,
+      "triangles": 12378
+    },
+    "-2_2": {
+      "guid": "138f0b1b-b54a-52c4-89fc-3b1736e7617c",
+      "bytes": 1054798,
+      "sourceTriangles": 23767,
+      "triangles": 12017
+    },
+    "-1_2": {
+      "guid": "f9317be8-c9af-5877-9c05-75ed01246bd2",
+      "bytes": 1895068,
+      "sourceTriangles": 47835,
+      "triangles": 20502
+    },
+    "-1_1": {
+      "guid": "8b9fa040-d4a5-5977-ac59-fd49cf8e3ee7",
+      "bytes": 1032848,
+      "sourceTriangles": 54052,
+      "triangles": 11908
+    },
+    "0_2": {
+      "guid": "ead56c9e-23d6-57d1-813b-80a8a1cd97d4",
+      "bytes": 2151640,
+      "sourceTriangles": 55455,
+      "triangles": 23752
+    },
+    "1_2": {
+      "guid": "2e6cb136-bdf2-554f-9024-dd7c5e81f805",
+      "bytes": 1015260,
+      "sourceTriangles": 23591,
+      "triangles": 11580
+    },
+    "3_2": {
+      "guid": "09f3cede-6b80-5f8d-be46-7a81aef5c774",
+      "bytes": 961356,
+      "sourceTriangles": 25830,
+      "triangles": 10450
+    },
+    "4_2": {
+      "guid": "d9312641-fce3-5fb5-b119-8a96b486ae97",
+      "bytes": 887074,
+      "sourceTriangles": 26759,
+      "triangles": 9385
+    },
+    "-7_-2": {
+      "guid": "87645f18-3a2d-53f6-ad69-cfa767afe213",
+      "bytes": 807852,
+      "sourceTriangles": 53724,
+      "triangles": 8538
+    },
+    "-7_-3": {
+      "guid": "cc4b481b-e6d2-5b6f-ab1b-e7e72d780edd",
+      "bytes": 980620,
+      "sourceTriangles": 51012,
+      "triangles": 10390
+    },
+    "-6_-4": {
+      "guid": "d62d2187-5352-5b57-b516-2ce727713288",
+      "bytes": 556626,
+      "sourceTriangles": 22431,
+      "triangles": 5937
+    },
+    "-3_-4": {
+      "guid": "4ce27741-c7e3-5a06-886c-7a4ae1bf0207",
+      "bytes": 740062,
+      "sourceTriangles": 24617,
+      "triangles": 7895
+    },
+    "3_-4": {
+      "guid": "785b98b6-2c49-55e9-a4c0-b4a79345a367",
+      "bytes": 635224,
+      "sourceTriangles": 19006,
+      "triangles": 6790
+    },
+    "6_-3": {
+      "guid": "f144edd4-0dfe-5a7c-abed-b68e21fcaf78",
+      "bytes": 1007406,
+      "sourceTriangles": 39425,
+      "triangles": 10689
+    },
+    "6_-2": {
+      "guid": "da52a845-5051-5441-80f2-0b227255c5fa",
+      "bytes": 656122,
+      "sourceTriangles": 22861,
+      "triangles": 6973
+    },
+    "2_-4": {
+      "guid": "b61a0a5d-44ed-59a2-ac44-618a341b5df2",
+      "bytes": 610142,
+      "sourceTriangles": 19311,
+      "triangles": 6511
+    },
+    "5_-4": {
+      "guid": "fe346e53-6d8a-5bbc-ab69-51881244daee",
+      "bytes": 537184,
+      "sourceTriangles": 21330,
+      "triangles": 5740
+    },
+    "-5_-4": {
+      "guid": "1755f6eb-c3f2-5bec-9289-fe6a1d29f757",
+      "bytes": 522196,
+      "sourceTriangles": 18834,
+      "triangles": 5574
+    },
+    "4_-4": {
+      "guid": "ee1c7a75-027e-54d1-8a1b-d742bb82435a",
+      "bytes": 546182,
+      "sourceTriangles": 20133,
+      "triangles": 5817
+    },
+    "1_-4": {
+      "guid": "b2462599-245a-515f-b7bc-6cc215aaa3a0",
+      "bytes": 1611852,
+      "sourceTriangles": 118781,
+      "triangles": 17116
+    },
+    "-2_-4": {
+      "guid": "9a8613c2-0ffa-532f-b557-20b687445461",
+      "bytes": 1114570,
+      "sourceTriangles": 37357,
+      "triangles": 11859
+    },
+    "-1_-4": {
+      "guid": "02e6e940-7efe-52c3-976e-d9da32d1efa6",
+      "bytes": 1561396,
+      "sourceTriangles": 50389,
+      "triangles": 16568
+    },
+    "0_-4": {
+      "guid": "c2adcd41-68c8-5fc3-ba8f-a8911d2e72f3",
+      "bytes": 2160642,
+      "sourceTriangles": 193017,
+      "triangles": 22913
+    },
+    "-6_-3": {
+      "guid": "bc5b38e4-2a23-53da-9d5c-9275abedd27f",
+      "bytes": 1203968,
+      "sourceTriangles": 73584,
+      "triangles": 12730
+    },
+    "4_-3": {
+      "guid": "1ff09af0-3163-548e-aa23-8e1533eabe2b",
+      "bytes": 1049440,
+      "sourceTriangles": 42224,
+      "triangles": 11080
+    },
+    "-6_-2": {
+      "guid": "4edde0df-c909-5aec-ab3b-9ff20aa700b5",
+      "bytes": 1155410,
+      "sourceTriangles": 100463,
+      "triangles": 12249
+    },
+    "-2_-3": {
+      "guid": "e71650cc-75f7-5368-afe2-ce885850cd81",
+      "bytes": 1310676,
+      "sourceTriangles": 43474,
+      "triangles": 13890
+    },
+    "6_2": {
+      "guid": "7abf7d48-d91e-566a-9006-56984185b7d4",
+      "bytes": 591074,
+      "sourceTriangles": 23099,
+      "triangles": 6303
+    },
+    "6_3": {
+      "guid": "a8b923ef-de37-5178-9726-505e9b207ac7",
+      "bytes": 879522,
+      "sourceTriangles": 37113,
+      "triangles": 9351
+    },
+    "5_4": {
+      "guid": "8a221290-82d2-54e0-8035-c01db47b6872",
+      "bytes": 667242,
+      "sourceTriangles": 24095,
+      "triangles": 7125
+    },
+    "4_4": {
+      "guid": "721d81c1-677a-5b2c-93ed-a013ceeaa575",
+      "bytes": 729392,
+      "sourceTriangles": 26708,
+      "triangles": 7752
+    },
+    "-1_4": {
+      "guid": "db223c7c-bcb5-5e3e-bfc4-c08f1b2b6c3e",
+      "bytes": 775374,
+      "sourceTriangles": 25553,
+      "triangles": 8207
+    },
+    "-5_4": {
+      "guid": "4c65667d-afec-50fd-a78c-62af3d5c6c1d",
+      "bytes": 847586,
+      "sourceTriangles": 32185,
+      "triangles": 9015
+    },
+    "-6_4": {
+      "guid": "5fcee294-e463-5e94-ac4a-db32cf4a7235",
+      "bytes": 656172,
+      "sourceTriangles": 48114,
+      "triangles": 6996
+    },
+    "-7_3": {
+      "guid": "adf50444-bc98-5041-927e-ef0aee4ab247",
+      "bytes": 1048834,
+      "sourceTriangles": 66939,
+      "triangles": 11133
+    },
+    "-7_2": {
+      "guid": "bbb3c429-1db4-52ed-b31d-51021fcb0836",
+      "bytes": 646248,
+      "sourceTriangles": 44066,
+      "triangles": 6860
+    },
+    "0_4": {
+      "guid": "86619c27-9d28-5d13-947c-1ac3dd6b0a7d",
+      "bytes": 998628,
+      "sourceTriangles": 89818,
+      "triangles": 10612
+    },
+    "-2_4": {
+      "guid": "17bf2090-b674-5e93-8eb8-482be2685af8",
+      "bytes": 1310826,
+      "sourceTriangles": 47317,
+      "triangles": 13893
+    },
+    "-4_4": {
+      "guid": "c4c254ee-fa80-555a-94ec-5248d82e5d8b",
+      "bytes": 949254,
+      "sourceTriangles": 33447,
+      "triangles": 10083
+    },
+    "2_4": {
+      "guid": "08590971-9f09-58b8-9ee9-9e2404ea1c1e",
+      "bytes": 1158222,
+      "sourceTriangles": 78037,
+      "triangles": 12263
+    },
+    "-3_4": {
+      "guid": "7654aa52-2b9a-5f8a-9d82-f4846a1c83af",
+      "bytes": 1308670,
+      "sourceTriangles": 50503,
+      "triangles": 13893
+    },
+    "-6_3": {
+      "guid": "2a056d5a-3ccd-5453-85ae-c2c696ad67ed",
+      "bytes": 1188954,
+      "sourceTriangles": 92905,
+      "triangles": 12589
+    },
+    "-5_3": {
+      "guid": "06440da5-efed-5b98-a169-8f2b2d5eb3d9",
+      "bytes": 1233752,
+      "sourceTriangles": 96016,
+      "triangles": 13052
+    },
+    "5_2": {
+      "guid": "d7dc0ec3-48c7-57f4-a1d7-83d7a40e8495",
+      "bytes": 913886,
+      "sourceTriangles": 33197,
+      "triangles": 9659
+    },
+    "1_4": {
+      "guid": "4c11be24-5083-50bc-a401-bf7551b3c921",
+      "bytes": 1264952,
+      "sourceTriangles": 40766,
+      "triangles": 13390
+    },
+    "4_3": {
+      "guid": "3c49e6af-ca9e-563c-b18d-e0f744d3f2e7",
+      "bytes": 1167258,
+      "sourceTriangles": 43786,
+      "triangles": 12317
+    },
+    "-4_3": {
+      "guid": "de19530b-23c0-5722-a107-e24bdcccdaf4",
+      "bytes": 1117848,
+      "sourceTriangles": 90732,
+      "triangles": 11848
+    },
+    "-3_3": {
+      "guid": "8c38f201-3248-596f-ba62-bb7fd45e0605",
+      "bytes": 1429940,
+      "sourceTriangles": 44292,
+      "triangles": 15148
+    },
+    "3_3": {
+      "guid": "fcfc3c02-f025-51ea-833b-79ba9322d6b5",
+      "bytes": 1203372,
+      "sourceTriangles": 44924,
+      "triangles": 12770
+    },
+    "-2_3": {
+      "guid": "47dc20ab-20d9-502b-91cf-321d79c0fec1",
+      "bytes": 1298130,
+      "sourceTriangles": 42235,
+      "triangles": 13713
+    },
+    "-1_3": {
+      "guid": "7f3a9cf1-d580-5699-bb0a-c4a43c858b43",
+      "bytes": 1524288,
+      "sourceTriangles": 76458,
+      "triangles": 16096
+    },
+    "0_3": {
+      "guid": "fc15d2d7-462f-5130-a0a8-3521d415f205",
+      "bytes": 1398570,
+      "sourceTriangles": 46189,
+      "triangles": 14855
+    },
+    "2_3": {
+      "guid": "54bd562a-69fb-5412-81e3-c3919b2ae9a9",
+      "bytes": 1272194,
+      "sourceTriangles": 94145,
+      "triangles": 13475
+    },
+    "1_3": {
+      "guid": "b4facbd3-a5cb-5b45-b915-24f93bbdd48c",
+      "bytes": 1577148,
+      "sourceTriangles": 120560,
+      "triangles": 16722
+    },
+    "-6_2": {
+      "guid": "ec2a300a-113d-56a0-b46b-420ac4078ba8",
+      "bytes": 866858,
+      "sourceTriangles": 55859,
+      "triangles": 9169
+    },
+    "4_-2": {
+      "guid": "bbe8d918-dca2-5644-a3d9-69b06b9f73af",
+      "bytes": 920620,
+      "sourceTriangles": 32482,
+      "triangles": 9718
+    },
+    "5_-2": {
+      "guid": "1d510df5-1004-5548-bc97-5226fca17ebf",
+      "bytes": 1108566,
+      "sourceTriangles": 42455,
+      "triangles": 11731
+    },
+    "-5_-3": {
+      "guid": "bc46659a-a0ff-55b3-91a2-8c1fbf4d24f8",
+      "bytes": 1077902,
+      "sourceTriangles": 41179,
+      "triangles": 11387
+    },
+    "-4_-3": {
+      "guid": "d21957ab-be60-58d6-b869-3d8112af0f67",
+      "bytes": 1253020,
+      "sourceTriangles": 47502,
+      "triangles": 13286
+    },
+    "-3_-3": {
+      "guid": "2e5c1d0e-d02d-5019-97a1-e8e90b571a0e",
+      "bytes": 1187930,
+      "sourceTriangles": 42159,
+      "triangles": 12587
+    },
+    "2_-3": {
+      "guid": "41b411ef-8327-5ace-a661-abb4db0cad02",
+      "bytes": 1582434,
+      "sourceTriangles": 113787,
+      "triangles": 16745
+    },
+    "3_-3": {
+      "guid": "d03d70a3-ba6f-5e3e-8293-cf820dd34c12",
+      "bytes": 1538038,
+      "sourceTriangles": 49231,
+      "triangles": 16283
+    },
+    "5_-3": {
+      "guid": "434ecf88-7feb-5265-b017-ed6a56311697",
+      "bytes": 1065612,
+      "sourceTriangles": 38470,
+      "triangles": 11282
+    },
+    "5_3": {
+      "guid": "f67fd452-a5a0-5ea2-8679-73a18c3bdf38",
+      "bytes": 1089906,
+      "sourceTriangles": 40133,
+      "triangles": 11525
+    },
+    "3_4": {
+      "guid": "bf232c90-711c-5d6f-a2b6-e8dedaeb90a1",
+      "bytes": 1159568,
+      "sourceTriangles": 90008,
+      "triangles": 12304
+    },
+    "0_-1": {
+      "guid": "1b12444c-2517-56d9-915e-494fcf92567c",
+      "bytes": 5277668,
+      "sourceTriangles": 231675,
+      "triangles": 60258
+    },
+    "0_0": {
+      "guid": "bd767502-05bc-582b-9888-ebb80ffc9793",
+      "bytes": 2009164,
+      "sourceTriangles": 86187,
+      "triangles": 29244
+    }
+  },
+  "survey": {}
+}

@@ -137,6 +137,9 @@
   ],
   "sourceOverrides": {
     "mesh:SKM_Reference_UniformVoxel": {
+      "materialSlotDefaultOverrides": {
+        "material:M_UniformVoxel_Palette": null
+      },
       "materialSlots": [
         {
           "defaultMaterialGuid": "01a236f6-757f-7c4c-ac44-ddfcedf13ead",

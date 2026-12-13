@@ -1,6 +1,6 @@
 import {expect,it,vi} from 'vitest';
 import {cityFlight} from '../city-flight.js';
-import {cityBounds,cityColumn,cityPassage,citySupport,clearWalkableBoom,isRiverWater,nearbyCitySeat,waterLevel} from '../city-surfaces.js';
+import {cityBounds,cityColumn,cityPassage,citySupport,clearCityBoom,clearWalkableBoom,hasLandingFootprint,isRiverWater,nearbyCitySeat,nearbyLandingSeat,restoreCitySeat,waterLevel} from '../city-surfaces.js';
 import {streetHeight} from '../city-ground.js';
 import {createMotor} from '../motor.js';
 import {onRoof,roofSite} from '../rooftop-site.js';
@@ -42,6 +42,39 @@ it('keeps the downhill camera in front of the viaduct treads',()=>{
  expect(clearWalkableBoom(target,away)).toBeCloseTo(target.distanceTo(away));
 });
 
+it('keeps the camera in front of the survey utility housing after rooftop landing',()=>{
+ const x=290.0053941373416,y=41.5625,z=-261.61592118766345;
+ const focus=new Vector3(x,y+1.12,z);
+ const pitch=.16-94*.004,yaw=-247*.006;
+ const direction=new Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)+.12,Math.cos(yaw)*Math.cos(pitch)).normalize();
+ const towardHousing=focus.clone().addScaledVector(direction,3.8);
+ const openSide=focus.clone().addScaledVector(direction,-3.8);
+ expect(hasLandingFootprint(x,z,y)).toBe(true);
+ expect(clearCityBoom(focus,towardHousing,y)).toBeGreaterThan(1.5);
+ expect(clearCityBoom(focus,towardHousing,y)).toBeLessThan(2.15);
+ expect(clearCityBoom(focus,openSide,y)).toBeCloseTo(3.8);
+});
+
+it('shortens the boom near a surveyed roof without obstructing covered passages',()=>{
+ const x=290.005,y=41.5625,z=-261.616;
+ const focus=new Vector3(x,y+1.12,z),towardRoof=focus.clone().add(new Vector3(0,-1.6,2.8));
+ const distance=focus.distanceTo(towardRoof);
+ expect(clearCityBoom(focus,towardRoof,y)).toBeGreaterThan(.67);
+ expect(clearCityBoom(focus,towardRoof,y)).toBeLessThan(distance);
+ const ground=new Vector3(x,1.12,z),streetEye=ground.clone().add(new Vector3(0,0,3.8));
+ expect(clearCityBoom(ground,streetEye,0)).toBeCloseTo(3.8);
+});
+
+it('keeps the street camera out of the facade at the tested low-altitude landing',()=>{
+ const [x,y,z]=[296.903,1/12,-266.281];
+ const focus=new Vector3(x,y+1.12,z),yaw=-1.17,pitch=-.216;
+ const back=new Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)+.12,Math.cos(yaw)*Math.cos(pitch)).normalize();
+ const desired=focus.clone().addScaledVector(back,3.8);
+ expect(cityPassage(x,z,y)).toBe(true);
+ expect(clearCityBoom(focus,desired,y)).toBeGreaterThan(.67);
+ expect(clearCityBoom(focus,desired,y)).toBeLessThan(2);
+});
+
 it('stops venue walking and body steps at the visible school bench',()=>{
  const {motor,base}=venueWalk('school',null,0,5);
  motor.position.set(base[0]+4.8,base[1],2.6);
@@ -70,7 +103,7 @@ it('sweeps the fall into an ordinary roof and keeps the contact height',()=>{
  let roof;
  for(let x=162;x<189&&!roof;x+=.5)for(let z=-680;z<-661&&!roof;z+=.5){
   const top=cityColumn(x,z);
-  if(!onRoof(x,z)&&top>6&&top<roofSite.deckY)roof={x,z,top};
+  if(!onRoof(x,z)&&top>6&&top<roofSite.deckY&&hasLandingFootprint(x,z,top))roof={x,z,top};
  }
  expect(roof).toBeDefined();
  const {x,z,top}=roof,p=new Vector3(x,top+.5,z),land=vi.fn(()=>true);
@@ -98,6 +131,22 @@ it('sweeps the fall into an ordinary roof and keeps the contact height',()=>{
  expect(citySupport(x,z,2)).toBeLessThan(top);
 });
 
+it('does not restore or land on the isolated school facade ledge',()=>{
+ const x=150,z=-241.25,y=9.75;
+ expect(cityColumn(x,z)).toBe(y);
+ expect(hasLandingFootprint(x,z,y)).toBe(false);
+ const restored=restoreCitySeat(x,z,y);
+ expect(restored).not.toBeNull();
+ expect(restored).not.toEqual([x,y,z]);
+ expect(hasLandingFootprint(restored[0],restored[2],restored[1])).toBe(true);
+ const safe=nearbyLandingSeat(x,z,18.15);
+ expect(safe).not.toBeNull();
+ expect(safe).not.toEqual([x,y,z]);
+ expect(hasLandingFootprint(safe[0],safe[2],safe[1])).toBe(true);
+ const broad=nearbyLandingSeat(153,-236.25,24.525);
+ expect(broad).toEqual([153,16.125,-236.25]);
+});
+
 it('keeps the hovering camera clear of the adjacent workshop roof edge',()=>{
  const yaw=-.15;
  const p=new Vector3(937.9,.25,1116.31);
@@ -118,3 +167,22 @@ it('keeps the hovering camera clear of the adjacent workshop roof edge',()=>{
  expect(p.y).toBeCloseTo(8.65);
 });
 
+
+it('keeps the skyline visible beside the west parapet at the first roof stop',()=>{
+ const yaw=-1.9;
+ const p=new Vector3(151,16.125,-238.5);
+ const render={cameraPosition:[p.x-1.49,p.y+1.3,p.z-.5],
+  wingMount:()=>1,wingJoint:()=>1,wingMesh:()=>1,wingFilm:()=>1,windRibbon:()=>1,
+  spellPlane:()=>1,model:()=>1,showWings(){},turnWing(){},wingPoint:()=>[0,0,0],
+  pose(){},actor(){},camera:vi.fn(),blend(){},motion(){},flightMotion(){}};
+ const flight=cityFlight({r:render,position:()=>p,height:streetHeight,heading:()=>Math.PI+yaw,
+  land:()=>true,sound:()=>{},notice:()=>{},controls:{yaw:()=>yaw,turn(){},pitch:()=>.16,
+   cameraQ:()=>[0,0,0,1],sprinting:()=>false,braking:()=>false}});
+ expect(flight.start()).toBe(true);
+ for(let i=0;i<150;i++)flight.tick(1/60,{x:0,z:0});
+ expect(flight.phase).toBe('flight');
+ const [x,y,z]=render.camera.mock.lastCall[0];
+ expect(Math.hypot(x-p.x,z-p.z)).toBeGreaterThan(4.1);
+ expect(y).toBeGreaterThan(p.y+1.1);
+ expect(p.y).toBeCloseTo(24.525);
+});

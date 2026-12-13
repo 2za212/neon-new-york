@@ -1,8 +1,38 @@
 html body {background:#09120f;}
 body #app-shell {
   position:absolute;inset:0;margin:auto;
-  width:min(100vw,177.777778dvh);height:min(100dvh,56.25vw);
+  width:100vw;height:100vh;height:100dvh;
 }
 #app-shell #game-ui {inset:0 auto auto 0;transform-origin:0 0;container:game-screen / size;}
 #app-shell #app {display:block;width:100%;height:100%;}
 #app-shell:has(#native-shanghai) #forgeax-status {display:none !important;}
+
+#game-ui #trial-hud #loading:not([hidden]){
+ box-sizing:border-box;position:absolute;inset:0;transform:none;width:100%;height:100%;
+ display:grid;justify-items:center;align-content:center;gap:16px;border:none;
+ background:radial-gradient(ellipse at 50% 35%,#193b4d,#071320 65%);z-index:95;
+ font:15px/1.75 "Microsoft YaHei",sans-serif;letter-spacing:.12em;color:#f7dfb0;
+}
+#game-ui #trial-hud #loading:not([hidden])::before{
+ content:"";width:50px;height:50px;border:1px solid #448483;
+ border-top:2px solid #efb665;transform:rotate(45deg);
+ box-shadow:0 0 0 7px #0b2433,0 0 0 8px #c98a4688,0 0 50px #48888866;
+}
+
+#game-ui #trial-hud #art-bar .combat-dock:not([hidden]) {
+ position:absolute;display:flex;inset:auto auto max(18px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+ gap:6px;pointer-events:auto;
+}
+#game-ui #trial-hud #art-bar .combat-dock .orb {
+ position:relative;inset:auto;width:clamp(68px,7.2cqw,96px);min-height:48px;height:auto;
+ border:1px solid #94bbb38f;border-top:2px solid #c9b88a;border-radius:4px;
+ padding:6px 3px;gap:4px;letter-spacing:0;line-height:1.25;font-size:12px;color:#eaf3ea;
+ background:linear-gradient(135deg,#204044ee,#102229ed);box-shadow:0 3px 10px #0004;
+}
+#game-ui #trial-hud #art-bar .orb[data-held]:not([data-held=false]){
+ background:#3a7269;border-color:#ffe1a3;
+}
+@media(pointer:coarse) {
+ #game-ui #trial-hud #art-bar .combat-dock:not([hidden]) {inset:auto max(12px,env(safe-area-inset-right)) 78px auto}
+ #game-ui #trial-hud #art-bar .combat-dock .orb{min-width:54px;width:8cqw;font-size:10px}
+}

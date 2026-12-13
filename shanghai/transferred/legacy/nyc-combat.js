@@ -102,7 +102,7 @@ function travel(action, dt, from, to, meters) {
   return meters * (phase(action.elapsed + dt) - phase(action.elapsed));
 }
 
-export function createCombat({scene, world, motor, avatar, effects, patrolHome, mysticContext, opponents, equipment, onImpact, onSwordRelease, onSwordSwing}) {
+export function createCombat({scene, world, motor, avatar, effects, islandDuel=false, patrolHome, mysticContext, opponents, equipment, onImpact, onSwordRelease, onSwordSwing}) {
   const home = patrolHome || world.spawn.clone().add(new T.Vector3(0, 0, -3.6));
   const maxNpcHP=patrolHome?96:200, enemyName=patrolHome?'巡检机':'傀儡';
   const npcMotor = createMotor(world, home, 2.25);
@@ -132,13 +132,14 @@ export function createCombat({scene, world, motor, avatar, effects, patrolHome, 
   const launchPush=new T.Vector3();
   const dummyTarget={id:'enemy',actor:npc.group,rig:npc.rig,maxHP:maxNpcHP,get hp(){return npcHP;}};
   const targets=opponents??[dummyTarget];
+  if(islandDuel)effects.prepareFrost?.(attacks['skill-1'].range,attacks['skill-1'].width);
   const bladePosition=new T.Vector3();
   // Keep the translucent wake in the world-space group skipped by city AO.
   const projectiles=createSwordProjectiles({scene:effects.group??scene,world,targets,casterPosition:motor.position,onRelease:onSwordRelease,
     hit:(target,damage,context)=>opponents?damageOpponent(target,damage,context):damageNPC(damage,.32,context)});
 
   const mystic=mysticContext&&createMysticSkills({scene,world,motor,avatar,...mysticContext,
-    enemies:targets,
+    enemies:targets,castRate:islandDuel?1.69:undefined,
     hit:(damage,target,context)=>opponents?damageOpponent(target,damage,context):damageNPC(damage,.42,context),feedback:setDamage,
   });
 
@@ -204,11 +205,18 @@ export function createCombat({scene, world, motor, avatar, effects, patrolHome, 
   }
 
   function begin(role, options = {}) {
-    const duration = avatar.getActionDuration(role);
-    if (!duration || !avatar.playAction(role, options)) return false;
+    const clip = avatar.getActionDuration(role);
+    if(!clip)return false;
+    // Keep mesh animation, the contact marker, sound and delayed effects on
+    // one clock. Do not speed up physics, enemy movement or invulnerability.
+    const speed = !islandDuel ? 1 : skills.includes(role) ? 1.65 :
+      role.startsWith('rapier-skill-') ? 1.42 : slashes.includes(role) ? 1.23 :
+      role==='punch'||role==='charged-punch' ? 1.35 : role==='hurt' ? 1.32 : 1;
+    const duration = clip / speed;
+    if(!avatar.playAction(role,speed===1?options:{...options,duration}))return false;
     if(swordEnergy[action?.role])projectiles.cancelDrawing();
     const span = options.startFraction ?? (options.reverse ? 1 : 0);
-    const recovery = rapierAttacks[role]?.recover ?? 1;
+    const recovery = rapierAttacks[role]?.recover ?? (islandDuel&&skills.includes(role)?.86:1);
     action = {role, duration, elapsed: 0, end: options.reverse ? span * duration : duration * recovery,
       reversed: Boolean(options.reverse), loop: Boolean(options.loop), hit: false, hitTargets: new Map(),nextSwing:0};
     return true;
@@ -404,8 +412,14 @@ export function createCombat({scene, world, motor, avatar, effects, patrolHome, 
     if(!action)return 'ready';
     if(action.bufferedDodge)return 'buffered';
     const role=action.role;
+    // Once a strike has landed, allow the rest of the gesture to blend
+    // straight into an evade. Never cancel an unplayed projectile or hit.
+    if(islandDuel){
+      const last=(rapierAttacks[role]?.hits.at(-1)?.[1]??attacks[role]?.hit);
+      if(last!==undefined&&action.elapsed>=last*action.duration+.055)return 'ready';
+    }
     const canBuffer=role==='hurt'||Object.hasOwn(attacks,role)||Object.hasOwn(rapierAttacks,role);
-    return canBuffer&&action.end-action.elapsed<=dodgeBufferWindow?'buffer':'blocked';
+    return canBuffer&&action.end-action.elapsed<=(islandDuel?.2:dodgeBufferWindow)?'buffer':'blocked';
   }
 
   function choose(input, impulse, yaw) {
@@ -648,7 +662,20 @@ export function createCombat({scene, world, motor, avatar, effects, patrolHome, 
     setConstraints,
     afterAvatar(yaw,active){mystic?.afterAvatar(yaw,active);},
     interruptMystic(){mystic?.stop();},
+    disposeEffects(){effects.dispose?.();},
     clearSceneEffects(){mystic?.stop();projectiles.clear();if(rapierAttacks[action?.role]){clearCombo();endAction();}},
+    // Read-only animation data for the island renderer. Keep its accents on
+    // the authored contact markers, including the separate hits of a combo.
+    get recoveryLeft(){return action?Math.max(0,action.end-action.elapsed):Infinity;},
+    get presentation(){
+      if(!action)return mystic?.presentation??null;
+      const {role,elapsed:age,duration}=action;
+      const spec=rapierAttacks[role]??attacks[role];
+      const markers=spec?.hits;
+      const marker=markers?.find(([,end])=>end*duration>=age)??markers?.at(-1);
+      return {role,age,duration,heading,contact:(marker?.[0]??spec?.hit??.35)*duration,
+        range:spec?.range,width:spec?.width,impact:action.impact?.clone()};
+    },
     get skillAiming(){return mystic?.aiming??null;},
   };
 }

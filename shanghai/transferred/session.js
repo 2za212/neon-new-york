@@ -21,16 +21,17 @@ export function transferredMode(value='practice'){
 
 // Own only the transferred interface. The city retains its canvas, renderer,
 // timeline and return coordinates. Legacy selectors resolve inside this host.
-function createHost(canvas){
+function createHost(canvas,exitLabel,portrait){
   const doc=canvas.ownerDocument,root=doc.createElement('section'),style=doc.createElement('style');
   root.id='trial-hud';root.className='scroll-hud transferred-ui';root.dataset.transferredHost='';root.hidden=true;
-  root.innerHTML=`${statusMarkup('',false)}
+  root.innerHTML=`${statusMarkup(portrait,false)}
     <nav class="nav" aria-label="副本菜单"><button type="button" data-transfer="arts"><i class="glyph satchel"></i><span>功法背包</span></button><button type="button" data-transfer="pause"><i class="glyph tiles"></i><span>菜单</span></button></nav>
     <section id="pause" class="modal scroll menu-card" data-page="pause" role="dialog" aria-label="副本菜单" hidden><header class="sheet-heading"><h2>已暂停</h2></header><p class="menu-subtitle"></p><button id="resume" class="primary resume" type="button">继续游戏</button><button type="button" class="menu-tile" data-transfer="weapon">装备细剑</button><button id="reset" type="button">重新挑战</button><button type="button" data-transfer="pause-exit">返回上海</button></section>
     <div id="art-bar" class="action-wheel" hidden><div data-art-slots class="combat-dock"></div></div>
     <dialog id="art-dialog" aria-labelledby="art-title"><header><small id="art-count"></small><h2 id="art-title">功法背包</h2><button type="button" data-art-close>返回</button></header><p>先选栏位，再选择功法；选择已携带功法可交换位置。</p><div class="art-picker"></div><div class="art-list"></div><footer><span class="art-status" role="status"></span><button type="button" data-art-clear>卸下当前栏位</button></footer></dialog>
     <div id="loading" class="ceremony" hidden role="status"><p>正在准备副本与角色动画…</p><button type="button" data-transfer="cancel">返回上海</button></div>`;
   style.textContent=`.transferred-ui #art-dialog{width:min(880px,94vw);max-height:88vh;overflow:auto;border:1px solid #729295;background:#152933;color:#e6eee9;padding:22px;pointer-events:auto}.transferred-ui #art-dialog::backdrop{background:#050a10b0}.transferred-ui #art-dialog header{display:flex;align-items:center;gap:18px}.transferred-ui #art-dialog h2{margin:0;flex:1}.transferred-ui .art-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:15px 0}.transferred-ui .art-list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.transferred-ui .art-list button,.transferred-ui .art-picker button{display:flex;flex-direction:column;text-align:left}.transferred-ui .art-list span{font-size:12px;color:#a9c4c7}.transferred-ui [aria-pressed=true]{border-color:#edbf80;background:#3b4848}.transferred-ui #art-dialog footer{display:flex;justify-content:space-between;gap:10px;margin-top:16px}`;
+  for(const key of ['pause-exit','cancel'])root.querySelector(`[data-transfer=${key}]`).textContent=exitLabel;
   (doc.getElementById?.('game-ui')??doc.body).append(root);doc.head.append(style);
   const scoped={body:root,head:doc.head,defaultView:doc.defaultView,createElement:doc.createElement.bind(doc),
     querySelector:root.querySelector.bind(root),querySelectorAll:root.querySelectorAll.bind(root)};
@@ -40,9 +41,10 @@ function createHost(canvas){
 /** Pure Three simulation + host input. Rendering belongs to the native bridge. */
 export function createTransferredSession({canvas,actors,world,assets,onExit=()=>{},onPause=()=>{},
   onWorldChanged=()=>{},onStateChanged,onEquipmentChanged=()=>{},cityMaterials,
-  avatar:providedAvatar,equipment:providedEquipment,artLoadout:providedLoadout,bossOpeningSkill}={}){
+  avatar:providedAvatar,equipment:providedEquipment,artLoadout:providedLoadout,bossOpeningSkill,
+  exitLabel='返回上海',portrait='',restartCaveOnEntry=false}={}){
   if(!canvas?.ownerDocument)throw new TypeError('Transferred session requires the host canvas.');
-  const doc=canvas.ownerDocument,win=doc.defaultView,host=createHost(canvas);
+  const doc=canvas.ownerDocument,win=doc.defaultView,host=createHost(canvas,exitLabel,portrait);
   const camera=new T.PerspectiveCamera(55,1,.14,600),drawCamera=camera.clone();
   const parking=new T.Scene(),audio=createImpactAudio();
   const target=new T.Vector3(),currentTarget=new T.Vector3(),desired=new T.Vector3(),orbit=new T.Vector3(),lookTarget=new T.Vector3();
@@ -58,7 +60,7 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
   }
   function resetView(nextMode=mode,facing=Math.PI){
     const cave=nextMode==='memory-cave'||nextMode==='memory-cave-boss',island=cave&&arena?.caveViewState?.zone==='boss';
-    yaw=facing-Math.PI;pitch=cave?(island ? .12 : .09):.215;zoom=cameraDistance=cave?(island?8.3:5.9):6.95;
+    yaw=facing-Math.PI;pitch=cave?(island ? .152 : .09):.215;zoom=cameraDistance=cave?(island?7.64:5.9):nextMode==='dungeon'?5.45:6.95;
     aimView=spiritTilt=0;revealCancelled=false;inputs?.clear();notifyWorld();
     if(arena?.motor){avatar.group.position.copy(arena.motor.position);currentTarget.copy(arena.motor.position).y+=1.25;positionCamera(0,true);}
   }
@@ -107,19 +109,36 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
     const owners=[...new Set([doc.head,doc.body,canvas.parentElement,host.root,
       host.find('[data-art-slots]'),host.find('.art-picker'),host.find('.art-list'),host.find('#resume')?.parentElement].filter(Boolean))];
     const before=new Map(owners.map(node=>[node,new Set(node.children)]));
+    const canOpen=()=>active&&!loading&&!handoff&&!doc.hidden&&!arena.loading&&!arena.caveInputLocked;
     try{
-      inputs=createInputs(canvas,{hudRoot:host.root,attackLabel:'',punchEnabled:true,combatEnabled:true,artLoadout:loadout,onMouseUnlock(){
-        if(inputs?.cancelSkill()){inputs.setSkillAiming(false);return;}
-        if(active&&!paused)setPaused(true);
-      }});
+      inputs=createInputs(canvas,{hudRoot:host.root,attackLabel:'',punchEnabled:true,combatEnabled:true,artLoadout:loadout,
+        canPlay:()=>!paused&&!artPanel?.opened&&canOpen(),
+        onMouseUnlock(){
+          if(inputs?.cancelSkill()){inputs.setSkillAiming(false);return;}
+          if(active&&!paused)setPaused(true);
+        }});
       inputs.setWeapon(equipment.weapon);inputs.mouseLook.setEnabled(false);
       artPanel=createArtLoadoutUI({loadout,inputs,canvas,document:host.document,enabled:true,
-        canOpen:()=>active&&!loading&&!arena.loading&&!arena.caveInputLocked,isPaused:()=>paused,setPaused});
+        canOpen,isPaused:()=>paused,setPaused});
     }catch(error){
       artPanel?.dispose?.();artPanel=null;inputs?.dispose();inputs=null;
       for(const node of owners)for(const child of [...node.children])if(!before.get(node).has(child))child.remove();
       throw error;
     }
+  }
+  let handoff=null;
+  function presented(){
+    if(!handoff)return true;
+    const frame=canvas.forgeaxFrameProgress?.completed;
+    // A completed simulation step may still have a pending GPU presentation.
+    // Require distinct ready frames. Keep cancel available through shader warmup.
+    if(!frame||frame.frameId===handoff.last)return false;
+    handoff.last=frame.frameId;
+    const fresh=frame.worldIdentity!==handoff.worldIdentity||frame.frameId>=handoff.frameId+4;
+    handoff.streak=fresh&&frame.presentation==='ready'?handoff.streak+1:0;
+    if(handoff.streak<3)return false;
+    handoff=null;host.find('#loading').hidden=true;
+    return true;
   }
   async function enter(nextMode='practice',{enemyType}={}){
     if(disposed)throw new Error('Transferred session has been disposed.');
@@ -127,13 +146,21 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
     mode=transferredMode(nextMode);const serial=++generation;active=loading=true;paused=false;host.root.dataset.panel='false';host.root.hidden=false;
     const portrait=doc.querySelector('#cultivation .realm-seal img')?.getAttribute?.('src');if(portrait)host.find('.realm-seal img').src=portrait;
     host.find('#loading').hidden=false;host.find('#pause').hidden=true;
+    const caption=host.find('#loading p');
+    if(caption)caption.textContent=mode==='dungeon'?'回收通道　·　正在接通卸货区电源…':'正在准备副本与角色动画…';
     try{
       await init();if(serial!==generation||!active)return false;
-      attachInput();arena.prepare(mode);arena.world.scene.add(avatar.group);avatar.clearAction();resetView(mode);
+      attachInput();arena.prepare(mode,{restartCave:restartCaveOnEntry});arena.world.scene.add(avatar.group);avatar.clearAction();resetView(mode);
       const ready=arena.enter();notifyWorld();
       await ready;if(serial!==generation||!active)return false;
       if(enemyType&&mode==='practice')await arena.select(enemyType);
-      resetView(mode);refreshEquipment();focus();return true;
+      resetView(mode);refreshEquipment();focus();
+      // Keep the curtain and pause encounters until the owner has presented the
+      // new scene. A ready asset promise can precede the first rendered frame.
+      const frame=canvas.forgeaxFrameProgress?.completed;
+      if(Number.isFinite(frame?.frameId)&&frame.presentation!==undefined)
+        handoff={worldIdentity:frame.worldIdentity,frameId:frame.frameId,last:frame.frameId,streak:0};
+      return true;
     }catch(error){
       if(serial===generation){
         try{leave({reason:'load-error',error});}
@@ -141,11 +168,11 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
       }
       throw error;
     }
-    finally{if(serial===generation){loading=false;host.find('#loading').hidden=true;}}
+    finally{if(serial===generation){loading=false;host.find('#loading').hidden=!handoff;}}
   }
   function leave({reason='exit',destination,error,notify=true}={}){
     if(!active&&!loading)return false;
-    const state=getState();++generation;active=loading=false;paused=false;
+    const state=getState();++generation;handoff=null;active=loading=false;paused=false;
     artPanel?.dispose?.();artPanel=null;inputs?.dispose();inputs=null;
     arena?.leave();avatar?.clearAction();if(avatar?.group)parking.add(avatar.group);
     host.find('#art-bar').hidden=true;host.find('#pause').hidden=true;host.find('#loading').hidden=true;
@@ -189,7 +216,7 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
       const overhead=spirit.skill==='seal'&&spirit.phase==='windup'?T.MathUtils.smoothstep(spirit.progress,0,.42):0;
       const frameBoss=T.MathUtils.smoothstep(facing,.48,.92)*focus*(1-aimView);
       fov+=frameBoss*(3+3*overhead+14*(1-T.MathUtils.smoothstep(distance,28,69)));
-      lift=frameBoss*Math.min(.81,(20+5*overhead)/Math.max(distance,1));
+      lift=frameBoss*Math.min(.445,(17.8+4.8*overhead)/Math.max(distance,1));
     }
     camera.aspect=aspect;camera.fov=snap?fov:T.MathUtils.lerp(camera.fov,fov,1-Math.exp(-dt*4));camera.updateProjectionMatrix();
     spiritTilt=T.MathUtils.lerp(spiritTilt,lift,1-Math.exp(-dt*4));
@@ -198,7 +225,7 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
   }
   function tick(dt,{realDt=dt,advance=true,input,impulse:externalImpulse}={}){
     if(!active||!arena||loading)return false;
-    const step=Math.min(.05,Math.max(0,Number(dt)||0)),running=advance&&!paused&&!doc.hidden;
+    const step=Math.min(.05,Math.max(0,Number(dt)||0)),running=presented()&&advance&&!paused&&!doc.hidden;
     inputs?.mouseLook.setEnabled(running&&!arena.loading&&!arena.caveInputLocked&&!artPanel?.opened);
     if(running){
       const combatDt=arena.frameDelta(step,Math.max(step,realDt)),impulse=externalImpulse??inputs.consume();
@@ -222,12 +249,12 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
     }else{inputs.clear();arena.update(0,{heading:avatar.group.rotation.y},false);}
     notifyWorld();inputs.setSkillAiming(running&&!arena.loading&&!!arena.combat.skillAiming);
     arena.afterAvatar(yaw,running&&!arena.loading);
-    arena.withCamera(camera,()=>{drawCamera.copy(camera);drawCamera.updateMatrixWorld();});
+    arena.withCamera(camera,()=>{drawCamera.copy(camera);drawCamera.updateMatrixWorld();arena.frameIslandCast(drawCamera);});
     hudTime+=step;if(hudTime>.08){hudTime=0;refreshEquipment();onStateChanged?.(getState());}
     return true;
   }
   function getState(){
-    return {active,loading:loading||!!arena?.loading,paused,mode,weapon:equipment?.weapon??null,loadout:loadout?.slots??[],
+    return {active,loading:loading||!!handoff||!!arena?.loading,paused,mode,weapon:equipment?.weapon??null,loadout:loadout?.slots??[],
       position:arena?.motor?.position?.toArray()??null,yaw,pitch,zoom,cameraDistance,
       camera:{position:drawCamera.position.toArray(),quaternion:drawCamera.quaternion.toArray(),fov:drawCamera.fov,aspect:drawCamera.aspect},
       combat:arena?.combat?.getState(),arena:arena?.getState(),assets:legacyAssetDiagnostics()};

@@ -55,6 +55,9 @@
   ],
   "sourceOverrides": {
     "mesh:weapon": {
+      "materialSlotDefaultOverrides": {
+        "material:weapon": null
+      },
       "materialSlots": [
         {
           "defaultMaterialGuid": "01a23725-30e7-788a-aed8-6662542f28f5",

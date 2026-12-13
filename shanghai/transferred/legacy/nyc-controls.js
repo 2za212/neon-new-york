@@ -15,7 +15,7 @@ const combatIcons = new Map([
  * Input only: movement is camera-relative, +X right and +Z forward.
  * Read state every frame, then consume() once for look/zoom/jump edges.
  */
-export function createInputs(canvas, {hudRoot,attackLabel = '发掌', punchEnabled = false, combatEnabled = false, mysticSkills = [], artLoadout = createArtLoadout(mysticSkills),onMouseUnlock=()=>{}} = {}) {
+export function createInputs(canvas, {hudRoot,attackLabel = '发掌', punchEnabled = false, combatEnabled = false, mysticSkills = [], artLoadout = createArtLoadout(mysticSkills),canPlay=()=>true,onMouseUnlock=()=>{}} = {}) {
   if (!canvas || typeof canvas.addEventListener !== 'function') {
     throw new TypeError('createInputs requires the game canvas.');
   }
@@ -235,7 +235,7 @@ export function createInputs(canvas, {hudRoot,attackLabel = '发掌', punchEnabl
   }
 
   function pressSkill(skill,source,event){
-    if(!skill||skillPress||!combatEnabled||flightMode)return false;
+    if(!skill||skillPress||!combatEnabled||flightMode||!canPlay())return false;
     const x=event.clientX??0,y=event.clientY??0;
     const press={skill,source,x,y,startX:x,startY:y};
     skillPress=press;
@@ -250,7 +250,7 @@ export function createInputs(canvas, {hudRoot,attackLabel = '发掌', punchEnabl
     skillPress=null;
     const aimed=state.skillAim===skill.id;
     state.skillAim=null;
-    if(!cancelled){
+    if(!cancelled&&canPlay()){
       if(skill.form)state.skill=skill.form;
       else state.mystic={id:skill.id,aimed};
     }
@@ -317,12 +317,14 @@ export function createInputs(canvas, {hudRoot,attackLabel = '发掌', punchEnabl
     'ShiftLeft', 'ShiftRight', 'Space','KeyJ','KeyQ','KeyE','KeyR',...controlKeys,
   ]);
   listen(win, 'keydown', (event) => {
+    if(!canPlay())return;
     if(event.code==='KeyJ' && (!attackLabel || flightMode))return;
     const slot=slotForKey(event.code);
     if(slot>=0&&combatEnabled&&!flightMode&&!event.isComposing&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&
       !interactive(event.target)&&!interactive(doc.activeElement)){
-      event.preventDefault();
       const skill=artLoadout.skillAt(slot);
+      if(!skill)return;
+      event.preventDefault();
       if(!event.repeat&&pressSkill(skill,event.code,event)&&!skill.hold)releaseSkill(event.code,false);
       return;
     }
@@ -550,9 +552,7 @@ export function createInputs(canvas, {hudRoot,attackLabel = '发掌', punchEnabl
     return delta;
   }
 
-  function clear() {
-    cancelSkill();
-    setSkillAiming(false);
+  function clearMotion() {
     keys.clear();
     const previous = [lookPointer, stickPointer, sprintPointer, jumpPointer,fallPointer];
     lookPointer = stickPointer = sprintPointer = jumpPointer = fallPointer=null;
@@ -563,21 +563,40 @@ export function createInputs(canvas, {hudRoot,attackLabel = '发掌', punchEnabl
     state.moveX = state.moveZ = state.moveY = state.lookX = state.lookY = state.zoom = 0;
     state.attack = state.punch = state.jump = state.sprint = false;
     state.dodge = null;
-    state.skill = 0;
-    state.mystic = null;
     state.meditate = false;
     knob.style.transform = '';
     sprintButton.dataset.held = jumpButton.dataset.held = fallButton.dataset.held='false';
     [canvas, stick, sprintButton, jumpButton,fallButton].forEach((element, i) => release(element, previous[i]));
   }
 
+  function clear() {
+    cancelSkill();
+    setSkillAiming(false);
+    state.skill = 0;
+    state.mystic = null;
+    clearMotion();
+  }
+
   listen(win, 'blur', clear);
   listen(doc, 'visibilitychange', () => { if (doc.hidden) clear(); });
-  listen(win, 'resize', clear);
+  // New viewport coordinates invalidate pointer drags. A keyboard hold and a
+  // completed tap awaiting consume() still belong to the same gameplay frame.
+  listen(win, 'resize', () => {
+    if(doc.hidden||!canPlay()){clear();return;}
+    if(typeof skillPress?.source==='number'){cancelSkill();setSkillAiming(false);}
+    clearMotion();
+  });
   // Listen without capturing the event, so panels retain their normal controls.
   listen(win, 'pointerdown', showTouch, { passive: true });
   listen(coarse, 'change', showTouch);
   showTouch();
+
+  // Closing a native dialog restores its prior focus (often #resume). Make
+  // the existing canvas a valid synchronous focus target before that handoff.
+  if(hudRoot&&canvas.getAttribute('tabindex')==null){
+    canvas.setAttribute('tabindex','-1');
+    cleanup.push(()=>{if(canvas.getAttribute('tabindex')==='-1')canvas.removeAttribute('tabindex');});
+  }
 
   function dispose() {
     if (disposed) return;

@@ -44,7 +44,7 @@ export default async function mergedScene(play){
     await play.waitFor(s=>s.transferred?.active&&!s.transferred.loading&&s.transferred.arena?.mode==='practice',{read,timeoutMs:150000});
     assert.equal(await page.locator('.native-expeditions,.enemy-arena-panel,.transferred-toolbar').count(),0);
     await page.keyboard.press('Escape');await wait(n=>n.paused);
-    const select=root.getByRole('combobox',{name:'选择测试敌人'});
+    const select=root.getByRole('combobox',{name:'选择试炼对手'});
     const ids=await select.locator('option').evaluateAll(options=>options.map(o=>o.value));
     assert.equal(ids.length,6);
     for(const id of [...ids,ids[0]]){
@@ -62,12 +62,31 @@ export default async function mergedScene(play){
     await photo('arena-team-hud');results.practiceFrameTimes=await frameSample();await report();
     const casts=[];
     for(const [id,title] of [['palm','截流掌'],['sword','御剑·回鞘'],['thunder','引雷·镇脉'],['flare','离火·贯星'],['gravity','坠岳·磁狱']]){
+      // Keep the same opponent, health and distance for each comparison.
+      // The previous real-time exchange may have left the player staggered.
+      await page.keyboard.press('Escape');await wait(n=>n.paused);
+      await root.locator('#reset').click();
+      await wait(n=>!n.loading&&!n.paused&&n.arena.mode==='practice'&&n.arena.enemies.some(e=>e.type===ids[0])&&
+        n.combat.playerHP===n.combat.maxPlayerHP&&!n.combat.role&&!n.arena.statuses.length);
+      await advance(.18);
       await page.keyboard.press('KeyB');const bag=root.locator('#art-dialog');await bag.waitFor({state:'visible',timeout:10000});
       await bag.locator('.art-picker button').first().click();await bag.locator('.art-list button').filter({hasText:title}).click();
       if(id==='palm')await photo('arena-arts-inventory');
-      await bag.locator('[data-art-close]').click();await wait(n=>!n.paused&&n.loadout[0]===id);
-      await page.keyboard.press('Digit1');await advance(.09);
-      const cast=await state();assert.equal(cast.combat.mystic.id,id,cast.combat.feedback||title);
+      await bag.locator('[data-art-close]').click();
+      // Exercise an immediate tap after the swap, without a simulation step
+      // or a focus repair from the driver between the click and the shortcut.
+      if(id==='sword')await page.keyboard.press('Digit1');
+      await wait(n=>!n.paused&&n.loadout[0]===id);
+      await bag.waitFor({state:'hidden'});
+      const focus=await page.evaluate(()=>document.activeElement?.tagName);
+      if(id!=='sword'){
+        await advance(.16);
+        await page.keyboard.down('Digit1');
+        try{await advance(.065);}finally{await page.keyboard.up('Digit1');}
+      }
+      const cast=(await advance(.09)).transferred;assert.equal(cast.combat.mystic.id,id,JSON.stringify({title,feedback:cast.combat.feedback,
+        role:cast.combat.role,status:cast.arena.statuses.map(s=>s.id),hp:cast.combat.playerHP,slot:cast.loadout[0],
+        focus,paused:cast.paused,pos:cast.position,last:cast.combat.mystic.last?.id,aim:cast.combat.mystic.aiming}));
       await advance(.58);await photo('cast-'+id);await advance(3.3);
       casts.push(id);results.casts=casts;await report();
     }

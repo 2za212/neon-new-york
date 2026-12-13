@@ -30,11 +30,11 @@ export default async function residentHandoff(play){
   await play.step('旧分享入口新档播放住宅序幕',async()=>{
    await load(null);
    await wait(s=>s.ready&&s.mode==='home'&&s.opening);
-   await button('【占位】，继续游戏').waitFor({timeout:90000});
+   await button('起身探索').waitFor({timeout:90000});
    const before=await state();assert.equal(before.opening,'world');
    assert.equal(before.transferred.combatAssetsReady,false);assert.equal(before.transferred.actors.templates,0);
    await photo('resident-opening-world');
-   await button('【占位】，继续游戏').click();
+   await button('起身探索').click();
    await wait(s=>s.opening==='leave'&&s.nativePose.bodyOwner==='shanghai'&&!s.nativePose.flightSword);
    await photo('resident-awake-unarmed');
   });

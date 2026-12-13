@@ -9,8 +9,17 @@ import {deformTransferredGeometry} from './deformations.ts';
 import {createTransferredSession} from './session.js';
 import cityDurations from '../durations.json';
 
-export function createTransferredRuntime(world:World,assets:AssetRegistry,canvas:HTMLCanvasElement,projectPosition=(p:[number,number,number])=>p,
- setResidentReplaced: (value:boolean,sword?:AssetHandle<'scene'>)=>void=()=>{}){
+type Position=[number,number,number];
+type TransferredOptions={
+ projectPosition?:(position:Position)=>Position;
+ setResidentReplaced?:(value:boolean,sword?:AssetHandle<'scene'>)=>void;
+ exitLabel?:string;
+ portrait?:string;
+ restartCaveOnEntry?:boolean;
+};
+export function createTransferredRuntime(world:World,assets:AssetRegistry,canvas:HTMLCanvasElement,{
+ projectPosition=p=>p,setResidentReplaced=()=>{},exitLabel,portrait,restartCaveOnEntry
+}:TransferredOptions={}){
  const actors=createNativeActorLoader(world,assets);
  let materials:Awaited<ReturnType<typeof createTransferredMaterials>>|undefined;
  async function preload(){
@@ -28,7 +37,7 @@ export function createTransferredRuntime(world:World,assets:AssetRegistry,canvas
  let disposed=false,previousAction='',previousSerial=-1,lastStreet:any,error:string|null=null,currentResolver:unknown;
  let weaponRequest=0,pendingWeapon: null|'rapier'=null;
  const subscribers=new Set<()=>void>();
- const session=createTransferredSession({canvas,actors:{...actors,preload},world,assets,onExit:()=>{
+ const session=createTransferredSession({canvas,actors:{...actors,preload},world,assets,exitLabel,portrait,restartCaveOnEntry,onExit:()=>{
   encounterBridge.endScene();previousAction='';for(const notify of subscribers)notify();
  }});
  const encounterResolver=(material:Material,node:Object3D)=>encounterBridge.resolveMaterial(material as LegacyMaterial,node as unknown as LegacyNode);
@@ -50,7 +59,8 @@ export function createTransferredRuntime(world:World,assets:AssetRegistry,canvas
   });
  }
  async function enter(mode:string){
-  parkStreet();encounterBridge.setActive(true);resolver(encounterResolver);
+  error=null;
+  parkStreet();encounterBridge.beginHandoff();resolver(encounterResolver);
   session.avatar?.group.rotation.set(0,session.avatar.group.rotation.y,0);
   try{return await session.enter(mode);}catch(reason){error=String(reason);encounterBridge.endScene();throw reason;}
  }
@@ -86,7 +96,16 @@ export function createTransferredRuntime(world:World,assets:AssetRegistry,canvas
  }
  return {
   enter,leave:()=>session.leave(),setPaused:(value:boolean)=>session.setPaused(value),setWeapon,streetTick,
-  tick(dt:number){if(!session.active)return;session.tick(dt,{realDt:dt});if(session.scene){encounterBridge.setActive(true);encounterBridge.sync(session.scene,session.camera);}},
+  tick(dt:number){
+   if(!session.active)return;
+   // The session clamps each movement step at 50 ms. Split an occasional slow
+   // frame on the island so the existing clip and attack clocks stay together.
+   if(session.scene?.userData?.islandFeedback&&dt>.05){
+    const half=Math.min(.05,dt*.5);
+    session.tick(half,{realDt:half});session.tick(half,{realDt:half});
+   }else session.tick(dt,{realDt:dt});
+   if(session.scene){encounterBridge.setActive(true);encounterBridge.sync(session.scene,session.camera);}
+  },
   onExit(fn:()=>void){subscribers.add(fn);return()=>subscribers.delete(fn);},
   get active(){return session.active;},get avatar(){return session.avatar;},get equipment(){return session.equipment;},get artLoadout(){return session.artLoadout;},
   get weapon(){return session.equipment?session.equipment.weapon:pendingWeapon;},

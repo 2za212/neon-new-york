@@ -143,11 +143,7 @@
         "tile_detail_26_40",
         "tile_detail_24_40",
         "tile_detail_-11_2",
-        "tile_detail_-12_2",
-        "tile_moving-taxi",
-        "tile_moving-bus",
-        "tile_moving-coach",
-        "tile_moving-van"
+        "tile_detail_-12_2"
       ],
       "unsupportedExtensions": []
     }
@@ -5756,166 +5752,6 @@
       },
       "semantic": "mesh-material-slot-defaults",
       "sourceKey": "mesh:tile_detail_-12_2"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:tile_moving-taxi"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:tile_moving-bus"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:tile_moving-coach"
-    },
-    {
-      "payloadSchema": {
-        "additionalProperties": true,
-        "properties": {
-          "materialSlotDefaultOverrides": {
-            "additionalProperties": {
-              "nullable": true,
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "materialSlots": {
-            "items": {
-              "additionalProperties": true,
-              "properties": {
-                "defaultMaterialGuid": {
-                  "type": "string"
-                },
-                "slotName": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "sourceKey": {
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "slotName"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "semantic": "mesh-material-slot-defaults",
-      "sourceKey": "mesh:tile_moving-van"
     }
   ],
   "sourceOverrides": {
@@ -7038,38 +6874,6 @@
           "sourceKey": "gltf:default"
         }
       ]
-    },
-    "mesh:tile_moving-bus": {
-      "materialSlots": [
-        {
-          "slotName": "Default",
-          "sourceKey": "gltf:default"
-        }
-      ]
-    },
-    "mesh:tile_moving-coach": {
-      "materialSlots": [
-        {
-          "slotName": "Default",
-          "sourceKey": "gltf:default"
-        }
-      ]
-    },
-    "mesh:tile_moving-taxi": {
-      "materialSlots": [
-        {
-          "slotName": "Default",
-          "sourceKey": "gltf:default"
-        }
-      ]
-    },
-    "mesh:tile_moving-van": {
-      "materialSlots": [
-        {
-          "slotName": "Default",
-          "sourceKey": "gltf:default"
-        }
-      ]
     }
   },
   "subAssets": [
@@ -8052,34 +7856,6 @@
       "name": "tile_detail_-12_2",
       "sourceIndex": 139,
       "sourceKey": "mesh:tile_detail_-12_2"
-    },
-    {
-      "guid": "284c4048-0de5-5f4e-960f-a4c9f7bd65ce",
-      "kind": "mesh",
-      "name": "tile_moving-taxi",
-      "sourceIndex": 140,
-      "sourceKey": "mesh:tile_moving-taxi"
-    },
-    {
-      "guid": "d2acd9a4-e9c2-5d3d-ab2a-6cfa23144292",
-      "kind": "mesh",
-      "name": "tile_moving-bus",
-      "sourceIndex": 141,
-      "sourceKey": "mesh:tile_moving-bus"
-    },
-    {
-      "guid": "7221fa9e-2163-54fa-a071-5e5a06233c0a",
-      "kind": "mesh",
-      "name": "tile_moving-coach",
-      "sourceIndex": 142,
-      "sourceKey": "mesh:tile_moving-coach"
-    },
-    {
-      "guid": "79845eee-fb1d-50aa-9f8d-80d4992c9f3a",
-      "kind": "mesh",
-      "name": "tile_moving-van",
-      "sourceIndex": 143,
-      "sourceKey": "mesh:tile_moving-van"
     },
     {
       "guid": "01a23f7c-f136-775a-a03c-ece8e2dfff27",

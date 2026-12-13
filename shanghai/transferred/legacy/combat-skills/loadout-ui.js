@@ -101,9 +101,12 @@ export function createArtLoadoutUI({loadout,inputs,canvas,enabled,canOpen,isPaus
     if(event.isComposing||event.ctrlKey||event.metaKey||event.altKey)return;
     const toggle=event.code==='KeyB';
     if(dialog.open){
-      if(['Tab','Enter','Space','ArrowDown','ArrowUp','PageDown','PageUp','Home','End'].includes(event.code))return;
+      // Gameplay input is suspended by the session. Keep unrelated shortcuts
+      // and native keyboard navigation available to the focused control.
+      if(!toggle&&event.key!=='Escape')return;
       event.stopImmediatePropagation();
-      if((toggle||event.key==='Escape')&&!event.repeat){event.preventDefault();close();}
+      event.preventDefault();
+      if(!event.repeat)close();
       return;
     }
     if(!toggle||event.repeat||!enabled||!doc.querySelector('#loading').hidden||

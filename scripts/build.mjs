@@ -6,7 +6,9 @@ import {prepareCelShaders} from './prepare-cel-shaders.mjs';
 await prepareCelShaders();
 const root = fileURLToPath(new URL('../', import.meta.url));
 const cli = fileURLToPath(new URL('../node_modules/@forgeax/engine/dist/bin/forgeax.mjs', import.meta.url));
-const result = spawnSync(process.execPath, [cli, 'project', 'build', '--json'], {
+const hostFix = new URL('./forgeax-texture-preview-observation.mjs', import.meta.url).href;
+const materialPrewarm = new URL('./forgeax-material-program-prewarm.mjs', import.meta.url).href;
+const result = spawnSync(process.execPath, ['--import', hostFix, '--import', materialPrewarm, cli, 'project', 'build', '--json', ...process.argv.slice(2)], {
   cwd: root,
   stdio: 'inherit',
   env: {

@@ -10,6 +10,7 @@ import './journey-hud.css';
 
 const chart=new Image();
 chart.src=chartUrl;
+const mapSites=Object.values(SITES);
 export const timeOfDay=hours=>{
   const minute=Math.floor(hours*60)%1440;
   return '第 '+(Math.floor(hours/24)+1)+' 天 · '+String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
@@ -22,9 +23,7 @@ export function cornerHud(street=false){
     <button class="hud-chart" type="button" data-action="map" title="小地图 · 全城线路" aria-label="${street?'全城线路':'接驳地图'}"><canvas width="452" height="156" aria-hidden="true"></canvas><span class="chart-caption"><i aria-hidden="true"></i><span class="location"></span></span></button>`;
 }
 
-function drawMap(canvas,x,z,heading,target,path,tracking){
-  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,scale=.45;
-  const left=Math.round(x/160)*160-w/(2*scale),north=Math.round(z/65)*65+h/(2*scale);
+function drawMapBase(ctx,w,h,left,north,scale,target,path,tracking){
   ctx.fillStyle='#506f68';ctx.fillRect(0,0,w,h);
   // The full-city ground survey is a five-metre raster with north at the top.
   if(chart.complete&&chart.naturalWidth)ctx.drawImage(chart,(-2102.5-left)*scale,(north-1547.5)*scale,4300*scale,2800*scale);
@@ -37,7 +36,7 @@ function drawMap(canvas,x,z,heading,target,path,tracking){
     path.forEach(([px,pz],i)=>ctx[i?'lineTo':'moveTo']((px-left)*scale,(north-pz)*scale));
     ctx.stroke();
   }
-  for(const site of Object.values(SITES)){
+  for(const site of mapSites){
     const cx=(site.x-left)*scale,cy=(north-site.z)*scale;
     if(cx<0||cy<0||cx>w||cy>h)continue;
     ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.PI/4);
@@ -50,10 +49,30 @@ function drawMap(canvas,x,z,heading,target,path,tracking){
     ctx.fillStyle='#f8d483';ctx.fill();ctx.strokeStyle='#443822';ctx.stroke();
    }
   }
-  ctx.save();ctx.translate((x-left)*scale,(north-z)*scale);ctx.rotate(heading);
-  ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(9,9);ctx.lineTo(0,6);ctx.lineTo(-9,9);ctx.closePath();
-  ctx.fillStyle='#203d38';ctx.strokeStyle='#fff0c3';ctx.lineWidth=3;ctx.fill();ctx.stroke();ctx.restore();
   ctx.fillStyle='#263f37';ctx.font='bold 19px serif';ctx.fillText('北',w-30,25);
+}
+
+function mapPainter(canvas){
+  const backdrop=document.createElement('canvas'),base=backdrop.getContext('2d');
+  const ctx=canvas.getContext('2d');
+  let previous;
+  return (x,z,heading,target,path,tracking)=>{
+    const {width:w,height:h}=canvas,scale=.45;
+    const left=Math.round(x/160)*160-w/(2*scale),north=Math.round(z/65)*65+h/(2*scale);
+    const chartReady=chart.complete&&chart.naturalWidth>0;
+    if(!previous||backdrop.width!==w||backdrop.height!==h||previous.left!==left||previous.north!==north||
+       previous.chartReady!==chartReady||previous.target!==target||previous.path!==path||
+       previous.trackingX!==tracking?.x||previous.trackingZ!==tracking?.z){
+      if(backdrop.width!==w)backdrop.width=w;
+      if(backdrop.height!==h)backdrop.height=h;
+      drawMapBase(base,w,h,left,north,scale,target,path,tracking);
+      previous={left,north,chartReady,target,path,trackingX:tracking?.x,trackingZ:tracking?.z};
+    }
+    ctx.drawImage(backdrop,0,0);
+    ctx.save();ctx.translate((x-left)*scale,(north-z)*scale);ctx.rotate(heading);
+    ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(9,9);ctx.lineTo(0,6);ctx.lineTo(-9,9);ctx.closePath();
+    ctx.fillStyle='#203d38';ctx.strokeStyle='#fff0c3';ctx.lineWidth=3;ctx.fill();ctx.stroke();ctx.restore();
+  };
 }
 
 export function drawWalkMap(canvas,path,x,z){
@@ -98,6 +117,7 @@ export function bindCorners(root){
   const day=find('.day'),stage=find('.stage'),loc=find('.location'),canvas=find('.hud-chart canvas');
   const meters=['hp','mp','xp'].map(key=>[find('.'+key+' b'),find('.'+key+' i')]);
   const inbox=find('.inbox-count');
+  const paintMap=mapPainter(canvas);
   let previousMap='';
   const put=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
   return (d,v,location,x,z,heading,target,path)=>{
@@ -114,7 +134,7 @@ export function bindCorners(root){
     });
     const tracking=d.city?.roofWalk?null:trackedPlace(d);
     const mapKey=[Math.round(x),Math.round(z),Math.round(heading*32),target,!!path,tracking?.id,chart.complete].join('/');
-    if(previousMap!==mapKey){previousMap=mapKey;drawMap(canvas,x,z,heading,target,path,tracking);}
+    if(previousMap!==mapKey){previousMap=mapKey;paintMap(x,z,heading,target,path,tracking);}
   };
 }
 

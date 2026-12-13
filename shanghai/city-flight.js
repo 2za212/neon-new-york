@@ -1,6 +1,7 @@
-import {cityColumn as overhead,citySupport,cityPassage,nearbyCitySeat,waterLevel,isRiverWater} from './city-surfaces.js';
+import {flightColumn as overhead,cityHeightBoomRatio,citySupport,cityPassage,hasLandingFootprint,nearbyLandingSeat,waterLevel,isRiverWater} from './city-surfaces.js';
 import {Vector3,clamp,MathUtils} from './spatial.js';
 import {flightEffects} from './flight-effects.js';
+import {limitApproach,wingRoom} from './flight-clearance.js';
 
 const launchDuration=1.15,foldDuration=.43,touchdownDuration=.42;
 const gravity=18;
@@ -12,6 +13,8 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
  let landingCorrection=null;
  let headingLocked=0,pitchLocked=0,pitch=0,pace=0,lean=0,posture=0;
  const camera={yaw:0,elevation:.30,distance:4,boom:1,fov:Math.PI/3,roll:0};
+ const ahead=new Vector3();
+ let lift=0,shoulder=0,clearTime=0,wingSpace=1;
  const cameraMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:1;
  const smooth=(value,target,dt,response)=>value+(target-value)*(1-Math.exp(-dt*response));
  const enter=next=>{phase=next;age=0;};
@@ -22,7 +25,7 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
  function start(){
   const p=position();
   if(overhead(p.x,p.z)>p.y+2.8){notice('上方有遮挡');return false;}
-  velocity.set(0,0,0);takeoffY=p.y;lastBoost=null;clock=bank=pitch=pace=lean=posture=0;
+  lift=shoulder=clearTime=0;wingSpace=1;ahead.set(0,0,0);velocity.set(0,0,0);takeoffY=p.y;lastBoost=null;clock=bank=pitch=pace=lean=posture=0;
   const eye=r.cameraPosition;
   const dx=eye?eye[0]-p.x:0,dz=eye?eye[2]-p.z:0,dy=eye?eye[1]-p.y-1.02:0;
   const distance=Math.hypot(dx,dz);
@@ -36,14 +39,13 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
  }
  function descend(){
   if(!['launch','flight','charge','dash'].includes(phase))return false;
-  const p=position(),floor=citySupport(p.x,p.z,p.y);
-  if(floor===null||!cityPassage(p.x,p.z,floor)){
-   const seat=nearbyCitySeat(p.x,p.z,p.y);
-   if(!seat||seat[1]>p.y+.04||overhead(seat[0],seat[2])>p.y+.04){
-    notice('下方没有可落脚的位置，移到开阔处再收翼');
-    return false;
-   }
-   landingCorrection={startX:p.x,startZ:p.z,x:seat[0],z:seat[2]};
+  const p=position(),seat=nearbyLandingSeat(p.x,p.z,p.y);
+  if(!seat){
+   notice('下方没有可落脚的位置，移到开阔处再收翼');
+   return false;
+  }
+  if(seat[0]!==p.x||seat[2]!==p.z){
+   landingCorrection={startX:p.x,startZ:p.z,x:seat[0],z:seat[2],since:0};
    velocity.set(0,0,0);
   }
   if(phase==='launch'){
@@ -57,7 +59,7 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
 
  function fall(p,dt,axes,yaw){
   if(landingCorrection){
-   const {startX,startZ,x,z}=landingCorrection,t=clamp(age/.28,0,1),eased=t*t*(3-2*t);
+   const {startX,startZ,x,z,since}=landingCorrection,t=clamp((age-since)/.28,0,1),eased=t*t*(3-2*t);
    p.x=startX+(x-startX)*eased;
    p.z=startZ+(z-startZ)*eased;
    if(t<1)return;
@@ -85,6 +87,14 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
    p.y=Math.min(274,oldY+velocity.y*step);
    const floor=citySupport(p.x,p.z,oldY);
    if(floor!==null&&velocity.y<=0&&p.y<=floor){
+    if(!hasLandingFootprint(p.x,p.z,floor)){
+     p.y=oldY;
+     velocity.set(0,0,0);
+     const seat=nearbyLandingSeat(p.x,p.z,oldY);
+     if(seat)landingCorrection={startX:p.x,startZ:p.z,x:seat[0],z:seat[2],since:age};
+     else{enter('flight');notice('落点太窄，移到开阔处再收翼');}
+     return;
+    }
     p.y=floor;impact=clamp(-velocity.y/21,.12,1);
     velocity.set(0,0,0);pace=0;
     waterImpact=floor<=waterLevel+.12&&isRiverWater(p.x,p.z);
@@ -148,6 +158,7 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
    if(p.y!==requested)velocity.y=0;
   }
   const descentY=p.y;
+  if(!dash)limitApproach(p,velocity,dt,overhead);
   if(!sweep(p,velocity.x*dt,velocity.z*dt,heightBefore)){
    velocity.x=velocity.z=0;
    if(velocity.y<0)velocity.y=0;
@@ -170,49 +181,90 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
    }
   }
  }
- function cameraClearance(p,dx,dy,dz){
-  const length=Math.hypot(dx,dz);
-  if(length<.01)return 1;
-  const padX=dx/length*.72,padZ=dz/length*.72;
-  for(let i=1;i<=9;i++){
-   const f=i/9,x=p.x+dx*f,z=p.z+dz*f;
-   // The camera has width at a roof edge even if its centre is in the next
-   // clear grid cell. Taper the clearance radius where the boom meets the actor.
-   const pad=Math.min(1,i/3),u=padX*pad,v=padZ*pad;
-   const ceiling=Math.max(overhead(x,z),overhead(x+u,z+v),overhead(x+v,z-u),overhead(x-v,z+u));
-   if(ceiling>2.7&&ceiling+.65>p.y+1.02+dy*f)return Math.max(.17,(i-1)/9);
-  }
-  return 1;
- }
  function followCamera(p,yaw,dt,opening){
   const dash=phase==='dash',launch=phase==='launch',charge=phase==='charge';
   const gain=MathUtils.smoothstep(pace,3,46);
   const burst=dash?Math.exp(-age*5.7):0;
   const contact=phase==='impact'?impact*Math.sin(Math.PI*clamp(age/.30,0,1))*Math.exp(-age*4):0;
   const landing=phase==='land'?MathUtils.smoothstep(age,0,foldDuration):phase==='impact'?1:0;
-  const kick=cameraMotion*(burst+.23*(launch?Math.exp(-((age-.53)**2)*49):0));
+  const kick=cameraMotion*(burst+.18*(launch?Math.exp(-((age-.53)**2)*49):0));
   const gather=charge?MathUtils.smoothstep(age,0,.23):0;
-  camera.yaw+=angleDelta(camera.yaw,yaw)*(1-Math.exp(-dt*(dash?6.8:7.6)));
-  const eyePitch=clamp(controls.pitch()-.16,-.30,.56);
-  const cruise=.24+eyePitch+.10*clamp(-velocity.y/15,-1,1);
-  const elevation=cruise+opening*(.36-cruise)+landing*(.20-cruise);
-  camera.elevation=smooth(camera.elevation,elevation,dt,7.9);
-  const distance=dash?13.4:7.05+4.1*gain-gather*1.7*cameraMotion-opening*2.45-landing*3.25;
-  camera.distance=smooth(camera.distance,distance,dt,dash?11:charge?12:5.8);
-  const targetFov=Math.PI/3+cameraMotion*(gain*.21+(dash?.27:0)-gather*.12);
+  const yawError=angleDelta(camera.yaw,yaw);
+  // Catch up faster during a deliberate turn, without altering steering or
+  // inherited launch heading. Keep the camera level as the wings fold.
+  const openingRate=launch?MathUtils.smoothstep(age,0,.21):1;
+  const response=((dash?7.8:9.3)+3.6*MathUtils.smoothstep(Math.abs(yawError),.18,1.23))*openingRate;
+  camera.yaw+=yawError*(1-Math.exp(-dt*response));
+  const userPitch=controls.pitch();
+  const cruise=.24+clamp(userPitch-.16,-.30,.56)+.083*clamp(-velocity.y/15,-1,1);
+  const walking=Math.atan2(Math.sin(userPitch)+.12,Math.cos(userPitch));
+  const elevation=cruise+opening*(.36-cruise)+landing*(walking-cruise);
+  camera.elevation=smooth(camera.elevation,elevation,dt,7.9*openingRate);
+  const free=dash?12.5:7.05+3.48*gain-gather*1.3*cameraMotion-opening*2.45;
+  const distance=free+(3.8*Math.cos(walking)-free)*landing;
+  camera.distance=smooth(camera.distance,distance,dt,(dash?10:charge?11:5.8)*openingRate);
+  const targetFov=Math.PI/3+cameraMotion*(gain*.144+(dash?.165:0)-gather*.062)*(1-landing);
   camera.fov=smooth(camera.fov,targetFov,dt,dash?13:9);
-  camera.roll=smooth(camera.roll,cameraMotion*bank*(dash?.13:.40),dt,7.4);
-  const sy=Math.sin(camera.yaw),cy=Math.cos(camera.yaw),el=camera.elevation;
-  const reach=camera.distance+kick*.92,dx=sy*reach,dz=cy*reach,dy=Math.tan(el)*reach;
-  const clearance=cameraClearance(p,dx,dy,dz);
+  camera.roll=smooth(camera.roll,cameraMotion*bank*(dash?.10:.16)*(1-landing),dt,7.4);
+  const pivot=p.y+1.02+.10*landing;
+  const reach=camera.distance+kick*.69;
+  // Probe the actual displaced eye, including the impact and launch offsets.
+  const dy=Math.tan(camera.elevation)*reach-kick*.26-contact*.27*cameraMotion;
+  const horizontal=angle=>cityHeightBoomRatio(p.x,pivot,p.z,Math.sin(angle)*reach,dy,Math.cos(angle)*reach);
+  const straight=horizontal(camera.yaw);
+  const blocked=straight*reach<Math.min(3.6,.67*reach);
+  clearTime=blocked?0:clearTime+dt;
+  let side=clearTime<.13?shoulder:0;
+  if(blocked){
+   const sign=shoulder<0?-1:1;
+   for(const turn of [.32,.49,.72,.91]){
+    const first=horizontal(camera.yaw+turn*sign),second=horizontal(camera.yaw-turn*sign);
+    const enough=Math.min(4.08,.88*reach);
+    if(Math.max(first,second)*reach<enough)continue;
+    // Small differences in clearance at railings should not flip shoulders.
+    const keep=first*reach>=enough&&Math.abs(shoulder)>.04;
+    side=(keep||first>=second?sign:-sign)*turn;break;
+   }
+  }
+  shoulder=smooth(shoulder,side,dt,side?12:4.5);
+  if(Math.abs(shoulder)<.0005)shoulder=0;
+  const dx=Math.sin(camera.yaw+shoulder)*reach,dz=Math.cos(camera.yaw+shoulder)*reach;
+  const probe=h=>cityHeightBoomRatio(p.x,pivot,p.z,dx,dy+h,dz);
+  let chosen=0,best=shoulder?probe(0):straight;
+  if(best*reach<3.8){
+   let low=0;
+   for(const angle of [.32,.63,.96,1.35]){
+    const h=reach*angle,candidate=probe(h);
+    if(candidate>best){best=candidate;chosen=h;}
+    if(best*reach>=4.25)break;
+    low=h;
+   }
+   // A coarse lift used to jump a full storey when crossing a parapet.
+   // Refine only obstructed views, finding the lowest equally safe eye.
+   if(chosen){
+    if(low>=chosen)low=0;
+    for(let i=0;i<3;i++){
+     const middle=(low+chosen)*.5;
+     if(probe(middle)>=best)chosen=middle;else low=middle;
+    }
+   }
+  }
+  lift=Math.max(chosen,smooth(lift,chosen,dt,4));
+  if(lift<.001)lift=0;
+  const clearance=Math.max(.055/reach,lift===chosen?best:probe(lift));
   camera.boom=Math.min(clearance,smooth(camera.boom,clearance,dt,5));
   const boom=camera.boom;
-  const look=Math.min(.079,3.15/Math.max(1,pace))*clamp((boom-.45)*2,0,1);
-  const ex=dx*boom,ez=dz*boom,ey=(dy-kick*.32-contact*.36*cameraMotion)*boom;
-  const vx=ex-velocity.x*look,vz=ez-velocity.z*look,vy=ey-velocity.y*look*.42;
-  r.camera([p.x+ex,p.y+1.02+ey,p.z+ez],
+  const lead=Math.min(.064,2.25/Math.max(1,pace))*(1-landing);
+  const visible=clamp((boom-.40)*2,0,1);
+  const ex=dx*boom,ez=dz*boom,ey=(dy+lift)*boom;
+  ahead.x=smooth(ahead.x,velocity.x*lead,dt,10);
+  ahead.z=smooth(ahead.z,velocity.z*lead,dt,10);
+  ahead.y=smooth(ahead.y,velocity.y*lead*.38+.085+.17*gain,dt,10);
+  const vx=ex-ahead.x*visible,vz=ez-ahead.z*visible,vy=ey-ahead.y*visible;
+  const landingFocus=phase==='land'||phase==='impact'?landingCorrection??p:undefined;
+  r.camera([p.x+ex,pivot+ey,p.z+ez],
    controls.cameraQ(Math.atan2(vx,vz),Math.atan2(vy,Math.hypot(vx,vz)),camera.roll),
-   controls.aspect,Math.round(camera.fov*160)/160,phase,pace,clock<3.2);
+   controls.aspect?.(),Math.round(camera.fov*320)/320,phase,pace,clock<3.2,landingFocus);
  }
  function tick(dt,axes){
   if(!phase)return false;
@@ -253,9 +305,13 @@ export function cityFlight({r,position,height,heading,controls,land,sound,notice
   if(launch&&age<.30)r.motion('Jump');
   else if(phase==='impact')r.motion('Idle');
   else r.flightMotion(posture);
-  r.actor(body.toArray(),bearing,!dash,lean,bank);
-  effects.draw(p,bearing,wings,phase,age,clock,dt,pace,lastBoost,bank,lean,opening,phase==='charge'||dash?pitchLocked:pitch,velocity.y);
   followCamera(p,yaw,dt,opening);
+  const available=camera.boom*camera.distance;
+  const clearance=phase==='flight'||phase==='launch'?wingRoom(p,bearing,overhead):1;
+  wingSpace=smooth(wingSpace,clearance,dt,clearance<wingSpace?20:4.4);
+  const spread=available<2.45?-1:wings*wingSpace*MathUtils.smoothstep(available,2.45,3.9);
+  r.actor(body.toArray(),bearing,!dash&&available>1.34,lean,bank);
+  effects.draw(p,bearing,spread,phase,age,clock,dt,pace,lastBoost,bank,lean,opening,phase==='charge'||dash?pitchLocked:pitch,velocity.y);
   r.blend(dt);
   return true;
  }

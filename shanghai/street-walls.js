@@ -1,8 +1,10 @@
 import field from './street-walls.json';
+import {gardenObstacle} from './lane-gardens.ts';
 import shopfronts from './shopfront-repairs.json';
 import {doorwayWall} from './city-ground.js';
 const data=atob(field.bits),stride=field.width/8;
 export function streetWall(x,z){
+ if(gardenObstacle(x,z,true))return true;
  for(const {x:cx,z:cz,nx,nz,width,depth} of shopfronts){
   const dx=x-cx,dz=z-cz;
   const across=dx*nz-dz*nx,outward=dx*nx+dz*nz;

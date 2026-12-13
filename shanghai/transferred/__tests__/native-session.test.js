@@ -43,7 +43,18 @@ it('runs transferred session with official source-decoded native actor payloads 
   }
   session.setPaused(true);const paused=session.motor.position.clone();advance(6,{moveX:1,moveZ:0,sprint:true});expect(session.motor.position.distanceTo(paused)).toBe(0);
   session.setPaused(false);session.leave();expect(session.scene).toBeNull();
-  expect(await session.enter('dungeon')).toBe(true);advance(2);
+  const completed={worldIdentity:'room',frameId:1,presentation:'pending'};
+  dom.canvas.forgeaxFrameProgress={completed};
+  expect(await session.enter('dungeon')).toBe(true);
+  for(let i=0;i<130;i++){completed.frameId++;session.tick(.05);}
+  expect(session.getState().loading).toBe(true);
+  completed.presentation='ready';completed.frameId++;session.tick(.016);
+  for(let i=0;i<5;i++)session.tick(.016);
+  expect(session.getState().loading).toBe(true);
+  for(let i=0;i<2;i++){completed.frameId++;session.tick(.016);}
+  expect(session.getState().loading).toBe(false);
+  delete dom.canvas.forgeaxFrameProgress;
+  advance(2);
   captureShaders(session.scene,'dungeon');
   expect(session.getState().mode).toBe('dungeon');expect(session.getState().assets.failures).toEqual([]);
   expect(await session.retry()).toBe(true);session.leave();

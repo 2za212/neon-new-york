@@ -201,7 +201,30 @@ function cutChasm(scene,rock){
 
 function stoneGate(scene,colliders){
   const z=CAVE_LAYOUT.trial.stoneGate.z;
-  const stone=rockMat('#707d81'),dark=rockMat('#424f58'),edge=rockMat('#a6aba1');
+  const stone=rockMat('#324960'),dark=rockMat('#162138'),edge=rockMat('#ae885c');
+  const jade=unlit('#5df5ed'),gold=unlit('#ffbb64');
+  for(const side of [-1,1]){
+    box(scene,jade,3.39*side,2.78,z+.827,.085,5.1,.095);
+    for(let i=0;i<4;i++){
+      const x=side*(3.97+i*.83),y=5.23-i*.49;
+      box(scene,dark,x,y,z+1.17,.86,.43,.44);
+      box(scene,gold,x,y+.12,z+1.41,.87,.07,.08);
+      box(scene,jade,x,y-.41,z+1.31,.105,.49,.09);
+    }
+    for(let i=0;i<10;i++){
+      const x=side*(2.32+.66*Math.sin(i*.54)),pz=z+1.42+i*2.5;
+      box(scene,stone,x,.017,pz,.12,.027,1.98);
+      box(scene,i%3?jade:gold,x,.042,pz,.052,.026,i%3?.61:1.41);
+      box(scene,gold,x+side*.18,.035,pz-.6,.29,.032,.07);
+    }
+    lamp(scene,side*3.45,2.57,z+2.1,'#27dce7',74,8.5);
+    lamp(scene,side*5.8,2.9,-1.4,'#da7b41',115,11);
+  }
+  lamp(scene,0,4,10,'#7dceff',98,12);
+  for(const r of [2.65,2.84,3.62]){
+   const ring=place(scene,new T.RingGeometry(r,r+.035,64),r===2.84?gold:jade,0,.066,1);
+   ring.rotation.x=-Math.PI/2;
+  }
   // The flanks fill the rock passage. Only the centre slab retracts.
   for(const sign of [-1,1]){
     for(const [i,[w,h]] of [[3.9,6.5],[3.6,4.9],[3.3,3.4]].entries()){
@@ -218,6 +241,12 @@ function stoneGate(scene,colliders){
   for(const y of [.53,2.78,5.03])box(slab,edge,0,y,.57,5.76,.105,.09);
   const relief=box(slab,edge,0,2.78,.62,1.12,1.12,.15);relief.rotation.z=Math.PI/4;
   const seal=box(slab,dark,0,2.78,.74,.78,.78,.12);seal.rotation.z=Math.PI/4;
+  for(const r of [1.09,1.32,1.64])place(slab,new T.RingGeometry(r,r+(r===1.32?.075:.029),48),r===1.32?gold:jade,0,2.78,.852);
+  for(let j=0;j<12;j++){
+   const a=j*fullTurn/12;
+   box(slab,gold,1.49*Math.cos(a),2.78+1.49*Math.sin(a),.88,.21,.063,.06).rotation.z=a;
+  }
+  box(slab,jade,0,2.78,.88,.5,.5,.11).rotation.z=Math.PI*.25;
   const block=volume(0,2.79,z,6.43,5.58,1.18);colliders.push(block);
   let target=0,step=0;
   return {set(open){target=open?1:0;},update(dt){
@@ -255,7 +284,7 @@ function fogDoor(scene,z){
 
 function createTrial(scene,helpers){
   const layout=CAVE_LAYOUT.trial,rock=carveVault(scene,trialSections,true),colliders=rock.colliders;
-  setLighting(scene,'#718084',.023,'#eadbc5');
+  setLighting(scene,'#263951',.022,'#a0c2dc',.96);
   helpers.addShaft(scene,[-7,16,1],[-3,-.4,4],6.1,'#e3e7da',.12);
   helpers.addShaft(scene,[8,13,-65],[2,-.4,-61],5.2,'#eae3ce',.10);
   lamp(scene,1,6,-11,'#dac6ac',85,17);lamp(scene,0,3,-38,'#ff9359',110,24);
@@ -300,7 +329,7 @@ function createTrial(scene,helpers){
 
 function createTorchHall(scene,helpers){
   const rock=carveVault(scene,torchSections,false),ground=()=>0;
-  setLighting(scene,'#839095',.021,'#d4e4e6');
+  setLighting(scene,'#413357',.025,'#edbd90',1);
   helpers.addShaft(scene,[-3,13,-5],[-5,-.4,0],5.4,'#ddedee',.11);
   const chamber=helpers.addFireChamber(scene,{ground,colliders:rock.colliders});
   return {ground,colliders:rock.colliders,bounds:rock.bounds,
@@ -384,7 +413,7 @@ function islandFaults(scene,layout){
 
 function createIslandHall(scene){
   const layout=CAVE_LAYOUT.boss;
-  setLighting(scene,'#444d64',.008,'#e6e2e7',1.43);
+  setLighting(scene,'#294963',.00174,'#ffdfa8',1.33);
   const sky=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
     vertexShader:`varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec3 dir;
@@ -404,9 +433,11 @@ function createIslandHall(scene){
       gl_FragColor=vec4(col,1.);
       #include <colorspace_fragment>
     }`});
+  sky.uniforms.time={value:0};sky.uniforms.phase={value:0};
   sky.userData.effectFamily="island-sky";
-  place(scene,new T.SphereGeometry(125,24,12),sky,0,0,0);
+  place(scene,new T.SphereGeometry(380,40,20),sky,0,0,0);
   const islandMat=rockMat('white',{vertexColors:true,side:T.DoubleSide});
+  const satelliteMat=rockMat('#6a9299',{vertexColors:true,side:T.DoubleSide});
   const main=place(scene,islandGeometry(layout.width,layout.depth,23,0,52),islandMat,0,0,0);
   main.name='浮空主岛';
   islandFaults(scene,layout);
@@ -420,8 +451,9 @@ function createIslandHall(scene){
     [-.48,.25,1.25,22,8,9,.19,-.59],[-1.29,-.2,-.43,15,5,16,.49,-.32]];
   const drifting=satellites.map(([px,py,pz,w,d,depth,rx,rz],i)=>{
     const x=px*layout.width*.5,y=py*layout.depth*.5,z=pz*layout.depth*.5;
-    const island=place(scene,islandGeometry(w,d,depth,i+2,13+i%6),islandMat,x,y,z);
+    const island=place(scene,islandGeometry(w,d,depth,i+2,13+i%6),satelliteMat,x,y,z);
     island.name='虚空碎岛';island.rotation.set(rx,i*1.47,rz);
+    if(pz<-.6)island.scale.setScalar(i===6?.46:.25);
     return {island,x,y,rx,rz,phase:i*2.27};
   });
   // One draw call for all smaller detached pieces. Give them different

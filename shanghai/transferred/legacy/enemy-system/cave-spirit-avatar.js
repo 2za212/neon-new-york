@@ -539,6 +539,7 @@ export async function loadCaveSpiritAvatar(){
     uniforms.uCharge.value=phase==='windup'?progress:phase==='active'?1-progress:0;
   }
   function getSocket(name,target=new T.Vector3()){
+    if(name==='eyes')return target.lerpVectors(uniforms.uEyeL.value,uniforms.uEyeR.value,.5);
     if(name==='core')return target.copy(uniforms.uHeart.value);
     if(name==='right')return target.copy(uniforms.uPalmR.value);
     if(name==='left')return target.copy(uniforms.uPalmL.value);
