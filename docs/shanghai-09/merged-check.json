@@ -1,0 +1,137 @@
+{
+  "gameCommit": "26074605d1553b45a03540fb29e1df70be2cdb15",
+  "description": "双方合并后单次工程回归。与 09 原始基线的显示帧间隔分布不同，不做帧率提升对比。",
+  "backend": "hardware",
+  "route": [
+    "home",
+    "island",
+    "flight"
+  ],
+  "steps": 86,
+  "framesSaved": 22,
+  "errors": {
+    "console": [],
+    "page": [],
+    "inputWarnings": 0
+  },
+  "layout": [],
+  "graphics": {
+    "mode": "auto",
+    "mobile": false,
+    "reduced": false,
+    "fullPresentation": true,
+    "renderLimit": 0
+  },
+  "home": {
+    "animated": true,
+    "exitReached": true,
+    "doorwayMs": 7213
+  },
+  "island": {
+    "realFormation": true,
+    "nativeSkin": {
+      "completePhase": "windup",
+      "skill": "orb",
+      "bindings": 1,
+      "skippedSkins": 0
+    },
+    "bossReturn": true,
+    "lightHandoff": true
+  },
+  "flight": {
+    "maxDisplacementMetres": 559.7825669871435,
+    "stages": {
+      "climb": {
+        "duration": 4605.4,
+        "fps": 132,
+        "frames": 608,
+        "p50": 7.1,
+        "p95": 10.8,
+        "p99": 12.2,
+        "worst": 30.6,
+        "long": [],
+        "counts": {
+          "ready": 608
+        },
+        "tasks": []
+      },
+      "crossing": {
+        "duration": 5500.4,
+        "fps": 141.1,
+        "frames": 776,
+        "p50": 6.7,
+        "p95": 9.8,
+        "p99": 13.5,
+        "worst": 28.3,
+        "long": [],
+        "counts": {
+          "ready": 776
+        },
+        "tasks": []
+      },
+      "turn": {
+        "duration": 4601.8,
+        "fps": 138.9,
+        "frames": 639,
+        "p50": 6.6,
+        "p95": 10.6,
+        "p99": 14.1,
+        "worst": 26.7,
+        "long": [],
+        "counts": {
+          "ready": 639
+        },
+        "tasks": []
+      },
+      "return": {
+        "duration": 5207.9,
+        "fps": 135.6,
+        "frames": 706,
+        "p50": 7.2,
+        "p95": 10.1,
+        "p99": 11.3,
+        "worst": 14,
+        "long": [],
+        "counts": {
+          "ready": 706
+        },
+        "tasks": []
+      },
+      "slowdown": {
+        "duration": 2801.5,
+        "fps": 133.5,
+        "frames": 374,
+        "p50": 7.2,
+        "p95": 10.2,
+        "p99": 14.5,
+        "worst": 31.8,
+        "long": [],
+        "counts": {
+          "ready": 374
+        },
+        "tasks": []
+      }
+    },
+    "coverageThroughCloudRim": {
+      "samples": 3778,
+      "footMissing": 0,
+      "footProxy": 0,
+      "flightFrames": 3769,
+      "proxyFrames": 34,
+      "proxyMs": 371.6850000023842,
+      "incompleteFrames": 0,
+      "incompleteMs": 0
+    }
+  },
+  "duel": {
+    "script": "island-duel-play.mjs",
+    "steps": 500,
+    "framesSaved": 12,
+    "errors": {
+      "console": [],
+      "page": [],
+      "inputWarnings": 0
+    },
+    "layout": []
+  }
+}

@@ -1,0 +1,507 @@
+{
+  "date": "2026-12-13",
+  "gameCommit": "4170f74351279b45aaf5adc2d74b4011e87677e3",
+  "description": "同机各一次，毫秒计时。飞行均值按总帧数和总时长加权。起飞和录像另测。",
+  "route": "home,city,views,flight,ramble,sidewalks",
+  "backend": "hardware",
+  "buffer": [
+    1280,
+    720
+  ],
+  "graphics": {
+    "mode": "auto",
+    "mobile": false,
+    "reduced": false,
+    "fullPresentation": true,
+    "renderLimit": 0
+  },
+  "steps": 131,
+  "views": 43,
+  "screenshots": 73,
+  "errors": {
+    "console": [],
+    "page": [],
+    "inputWarnings": 0
+  },
+  "baseline08": {
+    "loadMs": {
+      "doorToControl": 18268,
+      "marketPageToInput": 29938,
+      "roofTransition": 18107,
+      "marketTransition": 19489,
+      "marketReload": 20010
+    },
+    "firstWalk": {
+      "counts": {
+        "ready": 289
+      },
+      "spikes": [],
+      "duration": 4852.4,
+      "frames": 289,
+      "fps": 59.6,
+      "p95": 24.1,
+      "worst": 30.2,
+      "long": 0
+    },
+    "launch": {
+      "first": 14,
+      "worst": 40.73499999940395,
+      "count": 67,
+      "pending": 0,
+      "long": 0,
+      "duration": 1165.3649999983609
+    },
+    "flight": {
+      "frames": 1355,
+      "durationMs": 22740.3,
+      "fps": 59.6,
+      "worstMs": 72.9,
+      "over50ms": 2,
+      "stages": {
+        "climb": {
+          "duration": 4603.3,
+          "fps": 59.5,
+          "frames": 274,
+          "p50": 15.3,
+          "p95": 30.2,
+          "p99": 34.8,
+          "worst": 49.3,
+          "long": [],
+          "counts": {
+            "ready": 274
+          },
+          "tasks": []
+        },
+        "crossing": {
+          "duration": 5507.2,
+          "fps": 59.6,
+          "frames": 328,
+          "p50": 16,
+          "p95": 29,
+          "p99": 34,
+          "worst": 55.2,
+          "long": [
+            {
+              "ms": 55,
+              "at": 3687
+            }
+          ],
+          "counts": {
+            "ready": 328
+          },
+          "tasks": []
+        },
+        "turn": {
+          "duration": 4605.5,
+          "fps": 59.9,
+          "frames": 276,
+          "p50": 16,
+          "p95": 30,
+          "p99": 34.5,
+          "worst": 41.1,
+          "long": [],
+          "counts": {
+            "ready": 276
+          },
+          "tasks": []
+        },
+        "return": {
+          "duration": 5215,
+          "fps": 59.8,
+          "frames": 312,
+          "p50": 15.2,
+          "p95": 28.9,
+          "p99": 31.1,
+          "worst": 37.5,
+          "long": [],
+          "counts": {
+            "ready": 312
+          },
+          "tasks": []
+        },
+        "slowdown": {
+          "duration": 2809.3,
+          "fps": 58.7,
+          "frames": 165,
+          "p50": 15.6,
+          "p95": 28.3,
+          "p99": 46.6,
+          "worst": 72.9,
+          "long": [
+            {
+              "ms": 73,
+              "at": 582
+            }
+          ],
+          "counts": {
+            "ready": 165
+          },
+          "tasks": []
+        }
+      }
+    },
+    "coverageThroughCloudRim": {
+      "samples": 1887,
+      "footMissing": 0,
+      "footProxy": 0,
+      "flightFrames": 1874,
+      "proxyFrames": 26,
+      "proxyMs": 649.0250000022352,
+      "incompleteFrames": 0,
+      "incompleteMs": 0
+    },
+    "evictionsThroughCityFlight": 15
+  },
+  "delivery09": {
+    "loadMs": {
+      "doorToControl": 8653,
+      "marketPageToInput": 23678,
+      "roofTransition": 13425,
+      "marketTransition": 14702,
+      "marketReload": 14870
+    },
+    "firstWalk": {
+      "counts": {
+        "ready": 293
+      },
+      "spikes": [],
+      "duration": 4852.6,
+      "frames": 293,
+      "fps": 60.4,
+      "p95": 23.9,
+      "worst": 31,
+      "long": 0
+    },
+    "launch": {
+      "first": 12.91499999910593,
+      "worst": 39.67999999970198,
+      "count": 70,
+      "pending": 0,
+      "long": 0,
+      "duration": 1179.789999999106
+    },
+    "flight": {
+      "frames": 1367,
+      "durationMs": 22735.4,
+      "fps": 60.1,
+      "worstMs": 59.9,
+      "over50ms": 2,
+      "stages": {
+        "climb": {
+          "duration": 4606.5,
+          "fps": 60.1,
+          "frames": 277,
+          "p50": 16.1,
+          "p95": 27.6,
+          "p99": 32.7,
+          "worst": 59.9,
+          "long": [
+            {
+              "ms": 60,
+              "at": 1664
+            }
+          ],
+          "counts": {
+            "ready": 277
+          },
+          "tasks": []
+        },
+        "crossing": {
+          "duration": 5501.5,
+          "fps": 60.2,
+          "frames": 331,
+          "p50": 16.8,
+          "p95": 27.1,
+          "p99": 34.7,
+          "worst": 44.8,
+          "long": [],
+          "counts": {
+            "ready": 331
+          },
+          "tasks": []
+        },
+        "turn": {
+          "duration": 4604.4,
+          "fps": 60.2,
+          "frames": 277,
+          "p50": 16.1,
+          "p95": 27.7,
+          "p99": 37,
+          "worst": 44.8,
+          "long": [],
+          "counts": {
+            "ready": 277
+          },
+          "tasks": []
+        },
+        "return": {
+          "duration": 5219.7,
+          "fps": 60.2,
+          "frames": 314,
+          "p50": 16,
+          "p95": 27.5,
+          "p99": 29.8,
+          "worst": 33.5,
+          "long": [],
+          "counts": {
+            "ready": 314
+          },
+          "tasks": []
+        },
+        "slowdown": {
+          "duration": 2803.3,
+          "fps": 59.9,
+          "frames": 168,
+          "p50": 15.9,
+          "p95": 27.3,
+          "p99": 34.8,
+          "worst": 53.7,
+          "long": [
+            {
+              "ms": 54,
+              "at": 1475
+            }
+          ],
+          "counts": {
+            "ready": 168
+          },
+          "tasks": []
+        }
+      }
+    },
+    "coverageThroughCloudRim": {
+      "samples": 1850,
+      "footMissing": 0,
+      "footProxy": 0,
+      "flightFrames": 1840,
+      "proxyFrames": 36,
+      "proxyMs": 681.3349999934435,
+      "incompleteFrames": 0,
+      "incompleteMs": 0
+    },
+    "evictionsThroughCityFlight": 2
+  },
+  "loadTrace09": {
+    "market": {
+      "begin": 4314,
+      "routes": 1,
+      "reserve": 80,
+      "assets": 8633,
+      "scene": 8657,
+      "firstStreet": 8780,
+      "firstBlock": 8855,
+      "skyline": 9002,
+      "festival": 13346,
+      "transport": 13800,
+      "ready": 23338,
+      "reserveDone": 10566,
+      "prefetchHit": true,
+      "blockers": {
+        "scene-pipeline-preparation/fs_opaque/sha256:4124d4d9d02198d61063966b17f00a4643939a18dde599294eeabcf26": {
+          "frames": 83,
+          "first": 11535,
+          "last": 14802,
+          "ms": 3267
+        },
+        "scene-pipeline-preparation/fs_opaque/sha256:d85d3acbf9b55af4a2d96e3224389fb071bc61c7c126f384afc5c03b1": {
+          "frames": 1,
+          "first": 14847,
+          "last": 14847,
+          "ms": 45
+        },
+        "scene-pipeline-preparation/fs_opaque/forgeax::default-standard-pbr": {
+          "frames": 48,
+          "first": 14867,
+          "last": 16049,
+          "ms": 1202
+        },
+        "scene-pipeline-preparation/fs_opaque/sha256:f06ead4086ae913d3a78291e8170afe7732138c6e27e45aaa151ff7b8": {
+          "frames": 86,
+          "first": 16099,
+          "last": 17878,
+          "ms": 1829
+        },
+        "draw-entity-missing": {
+          "frames": 2,
+          "first": 19737,
+          "last": 23301,
+          "ms": 5423
+        }
+      },
+      "entrySnapshots": [
+        {
+          "ms": 8781,
+          "kind": "enter",
+          "count": 0,
+          "bytes": 0,
+          "draws": 0
+        },
+        {
+          "ms": 23338,
+          "kind": "first",
+          "count": 4,
+          "bytes": 56114080,
+          "draws": 0
+        },
+        {
+          "ms": 23587,
+          "kind": "control",
+          "count": 4,
+          "bytes": 56114080,
+          "draws": 11
+        }
+      ]
+    },
+    "door": {
+      "kind": "doorway",
+      "status": "settled",
+      "ms": 8653,
+      "baseMs": 8605,
+      "firstViewMs": null,
+      "pending": 122,
+      "ready": 3,
+      "retries": 0,
+      "stages": [
+        {
+          "stage": "scene-pipeline-preparation/fs_opaque/forgeax::default-s",
+          "frames": 120,
+          "start": 0,
+          "end": 3805,
+          "peak": 794
+        },
+        {
+          "stage": "draw-entity-missing",
+          "frames": 2,
+          "start": 3805,
+          "end": 8557,
+          "peak": 4068
+        },
+        {
+          "stage": "ready",
+          "frames": 2,
+          "start": 8557,
+          "end": 8605,
+          "peak": 26
+        }
+      ],
+      "walkMs": 729,
+      "walkMetres": 0.9655179456324277
+    },
+    "marketArrival": {
+      "kind": "market",
+      "status": "settled",
+      "ms": 14806,
+      "baseMs": 14579,
+      "firstViewMs": 14738,
+      "pending": 220,
+      "ready": 11,
+      "retries": 0,
+      "stages": [
+        {
+          "stage": "scene-pipeline-preparation/fs_opaque/sha256:4124d4d9d02",
+          "frames": 83,
+          "start": 0,
+          "end": 6021,
+          "peak": 2753
+        },
+        {
+          "stage": "scene-pipeline-preparation/fs_opaque/sha256:d85d3acbf9b",
+          "frames": 1,
+          "start": 6021,
+          "end": 6065,
+          "peak": 45
+        },
+        {
+          "stage": "scene-pipeline-preparation/fs_opaque/forgeax::default-s",
+          "frames": 48,
+          "start": 6065,
+          "end": 7268,
+          "peak": 163
+        },
+        {
+          "stage": "scene-pipeline-preparation/fs_opaque/sha256:f06ead4086a",
+          "frames": 86,
+          "start": 7268,
+          "end": 9097,
+          "peak": 114
+        },
+        {
+          "stage": "draw-entity-missing",
+          "frames": 2,
+          "start": 9097,
+          "end": 14520,
+          "peak": 3565
+        },
+        {
+          "stage": "ready",
+          "frames": 2,
+          "start": 14520,
+          "end": 14579,
+          "peak": 36
+        }
+      ],
+      "localSurveys": 2,
+      "ensembleReady": true
+    }
+  },
+  "sidewalks09": [
+    {
+      "id": "east-radio",
+      "from": [
+        565.35,
+        0.25,
+        680.75
+      ],
+      "to": [
+        561.532413521267,
+        0.25,
+        681.1507539183168
+      ],
+      "metres": 3.8385635627994157,
+      "coverage": {
+        "samples": 518,
+        "footMissing": 0,
+        "footProxy": 0,
+        "flightFrames": 0,
+        "proxyFrames": 0,
+        "proxyMs": 0,
+        "incompleteFrames": 0,
+        "incompleteMs": 0
+      }
+    },
+    {
+      "id": "west-shift",
+      "from": [
+        -530.22,
+        0.25,
+        656.5
+      ],
+      "to": [
+        -534.1022070319256,
+        0.3333333333333335,
+        655.9766481662818
+      ],
+      "metres": 3.917324160774571,
+      "coverage": {
+        "samples": 516,
+        "footMissing": 0,
+        "footProxy": 0,
+        "flightFrames": 0,
+        "proxyFrames": 0,
+        "proxyMs": 0,
+        "incompleteFrames": 0,
+        "incompleteMs": 0
+      }
+    }
+  ],
+  "streetSurvey09": {
+    "galleryPanels": 3951,
+    "galleryBlocks": 129,
+    "awnings": 1561,
+    "awningBlocks": 124,
+    "newRoutes": 116,
+    "newLocals": 314,
+    "newBlocks": 91,
+    "newPairs": 38
+  }
+}
