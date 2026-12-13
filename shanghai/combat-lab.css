@@ -1,0 +1,34 @@
+#app-shell:has(#combat-lab) #forgeax-status { display: none !important; }
+#combat-lab {
+  position: absolute;
+  inset: 0;
+  z-index: 72;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #07131a;
+  color: #f3ecd9;
+  font: 16px/1.5 system-ui, "Microsoft YaHei", sans-serif;
+  pointer-events: auto;
+}
+#combat-lab[hidden], #combat-lab [hidden] { display: none; }
+#combat-lab .lab-menu { width: min(100%, 580px); }
+#combat-lab h1 { margin: 0 0 24px; font-size: 30px; font-weight: 650; }
+#combat-lab .lab-scenes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#combat-lab :is(button, a) {
+  display: grid;
+  gap: 4px;
+  min-height: 72px;
+  padding: 12px 15px;
+  text-align: left;
+  color: inherit;
+  background: #13282d;
+  border: 1px solid #4a6968;
+  border-radius: 5px;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+#combat-lab :is(button, a):is(:hover,:focus-visible) { background: #1d393c; outline: 2px solid #efce90; outline-offset: 2px; }
+#combat-lab .lab-scenes span { color: #b6c9c4; font-size: 14px; }
+#combat-lab .lab-error { color: #ffbd9a; }

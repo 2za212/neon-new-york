@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {createRiteStrokes,outerSurge} from './island-rite-strokes.js';
 
 const tau=Math.PI*2;
 const smooth=(a,b,t)=>T.MathUtils.smoothstep(t,a,b);
@@ -28,27 +29,93 @@ function group(parent,name) {
 function mesh(parent,geo,material,order=1) {
   const m=new T.Mesh(geo,material);m.renderOrder=order;parent.add(m);return m;
 }
-function points(parent,geo,material) {
-  const p=new T.Points(geo,material);p.frustumCulled=false;p.renderOrder=3;parent.add(p);return p;
-}
-function seedsGeometry(n,positionFor) {
-  const seeds=[],vertices=[];
-  for(let i=0;i<n;i++){
-    const seeds4=[random(i*4+1),random(i*4+2),random(i*4+3),random(i*4+4)];
-    seeds.push(...seeds4);vertices.push(...positionFor(i,seeds4));
+// Point sprites have no native draw entity. Share one small cube batch for
+// contact accents. The breaking wave and failed clasp already have voxel FX.
+function contactChips(root){
+  const geometry=new T.BoxGeometry(),normal=geometry.attributes.normal,rgb=[];
+  for(let i=0;i<normal.count;i++){
+    const k=.78+.22*normal.getY(i)-.18*normal.getX(i);
+    rgb.push(k,k,k);
   }
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-  g.setAttribute('seed',new T.Float32BufferAttribute(seeds,4));
-  return g;
+  geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  const batch=new T.InstancedMesh(geometry,new T.MeshBasicMaterial({vertexColors:true}),20);
+  batch.name='神念 · 碎玉';batch.count=0;batch.visible=false;batch.frustumCulled=false;
+  batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  root.add(batch);
+  const item=new T.Object3D(),origin=new T.Vector3();
+  const jade=new T.Color('#85e8bc'),rose=new T.Color('#ff7391'),gold=new T.Color('#ffc15e');
+  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
+  function scatter(at,t,color,count,size,reach,radius=0){
+    if(!(t>0&&t<1)||reduced)return;
+    const fade=smooth(0,.09,t)*(1-smooth(.48,1,t)),travel=1-(1-t)**2;
+    for(let i=0;i<count&&batch.count<batch.instanceMatrix.count;i++){
+      const angle=tau*i/count+.38*random(i),speed=random(i+7);
+      const d=radius+reach*travel*(.49+.51*speed);
+      const lift=reach*(t*(.7+random(i+19))-(radius ? .59 : 1.18)*t*t);
+      const side=size*(.57+.43*speed)*fade;
+      item.position.set(at.x+Math.cos(angle)*d,at.y+lift,at.z+Math.sin(angle)*d);
+      item.rotation.set(angle+t*3.2,angle,angle*.6-t*4.2);
+      item.scale.set(side,side*.72,side*1.38);item.updateMatrix();
+      batch.setMatrixAt(batch.count,item.matrix);
+      batch.setColorAt(batch.count++,i%4?color:gold);
+    }
+  }
+  return {
+    clear(){batch.count=0;batch.visible=false;},
+    spark(hit,age){scatter(hit,age/.38,rose,8,.28,2.38);},
+    palm(pivot,p){
+      // Match the local origin of the raised palm crack, including recoil.
+      origin.set(0,-4.2,1.45).multiply(pivot.scale).applyQuaternion(pivot.quaternion).add(pivot.position);
+      scatter(origin,p/.62,jade,6,.31,4.4);
+    },
+    ward(seed,p){
+      origin.set(seed.x,.15,seed.z);
+      scatter(origin,(p-.32)/.6,gold,12,.108,1.25,seed.radius);
+    },
+    finish(){
+      if(!batch.count)return;
+      batch.visible=true;batch.instanceMatrix.needsUpdate=batch.instanceColor.needsUpdate=true;
+    },
+  };
 }
 
+// A stepped wick instead of a pickup gem. The pale centre and split
+// tips remain readable when the spark turns and flies back to the spirit.
+function makeWick(gold){
+  const palette=gold?['#8b3913','#e79222','#ffdc64','#fff4b3']:['#932038','#db355e','#ff815d','#ffe5a0'];
+  const geometry=new T.BoxGeometry(),normal=geometry.getAttribute('normal'),rgb=[];
+  for(let i=0;i<normal.count;i++){
+    const shade=.78+.28*normal.getY(i)+.12*normal.getZ(i)-.19*normal.getX(i);
+    rgb.push(shade,shade,shade);
+  }
+  geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  const wick=new T.InstancedMesh(geometry,new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}),16);
+  wick.name='玉盏 · 灯芯';wick.frustumCulled=false;wick.renderOrder=5;wick.count=0;
+  const pose=new T.Matrix4();
+  function brick(index,x,y,z,w,h,d){
+    wick.setMatrixAt(wick.count,pose.makeScale(w,h,d).setPosition(x,y,z));
+    wick.setColorAt(wick.count++,new T.Color(palette[index]).multiplyScalar(index===3?2.6:index===2?1.49:1.04));
+  }
+  brick(0,0,-.372,0,.28,.092,.28);
+  brick(1,0,-.248,0,.39,.17,.34);
+  brick(2,0,-.08,0,.34,.212,.29);
+  brick(3,0,-.139,0,.154,.316,.365);
+  brick(3,0,-.149,0,.397,.235,.14);
+  brick(3,.019,.041,0,.162,.15,.147);
+  brick(2,.058,.198,0,.184,.232,.183);
+  brick(1,.008,.362,0,.127,.16,.143);
+  brick(2,-.043,.48,0,.074,.123,.073);
+  brick(1,-.182,-.023,.036,.106,.291,.14);
+  brick(2,-.21,.165,.039,.071,.112,.077);
+  brick(1,.162,-.031,-.123,.134,.211,.115);
+  brick(2,.207,.108,-.159,.068,.128,.076);
+  return wick;
+}
 function createBeacon(parent,gold) {
   const root=group(parent,gold?'金色护种':'绛色火种'),lamp=group(root,'种芯');
-  const color=new T.Color(gold?'#ffbe37':'#fa227c');
-  const bright=new T.Color(gold?'#fff6a4':'#ffbad9');
-  const crystal=mesh(lamp,new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:bright,toneMapped:false}),5);
-  crystal.scale.set(.23,.58,.23);
+  const color=new T.Color(gold?'#ffbd36':'#f23465');
+  const bright=new T.Color(gold?'#fff6a4':'#ffb96d');
+  const wick=makeWick(gold);lamp.add(wick);
   const corona=shader({color:uniform(color),tip:uniform(bright),t:uniform(0)},`
     varying vec2 st;uniform float t;
     void main(){st=uv;float y=uv.y,a=uv.x*6.28318+4.7*y-t*2.;
@@ -75,82 +142,64 @@ function createBeacon(parent,gold) {
   beamMat.userData.effectFamily="seed-beam";
   const beam=mesh(ground,new T.CylinderGeometry(.15,.31,1,18,1,true),beamMat,4);
   beam.scale.y=gold?9:5.7;beam.position.y=beam.scale.y*.5;
-  const tail=mesh(root,new T.ConeGeometry(.32,1,7,1,true).translate(0,.5,0),
-    new T.MeshBasicMaterial({color,transparent:true,opacity:.69,depthWrite:false,side:T.DoubleSide,toneMapped:false}),4);
-  const splashMat=shader({p:uniform(0),color:uniform(color)},`
-    attribute vec4 seed;uniform float p;varying float f;
-    void main(){float za=2.*seed.y-1.,a=6.28318*seed.x,rr=sqrt(1.-za*za);
-      vec3 v=vec3(rr*cos(a),za,rr*sin(a))*(1.-exp(-p*5.))*(1.8+seed.z*4.);
-      vec4 mv=modelViewMatrix*vec4(v,1.);gl_Position=projectionMatrix*mv;
-      gl_PointSize=clamp(240./max(1.,-mv.z),1.5,13.);f=1.-smoothstep(.10,1.,p);}`,`
-    uniform vec3 color;varying float f;void main(){float d=length((gl_PointCoord-.5)*2.);
-      gl_FragColor=vec4(mix(vec3(1.,.86,.92),color,smoothstep(0.,.65,d)),f*(1.-smoothstep(.2,1.,d)));`+colorEnd);
-  const splash=points(root,seedsGeometry(64,()=>[0,0,0]),splashMat);
-  const yAxis=new T.Vector3(0,1,0),back=new T.Vector3();
-  let lastImpact=null,hitAt=0;
-  return {root,update(item,time){
+  return {root,update(item,time,focused=true){
     const moving=item.stage==='seeking',hit=item.stage==='hit';
-    if(hit&&lastImpact!==item.key){lastImpact=item.key;hitAt=time;}
-    root.visible=!hit||time-hitAt<.5;
+    root.visible=!hit;
     root.position.set(item.x,item.y,item.z);
-    splash.visible=hit;lamp.visible=!hit;
-    if(hit)splashMat.uniforms.p.value=(time-hitAt)/.5;
-    lamp.rotation.y=time*1.7;lamp.position.y=moving?0:.14*Math.sin(time*3.1+item.x);
+    lamp.rotation.y=time*.92;lamp.position.y=moving?0:.051*Math.sin(time*3.1+item.x);
+    wick.scale.y=moving?1:.98+.08*Math.sin(time*6+item.x)+.046*Math.sin(time*11.1+item.z);
     ground.visible=!moving&&!hit;ground.position.y=.065-item.y;ring.scale.setScalar(gold?item.radius:1.35);
     corona.uniforms.t.value=signal.uniforms.t.value=beamMat.uniforms.t.value=time;
-    tail.visible=moving;
-    if(moving){
-      back.subVectors(item.from,item.to).normalize();
-      tail.quaternion.setFromUnitVectors(yAxis,back);
-      tail.scale.y=Math.min(5.5,Math.hypot(item.x-item.from.x,item.y-item.from.y,item.z-item.from.z));
-    }
+    // Only the current pickup carries a full-height beacon. Once inside
+    // the ward keep the caster, not the gold column, in the foreground.
+    beam.visible=focused;
+    curl.visible=focused||moving;
+    lamp.scale.setScalar(moving?1+item.progress*2.15:focused?1.07:gold?.46:.84);
   }};
 }
 
-function createPairedHands(root,handGeo,layout) {
+function palmCrack(pivot,sign){
+  // Recessed lines split out from the emblem as a returning spark lands.
+  const crack=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({
+    color:new T.Color('#ffcd71').multiplyScalar(1.8),transparent:true,opacity:0,depthWrite:false,
+  }),16);
+  crack.name='天掌 · 崩纹';crack.visible=false;crack.frustumCulled=false;crack.renderOrder=4;
+  const segment=new T.Object3D();
+  for(let i=0;i<4;i++){
+    let x=0,y=-4.2;
+    for(let j=0;j<4;j++){
+      const a=i*1.57+sign*.44+Math.sin(8*i+3*j)*.42;
+      const dx=Math.cos(a)*2.9,dy=Math.sin(a)*3.6;
+      segment.position.set(x+dx*.5,y+dy*.5,2.17);
+      segment.rotation.z=Math.atan2(dy,dx);
+      segment.scale.set(Math.hypot(dx,dy)+.06,.26-j*.051,.095);
+      segment.updateMatrix();crack.setMatrixAt(i*4+j,segment.matrix);
+      x+=dx;y+=dy;
+    }
+  }
+  pivot.add(crack);
+  return crack;
+}
+
+function createPairedHands(root,handGeo,layout,chips) {
   const clasp=group(root,'合掌天狱');
   const hands=[];
-  const base=handGeo.attributes.position;
-  const shards=seedsGeometry(520,(i,q)=>{
-    const j=Math.min(base.count-1,Math.floor(q[0]*base.count));
-    return [base.getX(j),base.getY(j),base.getZ(j)];
-  });
   for(const sign of [-1,1]){
     const pivot=group(clasp,'天掌');
     const mat=shader({t:uniform(0),opacity:uniform(1),charge:uniform(0)},ordinary,`
       varying vec3 local,world;uniform float t,opacity,charge;
       `+noise+`
-      float crease(vec2 p,vec2 origin,vec2 radii){
-        float d=length((p-origin)/radii);return exp(-abs(d-1.)*48.);}
       void main(){
         vec2 p=local.xy;
-        float smoke=noise2(p*4.+vec2(t*.18,-t*.30))*.65+noise2(p*10.-t*.22)*.35;
-        float n=noise2(p*8.+t*.16);
-        float filaments=pow(max(0.,cos(22.*p.y+8.*p.x+6.*smoke-t*1.65)),13.);
-        float edge=1.-smoothstep(.0,.045,min(abs(local.z+.028),abs(local.z-.132)));
-        float creases=max(crease(p,vec2(-.34,-.21),vec2(.30,.39))*smoothstep(-.46,-.17,p.x),
-          crease(p,vec2(.04,.25),vec2(.56,.49))*(1.-smoothstep(.00,.32,p.y)));
-        float centre=length((p-vec2(.01,-.15))*vec2(1.,1.12));
-        float vortex=exp(-abs(sin(centre*27.+atan(p.y+.15,p.x+.001)*2.-t*2.))*8.)*(1.-smoothstep(.10,.42,centre));
-        float imprint=max(creases,vortex);float dense=smoothstep(.30,.76,smoke);
-        vec3 col=mix(vec3(.014,.17,.22),vec3(.105,.65,.48),dense);
-        col+=vec3(.47,.82,.57)*(filaments*.63+imprint*.87+edge*.47);
-        col+=vec3(.54,.30,.10)*charge*vortex;
-        gl_FragColor=vec4(col,opacity*min(.94,.13+dense*.28+filaments*.35+imprint*.53+edge*.22));`+colorEnd);
+        float patina=noise2(p*8.)*.68+noise2(p*32.)*.32;
+        float vein=exp(-abs(patina-.56)*66.);
+        float lit=max(0.,local.z-.08);
+        vec3 col=mix(vec3(.004,.017,.025),vec3(.03,.26,.22),patina*patina+lit);
+        col+=vec3(.79,.32,.061)*vein*(.12+.39*charge);
+        gl_FragColor=vec4(col,opacity*(.72+.19*patina));`+colorEnd);
     mat.userData.effectFamily="clasp-hand";
-  const hand=mesh(pivot,handGeo,mat);hand.scale.set(-sign*layout.depth*.58,31.5,10);
-    const dustMat=shader({t:uniform(0),breakup:uniform(0),noiseSeed:uniform(sign)},`
-      attribute vec4 seed;uniform float t,breakup,noiseSeed;varying float glow;
-      void main(){vec4 w=modelMatrix*vec4(position,1.);
-        float f=smoothstep(seed.w*.28,1.,breakup);
-        w.xyz+=vec3((seed.y-.38)*19.*noiseSeed,4.+seed.z*18.,(seed.w-.5)*19.)*f;
-        vec4 mv=viewMatrix*w;
-        gl_Position=projectionMatrix*mv;gl_PointSize=clamp((260.+seed.z*470.)/max(2.,-mv.z),1.2,19.)*(1.-f*.75);
-        glow=(.63+.37*sin(seed.x*81.+t*4.))*smoothstep(0.,.19,breakup)*(1.-smoothstep(.54,1.,breakup));}`,`
-      varying float glow;void main(){vec2 p=(gl_PointCoord-.5)*2.;float d=abs(p.x)+abs(p.y);
-        gl_FragColor=vec4(mix(vec3(.12,.71,.47),vec3(.82,1.,.78),1.-smoothstep(0.,.42,d)),glow*(1.-smoothstep(.18,1.,d)));`+colorEnd);
-    const mote=points(pivot,shards,dustMat);mote.scale.copy(hand.scale);
-    hands.push({pivot,mat,dustMat,mote,sign});
+    const hand=mesh(pivot,handGeo,mat);hand.scale.set(-sign*layout.depth*.58,31.5,10);
+    hands.push({pivot,mat,sign,crack:palmCrack(pivot,sign)});
   }
   const explosionMat=shader({t:uniform(0)},ordinary,`
     varying vec2 st;uniform float t;void main(){vec2 p=st*2.-1.;float a=atan(p.y,p.x),r=length(p);
@@ -168,24 +217,18 @@ function createPairedHands(root,handGeo,layout) {
       gl_FragColor=vec4(mix(vec3(.38,.93,.76),vec3(1.,.98,.75),fan),bright*(.25+.67*(1.-abs(local.y))));`+colorEnd);
   clashMat.userData.effectFamily="clasp-impact";
   const collision=mesh(clasp,new T.SphereGeometry(1,40,19),clashMat,4);
-  const blastMat=shader({p:uniform(0),depth:uniform(layout.depth)},`
-    attribute vec4 seed;uniform float p,depth;varying float light;
-    void main(){float a=6.283185*seed.x,age=max(0.,p-seed.w*.10),outward=(1.-exp(-age*5.))*(9.+31.*seed.z);
-      vec3 pos=vec3(cos(a)*outward,1.3+23.*sin(3.14159*min(1.,age*1.15))*(.17+.83*seed.y),
-        (seed.w-.5)*depth*.81+sin(a)*outward);
-      vec4 mv=modelViewMatrix*vec4(pos,1.);gl_Position=projectionMatrix*mv;
-      gl_PointSize=clamp((90.+260.*seed.y)/max(1.,-mv.z),1.,16.);
-      light=smoothstep(0.,.033,age)*(1.-smoothstep(.33,.96,age));}`,`
-    varying float light;void main(){vec2 f=abs(gl_PointCoord-.5)*2.;float d=f.x+f.y;
-      gl_FragColor=vec4(mix(vec3(.26,.95,.67),vec3(1.,.98,.69),1.-smoothstep(0.,.60,d)),light*(1.-smoothstep(.2,1.,d)));`+colorEnd);
-  const blast=points(clasp,seedsGeometry(410,()=>[0,0,0]),blastMat);
   const sparks=[];
-  return {update(c,time){
+  return {update(c,time,target,player){
     clasp.visible=!!c;
     if(!c)return;
     const closing=c.stage==='closing',burst=c.stage==='burst',broken=c.stage==='broken';
     const p=c.progress,closure=c.closure??(closing?p:1);
     const formed=closing?smooth(0,.055,p):1;
+    const pulse=c.pulseAge>=0?c.pulseAge:Infinity;
+    const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
+    const recoil=smooth(0,broken?.18:.115,pulse)*(1-smooth(.15,.57,pulse));
+    const hit=c.sparks.find(s=>s.key===c.lastKey);
+    if(hit?.stage==='hit')chips.spark(hit,pulse);
     const remaining=closing?1:1-smooth(0,broken?.69:.38,p);
     // Turn the palm surfaces toward the player at first, then turn them to face
     // one another as the gap runs out. Their depth spans the playable island.
@@ -193,26 +236,39 @@ function createPairedHands(root,handGeo,layout) {
       const distance=(1.-closure)*layout.width*.52;
       // The apparitions first flare up beyond the far rim where both complete
       // silhouettes are visible. The palms then grow into the arena from either flank.
-      const approach=smooth(0.,.17,closure),size=.32+.68*approach;
+      const approach=smooth(0.,.25,closure),size=.30+.45*approach;
       h.pivot.scale.setScalar(size);
       h.pivot.position.set(layout.center.x+h.sign*(.55+distance*(.57+.43*approach)),28.4*size,
-        layout.center.z-13.*(1.-closure)-28.*(1.-approach));
+        layout.center.z-19.*(1.-closure)-22.*(1.-approach));
       h.pivot.rotation.y=-h.sign*(.32+.63*approach+.62*smooth(.12,.95,closure));
       h.pivot.rotation.z=h.sign*.10*(1.-closure);
-      h.mat.uniforms.t.value=time;h.mat.uniforms.opacity.value=formed*remaining;
+      const near=hit?.from&&Math.sign(hit.from.x-layout.center.x)===h.sign;
+      const kick=recoil*(broken?1:near?.8:.38);
+      h.pivot.position.x+=h.sign*kick*(reduced?.47:broken?8:3.8);
+      h.pivot.rotation.z-=h.sign*kick*(reduced?.012:.105);
+      h.crack.visible=pulse<.52&&remaining>.01;
+      const gap=player?Math.abs(h.pivot.position.x-player.x):distance;
+      const clearance=.23+.77*smooth(3,17,gap);
+      if(h.crack.visible){
+        h.crack.count=Math.min(16,4*Math.ceil(1+24*pulse));
+        h.crack.material.opacity=(1-smooth(.072,.52,pulse))*remaining*clearance*(broken||near?.92:.48);
+      }
+      // The caster stays behind dense, sculpted silhouettes. Fade the
+      // near flank independently as it crosses the player's sightline.
+      const veil=(.96-.36*approach)*clearance;
+      h.mat.uniforms.t.value=time;h.mat.uniforms.opacity.value=formed*remaining*(1-.38*kick)*veil;
       h.mat.uniforms.charge.value=closure;h.pivot.children[0].visible=remaining>.003;
-      h.mote.visible=broken;h.dustMat.uniforms.t.value=time;h.dustMat.uniforms.breakup.value=p;
+      if(broken)chips.palm(h.pivot,p);
     }
-    shock.visible=collision.visible=blast.visible=burst;
+    shock.visible=collision.visible=burst;
     if(burst){
-      blastMat.uniforms.p.value=p;blast.position.set(layout.center.x,0,layout.center.z);
       explosionMat.uniforms.t.value=clashMat.uniforms.t.value=p;
       const expand=1.-(1.-p)**3;collision.position.set(layout.center.x,8.5,layout.center.z);
       collision.scale.set(1.+42.*expand,15.+18.*expand,layout.depth*.55+expand*14.);
     }
     for(let i=0;i<c.sparks.length;i++){
       if(!sparks[i])sparks[i]=createBeacon(clasp,false);
-      sparks[i].update(c.sparks[i],time);
+      sparks[i].update(c.sparks[i],time,c.sparks[i].key===target);
       if(!closing&&c.sparks[i].stage!=='hit')sparks[i].root.visible=false;
     }
     for(let i=c.sparks.length;i<sparks.length;i++)sparks[i].root.visible=false;
@@ -243,7 +299,7 @@ const waveProfile=`
     return vec3(xz.x,height-.23,xz.y);
   }`;
 
-function createTide(root,scene,layout) {
+function createTide(root,scene,layout,chips) {
   const tide=group(root,'覆岛血潮');tide.position.set(layout.center.x,0,layout.center.z);
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
   const U={rise:uniform(0),fall:uniform(0),t:uniform(0),opacity:uniform(0),
@@ -278,22 +334,12 @@ function createTide(root,scene,layout) {
       float root=smoothstep(.0,.075,h);
       gl_FragColor=vec4(col,opacity*root*(.73+.23*backlight)*(.90+.10*lip));`+colorEnd);
   wallMat.userData.effectFamily="tide-wall";
-  const surface=mesh(tide,new T.PlaneGeometry(1,1,208,34),wallMat,2);surface.frustumCulled=false;
-  const sprayMat=shader(U,`
-    attribute vec4 seed;varying float v;
-    `+waveProfile+`
-    void main(){float age=fract(t*.55+seed.y);
-      float a=seed.x*6.283185+age*.04;vec3 pt=wall(a,.97-seed.w*.055);
-      float speed=(.5+rise)*age;
-      pt.xz-=vec2(cos(a),sin(a))*speed*(1.8+seed.w*4.);
-      pt.y+=(1.-fall)*rise*(3.+2.*seed.z)*sin(3.14159*age)-age*age*1.6;
-      vec4 mv=modelViewMatrix*vec4(pt,1.);gl_Position=projectionMatrix*mv;
-      gl_PointSize=clamp((75.+seed.z*175.)/max(1.,-mv.z),1.,13.);
-      v=sin(3.14159*age)*rise*(1.-.75*fall);}`,`
-    varying float v;uniform float opacity;void main(){float d=length((gl_PointCoord-.5)*2.);
-      gl_FragColor=vec4(mix(vec3(1.,.21,.14),vec3(.54,.026,.045),d),v*opacity*(1.-smoothstep(.25,1.,d)));`+colorEnd);
-  points(tide,seedsGeometry(840,()=>[0,0,0]),sprayMat);
-
+  const surface=mesh(tide,new T.PlaneGeometry(1,1,144,24),wallMat,2);surface.frustumCulled=false;
+  // The second sheet uses the same native deformation and material family
+  // as the first, keeping the hue and sky reflections continuous to the rim.
+  const offshoreMat=wallMat.clone();
+  const offshore=mesh(tide,new T.PlaneGeometry(1,1,88,14),offshoreMat,1);
+  offshore.frustumCulled=false;offshore.name='血海 · 远浪';
   // Low horizon clouds and the island's actual lights turn together, leaving
   // the seed's emissive gold clearly distinct in the red scene.
   const skyMat=shader({strength:uniform(0),t:U.t},ordinary,`
@@ -327,6 +373,7 @@ function createTide(root,scene,layout) {
       vec3 gold=mix(vec3(.97,.46,.035),vec3(1.,.92,.49),min(1.,side+inlay+damage+pulse));
       gl_FragColor=vec4(gold,fade*min(.96,.09+.54*side+.44*inlay+.5*damage+.42*pulse)*(.86+.14*guarded));`+colorEnd);
   const ward=mesh(tide,new T.SphereGeometry(1,60,28,0,tau,0,Math.PI/2),wardMat,9);
+  ward.name='金种 · 凝印护罩';surface.name='血海 · 近浪';
   const floodMat=shader({fill:uniform(0),strength:uniform(0),t:U.t},ordinary,`
     varying vec2 st;uniform float fill,strength,t;
     `+noise+`
@@ -347,18 +394,6 @@ function createTide(root,scene,layout) {
   // The seed is world-positioned. Move it relative to the island's local
   // transform so a relocated island does not offset the marker twice.
   const sceneTint=createStormTint(scene);
-  const fragmentsMat=shader({p:uniform(0),r:uniform(1)},`
-    attribute vec4 seed;uniform float p,r;varying float opacity;
-    void main(){float a=seed.x*6.28318,h=seed.y*1.53;
-      float scatter=smoothstep(.32,.95,p);
-      vec3 v=vec3(cos(a)*cos(h),sin(h),sin(a)*cos(h))*r*(1.+scatter*(.12+.33*seed.w));
-      v.y+=(1.2+seed.z)*scatter-3.8*scatter*scatter;
-      vec4 mv=modelViewMatrix*vec4(v,1.);gl_Position=projectionMatrix*mv;
-      gl_PointSize=clamp((38.+115.*seed.z)/max(1.,-mv.z),1.,11.);
-      opacity=smoothstep(.32,.49,p)*(1.-smoothstep(.65,1.,p));}`,`
-    varying float opacity;void main(){float d=dot(abs(gl_PointCoord-.5),vec2(2.));
-      gl_FragColor=vec4(1.,.74,.22,opacity*(1.-smoothstep(.12,1.,d)));`+colorEnd);
-  const fragments=points(tide,seedsGeometry(145,()=>[0,0,0]),fragmentsMat);
   return {update(event,time){
     tide.visible=!!event;
     if(!event){sceneTint.restore();return;}
@@ -366,21 +401,33 @@ function createTide(root,scene,layout) {
     const p=event.progress;
     const rise=rising?p:1, fall=rising?0:breaking?p*p*(3.-2.*p):1;
     const strength=(rising?smooth(0,.84,rise):1)*(impact?1.-smooth(.24,1.,p):1);
-    U.t.value=time;U.rise.value=rise;U.fall.value=fall;
-    U.opacity.value=smooth(0,.12,rise)*(impact?1.-smooth(.04,.81,p):1);
+    const clock=reduced?0:time;
+    U.t.value=clock;U.rise.value=rise;U.fall.value=fall;
+    const outer=outerSurge(event,clock),V=offshoreMat.uniforms;
+    V.t.value=outer.time;V.rise.value=outer.rise;V.fall.value=0;
+    V.halfSize.value.set(layout.width*.5*outer.extent,layout.depth*.5*outer.extent);
+    V.opacity.value=.78*smooth(0,.22,outer.rise)*smooth(0,.24,outer.height);
+    offshore.visible=V.opacity.value>.003;
+    offshore.scale.y=Math.max(.001,outer.height);
+    // The transparent inner curl flattens before crossing the island.
+    // Keep the player-to-heart route legible through the return strike.
+    const yielding=event.returnImpactAge>=0?smooth(0,.34,event.returnImpactAge):0;
+    surface.scale.y=(.318-.123*yielding)*(1-.95*smooth(0,.71,fall));
+    U.opacity.value=.71*smooth(0,.12,rise)*(1-.66*fall)*(impact?1.-smooth(.04,.81,p):1);
     skyMat.uniforms.strength.value=strength;sky.visible=strength>.001;
     sceneTint.apply(strength);
-    lightning.update(time,strength,smooth(.0,.68,rise),reduced);
+    lightning.update(clock,strength,smooth(.15,.78,rise)*(1-fall),reduced);
     flood.visible=breaking||impact;
     floodMat.uniforms.fill.value=fall;floodMat.uniforms.strength.value=impact?1-smooth(.26,1.,p):1;
     const at={...event.seed,x:event.seed.x-layout.center.x,y:event.seed.y+.95,z:event.seed.z-layout.center.z};
-    seed.update(at,time);seed.root.visible=!impact;
-    ward.visible=fragments.visible=impact;
-    if(impact){
+    seed.update(at,time,!event.sheltered&&!event.absorbed);
+    seed.root.visible=!impact&&!event.absorbed;
+    ward.visible=!!event.absorbed;
+    if(ward.visible){
       ward.position.set(at.x,.04,at.z);ward.scale.setScalar(at.radius*1.015);
-      wardMat.uniforms.age.value=fragmentsMat.uniforms.p.value=p;
+      wardMat.uniforms.age.value=impact?smooth(.34,1,p):0;
+      if(impact)chips.ward(event.seed,p);
       wardMat.uniforms.guarded.value=Number(event.absorbed);
-      fragments.position.copy(ward.position);fragmentsMat.uniforms.r.value=at.radius;
     }
   },dispose:sceneTint.restore};
 }
@@ -396,19 +443,21 @@ function makeLightning(root,layout){
       }
     }
   }
-  for(let i=0;i<14;i++){
-    const a=tau*i/14+.12, span=(.34+.46*random(i+31))*(i%2?-1:1);
+  // Reserve the opening above the head and along the return path. Fine
+  // distant forks live beyond the breakers, never across the boss's face.
+  for(let i=0;i<6;i++){
+    const a=(i<3?0:Math.PI)+(i%3-1)*.56,span=(.107+.12*random(i+31))*(i%2?-1:1);
     const path=[];
-    for(let j=0;j<=13;j++){
-      const u=j/13,arc=a+span*u+.058*(random(i*100+j)-.5),r=1.30+.15*random(i+8);
-      const y=35+random(i+73)*10-26*u+(random(i*14+j)-.5)*6;
+    for(let j=0;j<=23;j++){
+      const u=j/23,arc=a+span*u+.022*(random(i*100+j)-.5),r=1.71+.17*random(i+8);
+      const y=41+random(i+73)*9-34*u+(random(i*24+j)-.5)*1.44;
       path.push([Math.cos(arc)*halfW*r,y,Math.sin(arc)*halfD*r]);
     }
-    stroke(path,i,1.);
-    for(const j of [4,8]){
+    stroke(path,i,.218);
+    for(const j of [6,14]){
       const b=path[j],c=path[j+1],s=i%2?1:-1;
       stroke([b,[c[0]+s*2.1,c[1]-1.6,c[2]-2.1],[c[0]+s*3.3,c[1]-6.4,c[2]-1.6],
-        [c[0]+s*5.9,c[1]-8.3,c[2]-3.7]],i,.50);
+        [c[0]+s*5.9,c[1]-8.3,c[2]-3.7]],i,.087);
     }
   }
   const g=new T.BufferGeometry();
@@ -434,9 +483,9 @@ function makeLightning(root,layout){
       float rim=smoothstep(.33,.70,abs(edge));
       vec3 col=mix(vec3(.030,.001,.009),vec3(.90,.026,.069),rim);
       gl_FragColor=vec4(col,light*(1.-.25*abs(edge)));`+colorEnd);
-  const lightning=mesh(root,g,m,1);lightning.frustumCulled=false;
+  const lightning=mesh(root,g,m,1);lightning.frustumCulled=false;lightning.name='血海 · 远雷';
   return {update(time,strength,arrival,reduced){
-    U.t.value=time;U.strength.value=strength*arrival;U.calm.value=Number(reduced);
+    U.t.value=time;U.strength.value=reduced?0:.59*strength*arrival;U.calm.value=Number(reduced);
     lightning.visible=U.strength.value>.005;
   }};
 }
@@ -468,13 +517,19 @@ function createStormTint(scene){
 
 export function createSpiritRitesEffects(scene,parent,handGeo,layout){
   const root=group(parent,'神念 · 天掌与血潮');
-  const clasp=createPairedHands(root,handGeo,layout),tide=createTide(root,scene,layout);
+  const chips=contactChips(root);
+  const clasp=createPairedHands(root,handGeo,layout,chips),tide=createTide(root,scene,layout,chips);
+  const strokes=createRiteStrokes(root,layout);
   return {update(state){
-    clasp.update(state.clasp,state.time);tide.update(state.bloodTide,state.time);
+    chips.clear();
+    const target=strokes.update(state);
+    clasp.update(state.clasp,state.time,target,state.player);tide.update(state.bloodTide,state.time);
+    chips.finish();
   },dispose(){
     tide.dispose();
     const geometries=new Set(),materials=new Set();
     root.traverse(o=>{
+      if(o.isInstancedMesh)o.dispose();
       if(o.geometry&&o.geometry!==handGeo)geometries.add(o.geometry);
       if(o.material)materials.add(o.material);
     });

@@ -1,5 +1,7 @@
 import * as T from 'three';
 import {createMotor,cameraClearance} from '../nyc-motor.js';
+import {riftCandidate} from '../combat-skills/runtime.js';
+import {sweepCue} from './island-sweep.js';
 import {createCombat} from '../nyc-combat.js';
 import {createCombatEffects} from '../nyc-combat-effects.js';
 import {createEnemyAgent,createEnemyAttackCoordinator} from './ai.js';
@@ -12,6 +14,7 @@ import {createMemoryCaveProgress} from './memory-cave-progress.mjs';
 import {CAVE_LAYOUT} from './memory-cave-layout.mjs';
 import {getCaveWave,getCaveEnemyDefinition} from './memory-cave-encounters.js';
 import {loadCaveSpiritEncounter} from './cave-spirit-encounter.js';
+import {chainImpact,soundArrival} from './island-sealed-entry.js';
 import {riteRetinue} from './cave-spirit-fight.js';
 import {createCaveMistPass,createMemoryCaveOverlay} from './memory-cave-overlay.js';
 import {createDungeonRun,separateDungeonEnemies,dungeonSectors} from './dungeon.js';
@@ -38,7 +41,7 @@ export function tryDisableArenaConduit(type,position,fieldPosition,agents,hasLOS
   return handled;
 }
 
-export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cityMaterials,onExit,onPause,onDungeonRestart,onCaveInvestigated,onCaveExit,bossOpeningSkill,uiDocument=globalThis.document,focusCanvas}){
+export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cityMaterials,onExit,onPause,onDungeonRestart,onCaveInvestigated,onCaveExit,onRetry,returnToLab=false,bossOpeningSkill,uiDocument=globalThis.document,focusCanvas}){
   const opponents=[],units=[],friends=[],status=createStatusSet(),rooms=new Map();
   const memoryCave=createMemoryCaveProgress();
   const caveOverlay=createMemoryCaveOverlay({document:uiDocument});
@@ -60,13 +63,14 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
     const key=mode==='memory-cave'?'cave/'+zone:mode;
     if(!rooms.has(key)){
       const map=mode==='memory-cave'?createMemoryCaveWorld(zone):mode==='dungeon'?createDungeonWorld(cityMaterials):createArenaWorld();
-      const movement=createMotor(map,map.spawn,avatar.walkingSpeed);
+      const movement=createMotor(map,map.spawn,key==='cave/boss'?4.6:avatar.walkingSpeed);
       const coverStart=new T.Vector3(),coverEnd=new T.Vector3();
       const visibleDistance=(start,end)=>cameraClearance(coverStart.copy(start),coverEnd.copy(end),map.colliders,.035);
       rooms.set(key,{world:map,motor:movement,
         islandFeedback:key==='cave/boss'?createIslandFeedback(map.scene,avatar,impactAudio):null,
         zones:createArenaZones(map.scene),enemyEffects:createEnemyEffects(map.scene,{visibleDistance}),
         combat:createCombat({scene:map.scene,world:map,motor:movement,avatar,islandDuel:key==='cave/boss',effects:createCombatEffects(map.scene),
+          islandSpirit:key==='cave/boss'?()=>aiEnabled?spirit:null:null,
           opponents,mysticContext,equipment,onSwordRelease:impacts.release,onSwordSwing:impactAudio?.swing})});
     }
     ({world,motor,combat,zones,enemyEffects,islandFeedback}=rooms.get(key));
@@ -78,7 +82,26 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
     mode=nextMode==='memory-cave-boss'?'memory-cave':nextMode;
     bindRoom(mode==='memory-cave'?memoryCave.getState().zone:'fork');
   }
-  let nextInput=null;
+  let nextInput=null,lightningHold=null,defeatSkill=null,clearTime=null;
+  let seenArrival=false;
+  // Same timing for a second cast after a step, normal strike, wrist lock
+  // or ritual. A queued spell still goes through weapon and resource checks.
+  const followWindow=.38;
+  const followLifetime=followWindow+.055;
+  const canQueueTide=boss=>boss?.bloodTide?.opensIn!=null&&boss.bloodTide.opensIn<=followWindow;
+  const canFollow=role=>!role||combat.recoveryLeft<=followWindow&&!/^(hurt|rise|knockdown)$/.test(role);
+  const feats=new Set();
+  const chaseOpen=reason=>reason==='bloodTide'||reason==='clasp'||reason==='ember';
+  function settleLightning(){
+    if(!lightningHold)return;
+    if(combat.lightningSerial===lightningHold.serial){
+      if(combat.getState().role===lightningHold.role)return;
+      // Only undo this reservation. Unrelated drains and cooldowns still apply.
+      energy=Math.min(100,energy+20);
+      if(abilityUntil===lightningHold.until)abilityUntil=0;
+    }
+    lightningHold=null;
+  }
   let active=false,loading=false,type='CyberRat',token=0,time=0,energy=100,abilityUntil=0,protectedUntil=0;
   let pullX=0,pullZ=0,uiTime=0,refreshUI=false,aiEnabled=true;
   const events=[];
@@ -88,7 +111,7 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
   const ui=createArenaUI({document:uiDocument,definitions:enemyTypes.map(id=>enemyDefinitions[id]),onSelect:id=>select(id).then(focus).catch(error=>ui.message(error.message)),
     onReset:()=>reset().then(focus).catch(error=>ui.message(error.message)),onExit,onPause,onInteract:()=>{interact();focus();},
     onInvestigate:()=>{investigateCave();focus();},
-    onCaveRetry:()=>{void reset();focus();},onCaveRestart:()=>{memoryCave.reset();void reset();onPause();}});
+    onCaveRetry:()=>{void (onRetry??reset)().then(focus).catch(error=>ui.message(error.message));},onCaveRestart:()=>{memoryCave.reset();void reset();onPause();}});
 
   function immune(){return combat.isInvulnerable()||time<protectedUntil||player.hp<=0;}
   function addStatus(value,source){if(value)status.add(value.id,value.duration,value.magnitude??1,value.dps??0,source);}
@@ -103,7 +126,8 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
       if(combat.receiveDamage(value.amount,value.source,{dot:value.periodic,knockback:value.knockback,knockdown,bypassDodge:value.bypassDodge})){
         if(!value.periodic)impacts.record(describeImpact({skill:value.skill,amount:healthBefore-combat.playerHP,nominal:value.amount,
           from:motor.position,to:value.source,heading:viewYaw+Math.PI,incoming:true,heavy:knockdown,killed:!combat.playerHP,target:'player'}));
-        if(!value.periodic)islandFeedback?.hurt(motor.position);
+        if(!combat.playerHP&&islandFeedback)defeatSkill=value.skill;
+        if(!value.periodic)islandFeedback?.hurt(motor.position,value.source,value.skill);
         enemyEffects.handleEvent(value,motor.position);
         for(const effect of value.statuses??[])addStatus(effect,value.source);
       }
@@ -155,7 +179,7 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
       patrolPoints:mode==='practice'&&id==='Patrol'?[{x:-3,y:0,z:-5},{x:3,y:0,z:-5}]:[],
     });
     const label=run&&id==='Overseer'?'重型清道夫':definition.name.split('·')[0];
-    const warning=createAttackTelegraph(world.scene);
+    const warning=createAttackTelegraph(world.scene,{retinue:caveRole==='rite-add'});
     const unit={agent,model,warning,caveRole,caveWave,deadTime:0};world.scene.add(model.group);
     const target={id:unitId,name:label,actor:model.group,rig:model.group.children[0],height:model.height,hitRadius:definition.hitRadius??0,maxHP:definition.maxHP,
       get hp(){return agent.hp;},get state(){return agent.state;},
@@ -177,7 +201,8 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
     return unit;
   }
   function clearUnits(){
-    nextInput=null;
+    nextInput=lightningHold=defeatSkill=clearTime=null;
+    feats.clear();
     islandFeedback?.reset();
     spirit?.dispose();spirit=null;
     for(const model of retinueModels)model?.dispose();
@@ -200,6 +225,11 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
       const model=entry.value;
       if(failure||generation!==token){model.dispose();continue;}
       model.group.visible=false;
+      // The first opaque skinned draw otherwise blocks presentation while
+      // players are already moving toward the first spark.
+      model.group.traverse(node=>{
+        if(node.userData.nativeActor)node.userData.prepareIslandRetinue=true;
+      });
       retinueModels[index]=model;
       world.scene.add(model.group);
     }
@@ -309,6 +339,7 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
   function leave(){active=false;++token;loading=false;cavePending.clear();caveWaves.clear();caveOverlay.hide();caveMist.hide();ui.setLoading(false);combat?.clearSceneEffects();avatar.clearAction();status.clear();clearUnits();impacts.reset();ui.showHurt(0);run=null;ui.hide();}
   async function reset(){
     if(mode==='memory-cave'){
+      if(returnToLab&&memoryCave.getState().exitOpen)memoryCave.startAtBossIsland();
       const {state}=memoryCave.retry();
       const checkpoint=memoryCave.getCheckpoint();
       loadCaveZone(state,checkpoint.position);
@@ -337,6 +368,15 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
     ui.setCaveHint(null,null);ui.setCaveBattle(null);
     onDungeonRestart?.(mode,facing);endLoading(generation);
   }
+  async function loadIslandResource(load,generation){
+    try{return await load();}
+    catch(error){
+      // A transient dependency failure invalidates the template cache. Only
+      // retry once after the failed leases have been released by the loader.
+      if(error?.code!=='asset-dependency-failed'||generation!==token)throw error;
+      return load();
+    }
+  }
   async function loadCaveWave(wave){
     if(wave==='boss'&&spirit)return;
     if(cavePending.has(wave)||caveWaves.has(wave))return;
@@ -344,16 +384,18 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
     cavePending.add(wave);loading=true;ui.setLoading(true);
     try{
       if(wave==='boss'){
-        await warmRetinue();
+        await loadIslandResource(warmRetinue,generation);
         if(token!==generation)return;
-        const next=await loadCaveSpiritEncounter({scene:world.scene,opponents,openingSkill:bossOpeningSkill,onContact(target,amount,context){
+        const next=await loadIslandResource(()=>loadCaveSpiritEncounter({scene:world.scene,opponents,openingSkill:bossOpeningSkill,rematch:seenArrival,onContact(target,amount,context){
           const at=target.actor.position;
+          // Meet a pair of pearls to pay for the next lightning cast.
+          if(target.counterable)energy=Math.min(100,energy+10);
           const hit=describeImpact({skill:context?.skill,amount,nominal:amount,from:context?.source??motor.position,
             to:at,heading:context?.heading,target:target.id});
           enemyEffects.contact(at,target.height,hit);
-          islandFeedback?.contact(at,target.height,target.counterable);
+          islandFeedback?.contact(at,target.height,target.counterable,context?.element??context?.skill);
           impacts.record(hit);
-        }});
+        }}),generation);
         if(token===generation)spirit=next;else next.dispose();
       }else{
         await Promise.all(getCaveWave(wave).map(({id,role,position},index)=>{
@@ -373,6 +415,11 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
   }
   function caveEvent({state,event,destination}){
     if(!event)return;
+    if(event==='exit-unbound'&&returnToLab&&state.exitOpen){
+      memoryCave.reset();
+      onExit();
+      return;
+    }
     if(event==='exit-transfer'){
       memoryCave.reset();
       onCaveExit(destination);
@@ -388,7 +435,7 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
       void loadCaveWave(event.slice(6));
       return;
     }
-    caveNotice=event;caveNoticeTime=3.6;
+    caveNotice=event==='victory'&&islandFeedback?null:event;caveNoticeTime=3.6;
     if(state.locked){combat.reset({health:combat.playerHP});onCaveInvestigated?.();}
   }
   function investigateCave(){
@@ -404,6 +451,12 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
   }
   function spiritQuake(state,p){
     if(reducedMotion?.matches)return;
+    if(state.phase==='forming')groundPitch+=chainImpact(state);
+    const contact=state.lastBossHit;
+    if(contact&&state.time-contact.at<.21){
+      const age=state.time-contact.at,weight=Math.min(1,contact.amount/15);
+      groundPitch+=weight*.011*Math.cos(age*38)*(1-age/.21)**2;
+    }
     for(const impact of state.impacts){
       const palm=impact.kind==='seal',duration=palm ? .48 : .24;
       if(impact.age>=duration)continue;
@@ -416,12 +469,12 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
       state.clasp?.stage==='burst' ? state.clasp : null;
     if(rupture){
       const wall=rupture===state.bloodTide;
-      const age=rupture.age,envelope=Math.max(0,1-age/(wall?1.12:.76))**1.6;
+      const age=rupture.age,envelope=Math.max(0,1-age/(wall?1.12:.76))**1.6*(wall&&rupture.absorbed?.56:1);
       groundPitch+=envelope*(wall ? .078 : .056)*Math.cos(age*34);
       groundRoll+=envelope*(wall ? .037 : .026)*Math.sin(age*43);
     }
   }
-  function updateCave(dt,advance){
+  function updateCave(dt,advance,preparing){
     const step=advance&&!loading&&!caveLoadError&&combat.playerHP>0;
     groundPitch=groundRoll=0;
     if(!combat.playerHP){
@@ -446,9 +499,25 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
       if(combat.playerHP>0){
         if(spirit&&aiEnabled){
           const p=motor.position;
-          const result=spirit.update(dt,{x:p.x,y:p.y,z:p.z,invulnerable:immune()});
+          const previous=spirit.getState();
+          const result=spirit.update(dt,{x:p.x,y:p.y,z:p.z,invulnerable:immune(),
+            counterRange:equipment?.weapon==='rapier'?3.5:2.55});
           spiritQuake(result.state,p);
           syncRetinue(result.state.clasp);
+          const duel=result.state;
+          if(duel.phase==='forming')soundArrival(previous.progress,duel,impactAudio);
+          else seenArrival=true;
+          if(duel.wristBroken)feats.add('破腕');
+          // A killing return clears the ritual immediately, before it can
+          // expose a follow-up. Credit the contact even on that last frame.
+          if(duel.lastBossHit?.reaction==='tideReturn'||duel.bloodTide?.returnImpactAge>=0)feats.add('逆潮');
+          if(duel.lastBossHit?.reaction==='sparkBreak'||duel.clasp?.stage==='broken')feats.add('破掌');
+          if(duel.lastBossHit?.reaction==='emberBreak')feats.add('断潮');
+          if(duel.phase==='dying'&&clearTime==null){
+            // Compare first attempts and rematches from the first cast.
+            clearTime=Math.max(0,duel.time-duel.elapsed-spirit.formationSeconds);
+            nextInput=null;
+          }
           for(const hit of result.hits){
             const amount=hit.fatal?combat.playerHP:hit.amount;
             event({type:'damage',id:'DivineAvatar',skill:hit.skill,amount,knockdown:hit.knockdown,
@@ -481,7 +550,27 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
     caveOverlay.update(state);
     if(!combat.playerHP||caveLoadError)ui.setCaveHint(null,null);
     const alive=units.filter(unit=>unit.agent.hp>0);
-    ui.setCaveBattle({phase:state.phase,hp:combat.playerHP,maxHP:combat.maxPlayerHP,loading,error:caveLoadError,trials:alive.filter(unit=>unit.caveWave!=='ranged').length,boss:spirit?.getState(),position:motor.position,yaw:viewYaw});
+    const boss=spirit?.getState();
+    const riteChase=chaseOpen(boss?.opening?.reason);
+    const ember=boss?.surge?.target;
+    const current=boss?combat.getState():null;
+    const queued=nextInput?.press;
+    ui.setCaveBattle({phase:state.phase,hp:combat.playerHP,maxHP:combat.maxPlayerHP,loading,error:caveLoadError,
+      island:!!islandFeedback,grounded:motor.grounded,defeatSkill,returnToLab,preparing,
+      exit:state.exitOpen?CAVE_LAYOUT.boss.exit:null,clearTime,feats,
+      emberQ:!!ember&&combat.quickTarget(1,viewYaw)?.key===ember.key,
+      emberE:!!ember&&combat.quickTarget(2,viewYaw)?.key===ember.key,
+      trials:alive.filter(unit=>unit.caveWave!=='ranged').length,boss,position:motor.position,yaw:viewYaw,
+      rapier:equipment?.weapon==='rapier',energy,cooldown:Math.max(0,abilityUntil-time),
+      canCounter:!!boss&&combat.counterReady(viewYaw),
+      role:current?.role,recoveryLeft:combat.recoveryLeft,followWindow,
+      queuedArt:queued?.skill?'form-'+queued.skill:queued?.mystic?.id??null,
+      vaultCue:sweepCue(boss?.wrist,motor.position,motor.grounded),
+      tideFollow:canQueueTide(boss)&&canFollow(current?.role),
+      pursuit:boss?.opening?.remaining>=.4&&!boss.opening.spent&&
+        (riteChase||spirit.aimedAtHeart('rift',motor.position,viewYaw+Math.PI)),
+      near:!!boss&&opponents.some(o=>riftCandidate(o,motor.position,viewYaw)),
+      feedback:current?.feedback??''});
   }
   function interact({quiet=false}={}){
     if(mode!=='practice'||loading||player.hp<=0)return false;
@@ -509,22 +598,56 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
     if(grabbed&&impulse.punch){for(const {agent}of units)agent.registerEscapePress();impulse={...impulse,punch:false};}
     combat.setConstraints({speedMultiplier:status.movementMultiplier(),abilityLocked:status.abilitiesBlocked(),
       locked:status.has('Grabbed')||status.has('Staggered'),dodgeWindowMultiplier:status.dodgeWindowMultiplier()});
+    settleLightning();
     const previous=combat.getState().role;
+    const duel=islandFeedback?spirit?.getState():null;
     // Re-submit one early press through the normal energy and status checks.
     // An interrupt, a room change or a dodge always invalidates the buffer.
     if(islandFeedback){
       const press=impulse.skill||impulse.mystic||impulse.punch;
+      const counter=impulse.punch&&combat.counterReady(yaw);
+      const wrist=duel?.wrist;
+      const responseKey=duel?.clasp?.linkTarget?.key??(duel?.bloodTide?.primed?duel.bloodTide.key:null);
+      const ritualOpen=duel?.opening&&!duel.opening.spent&&chaseOpen(duel.opening.reason)&&duel.opening.remaining>.4;
+      const returning=canQueueTide(duel);
+      const emberKey=duel?.surge?.target?.key;
       if(nextInput&&(time>nextInput.until||nextInput.weapon!==equipment?.weapon||
+        (nextInput.emberKey&&nextInput.emberKey!==emberKey)||
+        (nextInput.wristKey&&(wrist?.key!==nextInput.wristKey||wrist.stage!=='bound'))||
+        (nextInput.ritualKey&&nextInput.ritualKey!==responseKey)||
+        (nextInput.chase!=null&&((!ritualOpen&&!returning)||nextInput.chase!==duel?.sequence))||
         (previous&&previous!==nextInput.role)))nextInput=null;
-      if(impulse.dodge||grabbed||impulse.jump||status.abilitiesBlocked()||!combat.playerHP)nextInput=null;
+      if(counter||impulse.dodge||grabbed||impulse.jump||status.abilitiesBlocked()||!combat.playerHP||duel?.phase==='dying')nextInput=null;
       else if(press){
         nextInput=null;
-        if(previous&&combat.recoveryLeft<=.19&&!previous.startsWith('dodge-')&&
+        const link=wrist?.stage==='bound'&&wrist.near&&
+          (previous?.startsWith('dodge-')&&impulse.skill===1||
+            /^(rapier-)?skill-1$/.test(previous)&&impulse.skill===2);
+        // Carry the key only into the same spark, ward or opening. A late
+        // cast after the target has changed would lock movement unnecessarily.
+        const pull=impulse.skill===1&&responseKey;
+        const pursue=impulse.mystic?.id==='rift'&&!impulse.mystic.aimed&&(ritualOpen||returning);
+        const ember=(impulse.skill===1||impulse.skill===2)&&emberKey;
+        const landing=!previous&&!motor.grounded&&motor.velocity.y<0&&
+          (motor.vaulting||motor.position.y<.95);
+        if(pursue&&returning&&canFollow(previous)){
+          // Queue only after an actual return hit. The command belongs
+          // to that wave and cannot leak into a later attack or a new room.
+          nextInput={until:time+followLifetime,weapon:equipment?.weapon,chase:duel.sequence,
+            role:previous,landing:!motor.grounded,press:{mystic:impulse.mystic}};
+          impulse={...impulse,mystic:undefined};
+        }else if(landing&&!impulse.mystic?.aimed&&(impulse.skill||pursue||impulse.mystic?.id==='thunder')){
+          nextInput={until:time+(motor.vaulting?followLifetime:.27),landing:true,weapon:equipment?.weapon,emberKey:ember,ritualKey:pull,
+            chase:pursue?duel.sequence:null,press:{skill:impulse.skill,mystic:impulse.mystic}};
+          impulse={...impulse,skill:undefined,mystic:undefined};
+        }else if(previous&&canFollow(previous)&&
           (impulse.skill||impulse.mystic||(impulse.punch&&previous.includes('skill')))){
-          nextInput={until:time+.235,role:previous,weapon:equipment?.weapon,
+          nextInput={until:time+followLifetime,role:previous,weapon:equipment?.weapon,
+            ritualKey:pull,emberKey:ember,wristKey:link?wrist.key:null,chase:pursue?duel.sequence:null,
             press:{skill:impulse.skill,mystic:impulse.mystic,punch:impulse.punch}};
         }
-      }else if(nextInput&&!previous){
+      }else if(nextInput&&!previous&&(nextInput.chase==null||ritualOpen)&&
+        (!nextInput.landing||motor.grounded)&&time>=(nextInput.after??0)){
         impulse={...impulse,...nextInput.press};
         nextInput=null;
       }
@@ -532,21 +655,32 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
     const legacyLightning=equipment?.weapon!=='rapier'&&impulse.skill===2;
     const lightning=legacyLightning||impulse.mystic?.id==='thunder';
     if(lightning&&!previous&&(energy<20||time<abilityUntil)){
-      ui.message(energy<20?'灵能不足：雷击需要 20 点灵能':'雷击冷却中：'+(abilityUntil-time).toFixed(1)+' 秒');
+      if(islandFeedback&&energy>=20&&abilityUntil-time<=.16){
+        nextInput={after:abilityUntil,until:abilityUntil+.09,weapon:equipment?.weapon,
+          press:{skill:impulse.skill,mystic:impulse.mystic}};
+      }else if(!islandFeedback)ui.message(energy<20?'灵能不足：雷击需要 20 点灵能':'雷击冷却中：'+(abilityUntil-time).toFixed(1)+' 秒');
       impulse={...impulse,skill:legacyLightning?undefined:impulse.skill,mystic:impulse.mystic?.id==='thunder'?undefined:impulse.mystic};
     }
     const movement=combat.beforeMove(dt,input,impulse,yaw);
+    if(movement.jump&&sweepCue(duel?.wrist,motor.position,motor.grounded)==='jump')movement.vault=true;
     if(lightning&&!previous&&['skill-2','thunder'].includes(combat.getState().role)){
       energy-=20;abilityUntil=time+2;
+      if(islandFeedback)lightningHold={role:combat.getState().role,until:abilityUntil,serial:combat.lightningSerial};
     }
+    settleLightning();
     return movement;
   }
-  function update(dt,moving,advance=true){
+  function update(dt,moving,advance=true,preparing=false){
     const finished=run?.finished;
     world.updateDetail?.(motor.position,advance&&!loading?dt:0);
     const cave=mode==='memory-cave',fighting=run||cave;
     if(advance&&!loading&&!finished){
-      time+=dt;status.tick(dt,(amount,source)=>{if(!immune())combat.receiveDamage(amount,source,{dot:true});});
+      time+=dt;
+      status.tick(dt,(amount,source,id)=>{
+        if(immune()||!combat.playerHP)return;
+        const hit=combat.receiveDamage(amount,source,{dot:true});
+        if(hit&&islandFeedback&&!combat.playerHP)defeatSkill=id;
+      });
       const awake=aiEnabled&&(!cave||!caveInputLocked());
       if(fighting&&awake)attackSlots.update(dt);
       for(const {agent}of [...units,...friends])agent.update(dt,{active:awake});
@@ -558,6 +692,7 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
       }
     }
     const heading=combat.update(advance&&!loading?dt:0,moving,advance&&!loading);
+    settleLightning();
     if(advance&&!loading){
       impacts.finishFrame(viewYaw,reducedMotion?.matches);
       ui.showHurt(impacts.hurtLevel,impacts.hurtDirection,viewYaw);
@@ -576,7 +711,7 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
     const hazardous=run?.finished?[]:states;
     zones.update(hazardous);
     enemyEffects.update(advance&&!loading?dt:0,hazardous,motor.position);
-    if(cave){updateCave(dt,advance);return heading;}
+    if(cave){updateCave(dt,advance,preparing);return heading;}
     uiTime+=dt;if((refreshUI||uiTime>.08)&&!loading){const span=uiTime;uiTime=0;refreshUI=false;ui.update(span,{states,player:combat.getState(),statuses:status.snapshot(),energy,weapon:equipment?.weapon,
       dungeon:run?.snapshot(states.filter(s=>s.hp>0).length)});}
     return heading;
@@ -584,7 +719,7 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
   return {get world(){return world;},get motor(){return motor;},get combat(){return combat;},prepare,enter,leave,reset,select,interact,investigateCave,beforeMove,update,
     frameDelta(dt,realDt){return impacts.frameDelta(dt,realDt,reducedMotion?.matches);},
     kickCamera:impacts.kick,
-    frameIslandCast(camera){islandFeedback?.frame(camera,combat.skillAiming);},
+    frameIslandCast(camera,distance){islandFeedback?.frame(camera,combat.skillAiming,distance);},
     withCamera(camera,draw){
       const amount=mode==='memory-cave'&&!reducedMotion?.matches?memoryCave.getState().shake:0;
       const pitch=spirit?groundPitch:0,roll=spirit?groundRoll:0;
@@ -597,17 +732,26 @@ export function createEnemyArena({avatar,mysticContext,equipment,impactAudio,cit
       try{camera.rotateX(Math.sin(time*41)*.012*amount+pitch);camera.rotateZ(Math.sin(time*56)*.008*amount+roll);return impacts.withCamera(camera,frame);}
       finally{camera.quaternion.copy(rotation);camera.updateMatrixWorld();}
     },
+    // A paused/cancelled input stream cannot carry an old attack into the
+    // next window. Leave projectiles that have already left the hand alone.
+    cancelFollowUp(){nextInput=null;},
     settleImpact(){impacts.settle();ui.showHurt(0);},
     afterAvatar(yaw,advance){
       combat.afterAvatar(yaw,advance);
-      if(advance&&islandFeedback)islandFeedback.draw(time,motor.position,combat.presentation,
-        spirit?.getState(),spirit?.sockets,reducedMotion?.matches);
+      if(advance&&islandFeedback){
+        const state=spirit?.getState();
+        if(state){
+          state.canCounter=combat.counterReady(yaw);
+          state.vaultProgress=motor.vaultProgress;
+        }
+        islandFeedback.draw(time,motor.position,combat.presentation,state,spirit?.sockets,reducedMotion?.matches);
+      }
     },
     get active(){return active;},get loading(){return loading;},get caveInputLocked(){return caveInputLocked();},
     get caveViewState(){return active&&mode==='memory-cave'?memoryCave.getState():null;},
     get spiritViewState(){return spirit?.getState()??null;},
     getState(){return {active,loading,mode,type:mode==='memory-cave'?mode:run?'dungeon-1':type,dungeon:run?.snapshot(units.filter(unit=>unit.agent.hp>0).length),
-      cave:mode==='memory-cave'?memoryCave.getState():undefined,spirit:spirit?.getState(),energy,lightningCooldown:Math.max(0,abilityUntil-time),statuses:status.snapshot(),enemies:units.map(unit=>unit.agent.getState()),effects:enemyEffects?.getStats(),impact:impacts.snapshot(),events:events.slice(-12)};},
+      cave:mode==='memory-cave'?memoryCave.getState():undefined,spirit:spirit?.getState(),counterReady:!!spirit&&combat.counterReady(viewYaw),energy,lightningCooldown:Math.max(0,abilityUntil-time),statuses:status.snapshot(),enemies:units.map(unit=>unit.agent.getState()),effects:enemyEffects?.getStats(),impact:impacts.snapshot(),events:events.slice(-12)};},
     setAIEnabled(value){aiEnabled=!!value;},
     dispose(){if(active)leave();++token;for(const room of rooms.values()){room.islandFeedback?.dispose();room.enemyEffects.dispose?.();room.combat.clearSceneEffects();room.combat.disposeEffects();room.zones.clear();}rooms.clear();ui.dispose?.();caveOverlay.dispose?.();caveMist.dispose();},
   };

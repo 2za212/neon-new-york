@@ -103,7 +103,7 @@ function makeSweepProfile(blade, frame, feet, spec) {
 }
 
 // Each projectile owns the same contact set as its particular blade swing.
-export function createSwordProjectiles({scene,world,targets,hit,onRelease,casterPosition}){
+export function createSwordProjectiles({scene,world,targets,hit,onRelease,casterPosition,directBlade}){
   const waves=[];
   const next=new Vector3();
   const laneStart=new Vector3(),body=new Vector3(),point=new Vector3(),side=new Vector3();
@@ -125,7 +125,7 @@ export function createSwordProjectiles({scene,world,targets,hit,onRelease,caster
       }
     }
   }
-  function launch(skill,heading,feet,blade,touched,damage,firstStep,showRelease=false,playbackRate=1){
+  function launch(skill,heading,feet,blade,touched,damage,firstStep,showRelease=false,playbackRate=1,finisher=false,series){
     const spec=swordEnergy[skill];
     const frame=releaseFrame(heading,feet,blade,spec.width);
     const {origin,orientation,bladeLength}=frame;
@@ -133,9 +133,9 @@ export function createSwordProjectiles({scene,world,targets,hit,onRelease,caster
     if(obstructed(body,origin,.04))return false;
     const profile=makeSweepProfile(blade,frame,feet,spec);
     visuals??=createElementalWaveVisuals(scene);
-    const handle=visuals.spawn({element:spec.element,position:origin,orientation,bladeLength,width:spec.width,profile});
+    const handle=visuals.spawn({element:spec.element,finisher,position:origin,orientation,bladeLength,width:spec.width,profile});
     const clock=showRelease?createBladeReleaseClock(firstStep):null;
-    const wave={...frame,profile,spec,skill,heading,position:origin.clone(),touched,damage,handle,
+    const wave={...frame,profile,spec,skill,heading,finisher,series,position:origin.clone(),touched,damage,handle,
       travel:0,limit:spec.range,farPlane:origin.dot(frame.aim)+spec.range,firstStep,clock};
     if(profile){
       wave.farPlane=feet.dot(frame.aim)+spec.range;
@@ -146,8 +146,11 @@ export function createSwordProjectiles({scene,world,targets,hit,onRelease,caster
       wave.limit=profile.rangeFromOrigin-rear+.8;
     }
     if(profile?.authoredTrail)wave.drawDuration=profile.trailDuration/playbackRate;
+    if(!(profile?.reveal < 1)){
+      onRelease?.({element:spec.element,heading});
+      if(directBlade?.(wave)){visuals.release(wave.handle);return true;}
+    }
     waves.push(wave);
-    if(!(profile?.reveal < 1))onRelease?.({element:spec.element,heading});
     return true;
   }
   function update(dt){
@@ -167,6 +170,7 @@ export function createSwordProjectiles({scene,world,targets,hit,onRelease,caster
           wave.profile.reveal=1;
           elapsed-=drawLeft;
           onRelease?.({element:spec.element,heading:wave.heading});
+          if(directBlade?.(wave)){visuals.release(wave.handle);waves.splice(i,1);continue;}
         }else{
           wave.profile.reveal+=elapsed/wave.drawDuration;
           elapsed=0;

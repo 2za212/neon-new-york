@@ -2,14 +2,16 @@ import * as T from 'three';
 import {createCaveSpiritFight} from './cave-spirit-fight.js';
 import {loadCaveSpiritAvatar} from './cave-spirit-avatar.js';
 import {createCaveSpiritEffects} from './cave-spirit-effects.js';
+import {arrivalDuration,rematchDuration} from './island-sealed-entry.js';
 
 const targetNames = {ember:'无盾灵火', orb:'返心珠'};
 
 // The offshore body never enters the player's list of damageable opponents.
 // The live target uses the same foot, height and radius convention as a skinned enemy.
-export async function loadCaveSpiritEncounter({scene, opponents, onContact, openingSkill}) {
+export async function loadCaveSpiritEncounter({scene, opponents, onContact, openingSkill,rematch=false}) {
   const avatar = await loadCaveSpiritAvatar();
-  const fight = createCaveSpiritFight(undefined,Math.random,{openingSkill,duel:true});
+  const formationSeconds=rematch?rematchDuration:arrivalDuration;
+  const fight = createCaveSpiritFight(undefined,Math.random,{openingSkill,duel:true,formationSeconds});
   const effects = createCaveSpiritEffects(scene);
   const sockets = {core:new T.Vector3(), left:new T.Vector3(), right:new T.Vector3(), eyes:new T.Vector3()};
   let state = fight.getState();
@@ -64,6 +66,9 @@ export async function loadCaveSpiritEncounter({scene, opponents, onContact, open
   pose(0);
   return {
     getState:() => state,
+    formationSeconds,
+    aimedAtHeart:fight.aimedAtHeart,
+    releaseArt:fight.releaseArt,
     // Borrow the animated pose for one render frame. The fight owns all targets.
     get sockets(){return sockets;},
     update(dt, player) {

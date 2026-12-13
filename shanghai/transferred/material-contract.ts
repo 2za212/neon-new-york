@@ -10,5 +10,5 @@ export const transferredParameters=[
  {name:'mainTexture',type:'texture'},{name:'detailTexture',type:'texture'},
 ] as const;
 export const transferredMaterialId=(name:string)=>AssetGuid.derive(transferredMaterialPackage,'material/'+name);
-export const transferredMaterialBases=['island-stone','alpha','additive','background','skinned-alpha','mist-screen','mist-rigid','mist-skin'] as const;
+export const transferredMaterialBases=['alpha','additive','background','skinned-alpha','mist-screen','mist-rigid','mist-skin','island-stone'] as const;
 export const transferredMaterialDependencies=transferredMaterialBases.map(name=>AssetGuid.format(transferredMaterialId(name)));

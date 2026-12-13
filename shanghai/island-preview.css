@@ -1,0 +1,46 @@
+#app-shell:has(#island-preview) #forgeax-status { display: none !important; }
+#app-shell:has(#island-preview) #app { touch-action: none; }
+#island-preview {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px;
+  box-sizing: border-box;
+  color: #eaefe7;
+  font: 14px/1.35 system-ui, "Microsoft YaHei", sans-serif;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 57%, #03070c28 100%);
+}
+#island-preview header, #island-preview .island-preview-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#island-preview .island-preview-controls { justify-content: flex-end; }
+#island-preview h1, #island-preview p {
+  margin: 0;
+  padding: 6px 10px;
+  background: #101d24d9;
+  border-radius: 4px;
+}
+#island-preview h1 { font-size: 18px; font-weight: 600; }
+#island-preview button, #island-preview a {
+  border: 1px solid #54676c;
+  border-radius: 4px;
+  padding: 8px 12px;
+  color: inherit;
+  background: #101d24eb;
+  font: inherit;
+  text-decoration: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#island-preview :is(button, a):is(:hover, :focus-visible) {
+  background: #24383d;
+  outline: 2px solid #cbe3da;
+  outline-offset: 2px;
+}
+#island-preview [hidden] { display: none; }

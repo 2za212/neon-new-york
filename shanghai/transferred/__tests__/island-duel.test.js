@@ -1,4 +1,5 @@
 import {expect,it,vi} from 'vitest';
+import {MeshRenderer} from '@forgeax/engine/render';
 import {createNativeActorLoader} from '../actors.ts';
 import {createTransferredSession} from '../session.js';
 import {nativeSourceFixture,testDocument} from './native-session-fixture.js';
@@ -58,8 +59,9 @@ it('resolves early casts via the live cooldown and can dodge after a hit, withou
     tick({skill:1});
     const windup=s.combat.presentation.contact;
     expect(windup).toBeLessThan(.46);
-    for(let i=0;i<60&&s.combat.recoveryLeft>.13&&s.combat.presentation;i++)tick();
-    tick({skill:2});advance(10);
+    for(let i=0;i<60&&s.combat.recoveryLeft>.28&&s.combat.presentation;i++)tick();
+    expect(s.combat.recoveryLeft).toBeGreaterThan(.2);
+    tick({skill:2});advance(19);
     expect(s.combat.presentation.role).toBe('skill-2');
     expect(s.arena.getState().energy).toBe(80);
     expect(s.combat.presentation.contact).toBeCloseTo(.283,2);
@@ -69,6 +71,12 @@ it('resolves early casts via the live cooldown and can dodge after a hit, withou
     advance(42);tick({skill:2});
     expect(s.combat.presentation).toBeNull();
     expect(s.arena.getState().energy).toBe(80);
+    tick({skill:1});
+    for(let i=0;i<60&&s.combat.presentation&&s.combat.recoveryLeft>.27;i++)tick();
+    expect(s.combat.recoveryLeft).toBeLessThan(.28);
+    tick({skill:1});
+    s.setPaused(true);advance(6);s.setPaused(false);advance(22);
+    expect(s.combat.presentation).toBeNull();
     s.leave();
     expect(await s.enter('memory-cave')).toBe(true);advance(12);
     expect(s.scene.getObjectByName('云外山门 · 悬峰与楼阁')).toBeUndefined();
@@ -91,8 +99,17 @@ it('loads only hidden retinue rigs up front, then reuses each rig at the real cl
     await vi.waitFor(()=>expect(s.arena.spiritViewState).toBeTruthy(),{timeout:6000});
     const hidden=s.scene.children.filter(n=>!n.visible&&n.isGroup&&n.children.some(node=>node.userData.nativeActor));
     expect(hidden).toHaveLength(3);
+    for(const group of hidden)group.traverse(node=>{
+      if(node.userData.nativeActor)actors.syncActor(node);
+    });
+    const prepared=[...native.records.values()].filter(record=>record.get(MeshRenderer)?.preparePipelines);
+    expect(prepared.length).toBeGreaterThanOrEqual(hidden.length);
+    expect(hidden.every(group=>!group.visible)).toBe(true);
     expect(s.arena.getState().enemies).toHaveLength(0);
-    for(let i=0;i<110;i++)tick();
+    const entry=s.arena.spiritViewState;
+    expect(entry.phase).toBe('forming');
+    expect(entry.duration).toBeCloseTo(3.8);
+    for(let i=0;i<Math.ceil((entry.duration+.19)*60);i++)tick();
     expect(s.arena.spiritViewState.skill).toBe('clasp');
     expect(s.arena.getState().enemies).toHaveLength(3);
     expect(hidden.every(node=>node.visible&&node.parent===s.scene)).toBe(true);

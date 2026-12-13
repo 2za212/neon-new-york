@@ -4,8 +4,8 @@ import {AdditiveBlending} from 'three';
 import {transferredMaterialBases,transferredMaterialId} from './material-contract.ts';
 import type {LegacyMaterial,LegacyNode,ShaderContext,NativeMaterialBinding} from './bridge.ts';
 
-type Kind='field'|'telegraph'|'stroke'|'wave'|'sword'|'overlay'|'fog'|'shaft'|'sky'|'lava'|'seal'|'scorch'|'particle'|'portal'|'film'|'tube'|'spectral'|'glow'|'hand'|'blood'|'beacon'|'spirit-body'|'spirit-aura'|'ward'|'pearl-trail'|'lightning'|'flame'|'current'|'spirit-ring'|'crack'|'wet-impact'|'foot-cut'|'palm-wet'|'sword-wet'|'flash'|'mist-subject'|'spirit-cloud'|'spirit-veil'|'seal-hand'|'clasp-hand'|'ember-shield'|'returning-pearl'|'star-pillar'|'seed-corona'|'seed-beam'|'clasp-shock'|'clasp-impact'|'tide-wall'|'tide-sky'|'tide-flood'|'island-sky'|'island-stone'|'observatory';
-const modes:Record<Kind,number>={field:1,telegraph:2,stroke:3,wave:4,sword:5,overlay:6,fog:7,shaft:8,sky:9,lava:10,seal:11,scorch:12,particle:13,portal:14,film:15,tube:16,spectral:17,glow:18,hand:19,blood:20,beacon:21,'spirit-body':22,'spirit-aura':23,ward:24,'pearl-trail':25,lightning:26,flame:27,current:28,'spirit-ring':29,crack:30,'wet-impact':31,'foot-cut':32,'palm-wet':33,'sword-wet':34,flash:35,'mist-subject':36,'spirit-cloud':37,'spirit-veil':38,'seal-hand':39,'clasp-hand':40,'ember-shield':41,'returning-pearl':42,'star-pillar':43,'seed-corona':44,'seed-beam':45,'clasp-shock':46,'clasp-impact':47,'tide-wall':48,'tide-sky':49,'tide-flood':50,'island-sky':51,'island-stone':52,observatory:53};
+type Kind='field'|'telegraph'|'stroke'|'wave'|'sword'|'overlay'|'fog'|'shaft'|'sky'|'lava'|'seal'|'scorch'|'particle'|'portal'|'film'|'tube'|'spectral'|'glow'|'hand'|'blood'|'beacon'|'spirit-body'|'spirit-aura'|'ward'|'pearl-trail'|'lightning'|'flame'|'current'|'spirit-ring'|'crack'|'wet-impact'|'foot-cut'|'palm-wet'|'sword-wet'|'flash'|'mist-subject'|'spirit-cloud'|'spirit-veil'|'seal-hand'|'clasp-hand'|'ember-shield'|'returning-pearl'|'star-pillar'|'seed-corona'|'seed-beam'|'clasp-shock'|'clasp-impact'|'tide-wall'|'tide-sky'|'tide-flood'|'island-sky'|'island-stone'|'island-jade'|'spirit-imprint'|'spirit-edge'|'seal-storm'|'observatory';
+const modes:Record<Kind,number>={field:1,telegraph:2,stroke:3,wave:4,sword:5,overlay:6,fog:7,shaft:8,sky:9,lava:10,seal:11,scorch:12,particle:13,portal:14,film:15,tube:16,spectral:17,glow:18,hand:19,blood:20,beacon:21,'spirit-body':22,'spirit-aura':23,ward:24,'pearl-trail':25,lightning:26,flame:27,current:28,'spirit-ring':29,crack:30,'wet-impact':31,'foot-cut':32,'palm-wet':33,'sword-wet':34,flash:35,'mist-subject':36,'spirit-cloud':37,'spirit-veil':38,'seal-hand':39,'clasp-hand':40,'ember-shield':41,'returning-pearl':42,'star-pillar':43,'seed-corona':44,'seed-beam':45,'clasp-shock':46,'clasp-impact':47,'tide-wall':48,'tide-sky':49,'tide-flood':50,'island-sky':51,'island-stone':52,'island-jade':53,'spirit-imprint':54,'spirit-edge':55,'seal-storm':56,observatory:57};
 const has=(u:Record<string,unknown>,...keys:string[])=>keys.every(k=>Object.hasOwn(u,k));
 /** Recognise authored material contracts, never attempt to execute their GLSL. */
 export function transferredShaderKind(material:LegacyMaterial,geometryMode='standard'):Kind|undefined{
@@ -96,6 +96,12 @@ export async function createTransferredMaterials(assets:AssetRegistry){
   if(kind==='stroke'&&has(u,'skirt','spread')){(result.p0 as number[])[3]=1;result.p3=[number(m,'skirt'),0,0,0];}
   if(kind==='spirit-body'||kind==='spirit-aura'||kind==='spirit-veil'||kind==='spirit-cloud'){
    result.p0=[t,number(m,'uForm'),opacity,number(m,'uFlash')];
+   if(kind==='spirit-body'){
+    result.p2=[number(m,'uHeartLight',1),number(m,'uGaze',1),number(m,'uBinding'),number(m,'uRupture')];
+    // Two oriented cuff planes in world space. This pass takes its colour
+    // from the relief texture and uses the spare tint slot for the left cuff.
+    result.tint=vector(m,'uCuffL');result.p3=vector(m,'uCuffR');
+   }
    result.p1=[number(m,'uCharge'),number(m,'uMeters',46.5),number(m,'frontLayer'),number(m,'layer')];
    result.anchorA=vector(m,'uAnchor');result.anchorB=vector(m,'uHeart');result.waveA=vector(m,'uEyeL');result.waveB=vector(m,'uEyeR');
   }
@@ -122,7 +128,9 @@ export async function createTransferredMaterials(assets:AssetRegistry){
   const key=(m.uuid??m.name??JSON.stringify([m.vertexShader,m.fragmentShader]))+(skinned?'/skinned':'/mesh');
   let entry=bindings.get(key);
   if(!entry){
-   const basis=kind==='island-stone'||kind==='observatory'?'island-stone':kind==='overlay'?'mist-screen':kind==='mist-subject'?(skinned?'mist-skin':'mist-rigid'):
+   // All three layers of an imprint use the transparent, depth-tested mist pass.
+   const solid=kind==='island-stone'||kind==='island-jade'||kind==='observatory';
+   const basis=solid?'island-stone':kind==='overlay'?'mist-screen':kind==='mist-subject'?(skinned?'mist-skin':'mist-rigid'):
     skinned?'skinned-alpha':kind==='sky'||kind==='island-sky'?'background':m.blending===AdditiveBlending?'additive':'alpha';
    const source=bases.get(basis)!;
    const handle=assets.copy(source).unwrap();

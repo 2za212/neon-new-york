@@ -1,0 +1,64 @@
+#app-shell:has(#eclipse) #forgeax-status{display:none!important}
+#app-shell:has(#eclipse) #app{touch-action:none;cursor:crosshair}
+#eclipse{position:absolute;inset:0;pointer-events:none;color:#fff1ce;font:500 1.06cqw/1.2 "Microsoft YaHei",sans-serif;text-shadow:0 2px 5px #080c14,0 0 12px #070d19;user-select:none}
+#eclipse *{box-sizing:border-box}
+#eclipse [hidden]{display:none!important}
+#eclipse :is(.shade,.wash,.curtain){position:absolute;inset:0}
+#eclipse .shade{background:radial-gradient(ellipse at 50% 48%,transparent 50%,#06081855 100%),linear-gradient(#080d1b8a,transparent 17%,transparent 76%,#050a16cb)}
+#eclipse :is(button,a){color:inherit;font:inherit;text-shadow:inherit;cursor:pointer;pointer-events:auto;text-decoration:none;border:0;background:none;padding:0;touch-action:none}
+#eclipse :is(button,a):is(:hover,:focus-visible){color:#fff9dc;filter:drop-shadow(0 0 5px #ffb249)}
+#eclipse .location{position:absolute;left:3%;top:5%;display:flex;align-items:center;gap:.95cqw;color:#ebd9b3;letter-spacing:.14em;font-size:.96cqw}
+#eclipse .location b{font:700 1.57cqw SimSun,serif;border-right:1px solid #eac48e80;padding-right:.91cqw;letter-spacing:.16em}
+#eclipse .boss{position:absolute;width:40%;left:30%;top:3.3%;text-align:center}
+#eclipse .boss strong{font:700 1.72cqw/1.3 SimSun,serif;letter-spacing:.21em;padding-left:.2em;text-shadow:0 0 3px #231e1a,0 1px 12px #080c14}
+#eclipse :is(.hp,.stance,.life,.dash){height:.57cqw;position:relative;background:#191724da;box-shadow:0 0 0 1px #d9af7199,0 2px 6px #080817;margin-top:.52cqw}
+#eclipse :is(.hp,.stance,.life,.dash) :is(b,i){position:absolute;inset:0;transform-origin:left;background:linear-gradient(0deg,#a32f19,#e16437 62%,#ffd5a2)}
+#eclipse .hp i{background:#fce4ae}
+#eclipse .hp:before,#eclipse .hp:after{position:absolute;content:"";width:.8cqw;height:.8cqw;background:#ffdc96;box-shadow:0 0 0 2px #291818,0 0 0 3px #bc9459;transform:rotate(45deg);top:-.125cqw;z-index:2}
+#eclipse .hp:before{left:0}#eclipse .hp:after{right:0}
+#eclipse .stance{width:74%;margin:.38cqw auto 0;height:.17cqw;box-shadow:none}
+#eclipse .stance b{background:#ffd390;transform-origin:50%}
+#eclipse .warning{display:inline-block;margin-top:.7cqw;font:bold 1.37cqw SimSun,serif;letter-spacing:.25em;padding:.29cqw 2.9cqw;background:linear-gradient(90deg,transparent,#581711dc,transparent);color:#ffdfad}
+#eclipse .warning:empty{display:none}
+#eclipse .warning.safe{background:linear-gradient(90deg,transparent,#0e5657,transparent);color:#bffffb}
+#eclipse nav{position:absolute;top:4.3%;right:3%;display:flex;gap:1.13cqw}
+#eclipse nav button{display:grid;place-items:center;width:2.7cqw;height:2.7cqw;border-radius:50%;border:1px solid #f1ce9761;background:#0e162354}
+#eclipse nav svg{width:1.42cqw;height:1.42cqw;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#eclipse .mute{opacity:.43}
+#eclipse .vitals{position:absolute;bottom:5.5%;left:3.4%;display:flex;align-items:center;gap:1.33cqw}
+#eclipse .vitals>div{width:16.2cqw}
+#eclipse .vitals em{position:relative;font:bold 2.25cqw/1 KaiTi,serif;padding:.66cqw}
+#eclipse .vitals em:before{position:absolute;inset:.35cqw;content:"";border:1px solid #e5c38a;transform:rotate(45deg);background:#e2bb6a16;box-shadow:0 0 0 .22cqw #0a142299,0 0 0 .27cqw #edc78496}
+#eclipse .vitals span{float:right;font:1cqw Georgia,serif;letter-spacing:.08em}
+#eclipse .life{height:.69cqw}
+#eclipse .life b{background:linear-gradient(0deg,#21968e,#9effea)}
+#eclipse .dash{height:.24cqw;box-shadow:none;margin-top:.36cqw}
+#eclipse .dash b{background:#ead5a3}
+#eclipse .skills{position:absolute;right:3%;bottom:5.5%;display:flex;gap:1.47cqw;align-items:center}
+#eclipse .movement{font-size:.95cqw;color:#ddd7cd}
+#eclipse .skills button{display:flex;align-items:center;gap:.47cqw;min-height:2.3cqw;letter-spacing:.08em}
+#eclipse kbd{font:500 1.04cqw/1.6 "Microsoft Yahei";text-align:center;min-width:1.93cqw;padding:0 .41cqw;border:1px solid #e0c692a8;border-radius:.21cqw;box-shadow:0 2px 0 #bb946490;background:#0b131ed4}
+#eclipse small{font:.97cqw Georgia;width:2.56cqw;letter-spacing:.01em;color:#ffcf87}
+#eclipse .skills .lit{filter:drop-shadow(0 0 .52cqw #ff9d11);color:#fff3ad}
+#eclipse .skills .spent{opacity:.5}
+#eclipse .intro{position:absolute;left:50%;bottom:12.3%;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#090e1bbf,transparent);letter-spacing:.12em;padding:.7cqw 3.74cqw;color:#ece5d7}
+#eclipse .intro b{color:#ffcf7a}
+#eclipse .number{position:absolute;font:italic bold 2.16cqw Georgia;color:#edffff}
+#eclipse .heavy{font-size:3.21cqw;color:#ffce69}
+#eclipse .feedback{position:absolute;top:33%;left:0;width:100%;text-align:center;font:bold 2.13cqw SimSun;color:#ffe7af;letter-spacing:.26em}
+#eclipse .chain{position:absolute;top:40%;right:4.5%;font:italic 1.91cqw Georgia,SimSun;letter-spacing:.06em}
+#eclipse .curtain{display:grid;place-items:center;text-align:center;background:linear-gradient(#060a186b,#060916c9,#070e1a99);pointer-events:auto}
+#eclipse h2{margin:0;font:3.8cqw SimSun;letter-spacing:.26em}
+#eclipse .curtain p{margin:2cqw 0 2.7cqw}
+#eclipse .curtain :is(button,a){display:inline-block;font-size:1.14cqw;border-block:1px solid #e1b8728a;background:#151d2ba6;padding:.8cqw 1.63cqw;margin:0 .41cqw}
+#eclipse .stick{display:none}
+@media(pointer:coarse){
+ #eclipse .movement,#eclipse kbd,#eclipse .intro{display:none}
+ #eclipse .skills button{justify-content:center;flex-direction:column;width:8cqw;height:8cqw;font-size:1.72cqw;border:1px solid #f1d09cb3;border-radius:50%;background:#101a2e9c}
+ #eclipse .stick{display:grid;place-items:center;position:absolute;bottom:12%;left:7%;border:1px solid #efce9d75;border-radius:50%;width:13cqw;height:13cqw;pointer-events:auto;touch-action:none;background:#101a2e52}
+ #eclipse .stick i{display:block;border-radius:50%;width:38%;height:38%;background:#e1c99896}
+ #eclipse nav button{width:5cqw;height:5cqw}
+}
+#eclipse .warning.urgent{background:linear-gradient(90deg,transparent,#b9311d 40% 60%,transparent);color:white;transform:scale(1.13)}
+#eclipse .intro{bottom:10.4%}
+#eclipse .skills .lit kbd{background:#854016}

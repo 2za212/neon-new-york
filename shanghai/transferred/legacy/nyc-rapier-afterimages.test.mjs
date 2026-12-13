@@ -39,6 +39,29 @@ test('afterimages freeze the actual skinned pose and held blade in world space',
   assert.ok(sword.getWorldPosition(new T.Vector3()).distanceTo(blade)>.1);
 });
 
+test('island step freezes voxel samples, then the ordinary dodge returns to points',()=>{
+  const {scene,actor,skin,bone,ghosts,group}=rig();
+  ghosts.begin(true);actor.position.x=.87;bone.rotation.z=.6;
+  ghosts.update(.016);scene.updateMatrixWorld(true);
+  const slot=group.children[0],pool=slot.getObjectByName('踏虚 · 身影');
+  assert.equal(pool.material.blending,T.AdditiveBlending);
+  assert.equal(pool.geometry.hasAttribute('color'),false);
+  assert.equal(slot.children[1].visible,false);
+  assert.equal(pool.count,ghosts.stats.pointsPerEcho);
+  assert.equal(slot.children[0].visible,false);
+  const at=()=>{const m=new T.Matrix4();pool.getMatrixAt(2,m);return pool.localToWorld(new T.Vector3().setFromMatrixPosition(m));};
+  const expected=skin.localToWorld(skin.getVertexPosition(2,new T.Vector3()));
+  assert.ok(at().distanceTo(expected)<1e-6);
+  const alpha=pool.material.opacity;
+  actor.position.z+=1;bone.rotation.z=-.7;ghosts.update(.032);scene.updateMatrixWorld(true);
+  assert.ok(at().distanceTo(expected)<1e-6);
+  assert.equal(ghosts.stats.active,2);
+  assert.ok(pool.material.opacity<alpha);
+  ghosts.begin();actor.position.x+=.87;ghosts.update(.016);
+  assert.equal(slot.children[0].visible,true);assert.equal(pool.visible,false);
+  assert.equal(slot.children[1].visible,true);
+});
+
 test('emission requires real movement, stays bounded and stops on reset, scene exit and reduced motion',()=>{
   const {actor,scene,preference,ghosts,group}=rig();
   ghosts.begin();

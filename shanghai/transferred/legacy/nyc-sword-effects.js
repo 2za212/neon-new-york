@@ -151,8 +151,14 @@ export function createSwordEffects({parent, bones, data, textures = {}, slashGeo
     if(stats.role==='rapier-skill-1')return new T.Color(...(trail?[.11,.75,.93]:[.30,1.25,1.5]));
     return new T.Color(...(trail?[.21,.68,.77]:[.32,1.15,1.5]));
   };
+  function islandTint(){
+    for(let node=parent;node;node=node.parent){
+      if(node.userData.islandFeedback)return stats.role==='rapier-skill-1'?1:stats.role==='rapier-skill-2'?2:0;
+    }
+    return 0;
+  }
   const material = (map, trail = false) => new T.ShaderMaterial({
-    uniforms: {map: {value: map}, wave: {value: textures.wave}, tint:{value:elementColor(trail)}, age: {value: 0}, opacity: {value: 1}},
+    uniforms: {glyph:{value:islandTint()},map: {value: map}, wave: {value: textures.wave}, tint:{value:elementColor(trail)}, age: {value: 0}, opacity: {value: 1}},
     vertexShader: trail ? trailVertex : vertex,
     fragmentShader: trail
       ? `uniform sampler2D map;uniform vec3 tint; varying vec2 vUv; varying float vFade;

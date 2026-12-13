@@ -1,0 +1,82 @@
+import {expect,it,vi} from 'vitest';
+import * as T from 'three';
+import {createSealStorm,sealWeather} from '../legacy/enemy-system/island-seal-tempest.js';
+import {attackFlow,createIslandGale} from '../legacy/enemy-system/island-gale.js';
+
+const mark={key:'seal/1',x:1.7,z:6.4,kind:'seal',status:'warn'};
+const held={phase:'windup',skill:'seal',progress:.98,time:4,circles:[mark]};
+it('carries the front from the caster past the committed position and cancels on a parry',()=>{
+  const start=attackFlow({...held,progress:.3}),end=attackFlow(held);
+  expect(start.front).toBeLessThan(mark.z-20);
+  expect(end.front).toBeGreaterThan(mark.z);
+  expect(attackFlow({phase:'exposed',circles:[]})).toBeNull();
+  const landing=age=>attackFlow({phase:'active',impacts:[{...mark,age}]});
+  expect(landing(.31).front).toBeGreaterThan(landing(.03).front+6);
+  expect(landing(.31).x).toBe(mark.x);
+  expect(landing(1.3)).toBeNull();
+});
+it('holds pressure across the crest and tracks the leading pearl until deflected',()=>{
+  const tide=(stage,progress)=>attackFlow({bloodTide:{stage,progress,castAge:2}}).power;
+  expect(Math.abs(tide('rising',1)-tide('breaking',0))).toBeLessThan(.04);
+  const first={stage:'flying',launchIn:-.88,z:8,index:0,x:0};
+  const second={...first,launchIn:-.14,z:-17,index:1};
+  expect(attackFlow({orbs:[second,first]}).front).toBe(8);
+  expect(attackFlow({orbs:[{...first,stage:'returning'},second]}).front).toBe(-17);
+});
+it('connects the sleeve and the real projectile, keeps a clear lane and resets the wind',()=>{
+  const root=new T.Group(),gale=createIslandGale(root),stone=vi.fn();
+  const feet=new T.Vector3(0,0,6),hand=new T.Vector3(-21,12,-27);
+  const pearl={stage:'flying',index:0,x:0,z:2,launchIn:-.65};
+  const flow=attackFlow({orbs:[pearl]});
+  expect(flow.front).toBe(2);
+  expect(attackFlow({orbs:[{...pearl,stage:'returning'}]})).toBeNull();
+  const node=root.children[0],matrix=new T.Matrix4();
+  gale.draw(flow,4,feet,{right:hand},stone,false);
+  node.getMatrixAt(0,matrix);
+  expect(new T.Vector3().setFromMatrixPosition(matrix)).toEqual(hand);
+  expect(node.count).toBeGreaterThan(0);
+  expect(node.count).toBeLessThanOrEqual(node.instanceMatrix.count);
+  expect(node.material.depthWrite).toBe(false);
+  for(const [,,y,z] of stone.mock.calls)expect(Number.isFinite(y+z)).toBe(true);
+  for(const [,x,,z] of stone.mock.calls)expect(Math.hypot(x-feet.x,z-feet.z)).toBeGreaterThan(1.39);
+  stone.mockClear();
+  gale.draw(flow,4,feet,null,stone,true);
+  expect(node.visible).toBe(false);expect(stone).not.toHaveBeenCalled();
+  const strike=attackFlow({impacts:[{...mark,age:.21}]});
+  gale.draw(strike,4.3,feet,null,stone,false);
+  expect(stone.mock.calls.some(([kind])=>kind==='rift')).toBe(true);
+  gale.draw(null,4.4,feet,null,stone,false);
+  expect(node.count).toBe(0);
+});
+it('tracks the actual rite and stops on defeat or retirement',()=>{
+  expect(attackFlow({bloodTide:{stage:'rising',castAge:1,progress:.5}}).tone).toBe(2);
+  expect(attackFlow({clasp:{stage:'closing',castAge:2,closure:.5}}).power).toBeGreaterThan(.5);
+  expect(attackFlow({phase:'dying',circles:[mark]})).toBeNull();
+  expect(attackFlow({finished:true,impacts:[{...mark,age:.2}]})).toBeNull();
+});
+it('keeps the eye in the sky until the actual drop and has no impact after an interrupt',()=>{
+  const group=new T.Group(),weather=createSealStorm(group),dust=vi.fn();
+  const [sky,wake]=group.children;
+  weather.draw(held,false,dust);
+  expect(sky.visible).toBe(true);expect(wake.visible).toBe(false);
+  expect(sky.material.depthWrite).toBe(false);
+  expect(dust).toHaveBeenCalled();
+  expect(sealWeather({...held,phase:'active',elapsed:.1}).pull).toBeLessThan(.7);
+  weather.draw({phase:'exposed',circles:[]},false,dust);
+  expect(sky.visible||wake.visible).toBe(false);
+  dust.mockClear();weather.draw(held,true,dust);
+  expect(dust).not.toHaveBeenCalled();
+  expect(sky.material.uniforms.time.value).toBe(0);
+});
+it('follows the impact on a miss or a bound wrist and retires independently of the old floor crack',()=>{
+  const group=new T.Group(),weather=createSealStorm(group),m=new T.Matrix4(),dust=vi.fn();
+  const [sky,wake]=group.children;
+  const frame=(age,wrist)=>weather.draw({phase:'active',time:5+age,impacts:[{...mark,age}],wrist},false,dust);
+  frame(.03);wake.getMatrixAt(0,m);
+  expect(m.elements[12]).toBeCloseTo(mark.x);expect(m.elements[14]).toBeCloseTo(mark.z);
+  const size=m.elements[0];
+  frame(.33,{stage:'bound'});wake.getMatrixAt(0,m);
+  expect(m.elements[0]).toBeGreaterThan(size);
+  expect(sky.visible).toBe(false);expect(wake.visible).toBe(true);
+  frame(1.3);expect(wake.count).toBe(0);
+});

@@ -1,4 +1,10 @@
 import * as T from 'three';
+import {createIslandFracture} from './island-fracture.js';
+import {createIslandStrikePose} from './island-strike-pose.js';
+import {heartTrails} from './island-heart.js';
+import {impactRank} from './island-damage.js';
+import {sealWeather} from './island-seal-tempest.js';
+import {attackFlow} from './island-gale.js';
 import {createIslandHorizon} from './island-horizon.js';
 import {CAVE_LAYOUT} from './memory-cave-layout.mjs';
 
@@ -9,7 +15,7 @@ const accents={
   'skill-1':ice,'skill-2':thunder,'skill-3':'#ff894b',
   'rapier-skill-1':ice,'rapier-skill-2':'#ff9042','rapier-skill-3':gold,
   'slash-1':gold,'slash-2':gold,'slash-3':gold,punch:gold,'charged-punch':gold,
-  thunder,rift:'#ff76a2',flare:'#ff8a48',gravity:'#ad96ff',fist:gold,palm:jade,sword:ice,
+  thunder,rift:'#ffbe68',flare:'#ff8a48',gravity:'#ad96ff',fist:gold,palm:jade,sword:ice,
 };
 
 function paint(size,draw){
@@ -83,13 +89,26 @@ function stoneWash(scene){
     time:{value:0},phase:{value:0},progress:{value:0},glyph:{value:0},isActive:{value:0},shape:{value:0}};
   land.material=new T.ShaderMaterial({uniforms,side:T.DoubleSide});
   land.material.userData.effectFamily='island-stone';
-  function draw(time,feet,burst,state,bladeGlow){
+  function draw(time,feet,burst,state,bladeGlow,reduced,flow){
+    const storm=sealWeather(state);
+    uniforms.fill??={value:0};uniforms.pale??={value:0};
+    uniforms.veil??={value:0};uniforms.seed??={value:0};
+    uniforms.fill.value=(storm?.pull??0)*(reduced?.29:1);
+    uniforms.pale.value=!reduced&&storm&&storm.age>=0?storm.age+1:0;
+    uniforms.veil.value=storm?.x??0;uniforms.seed.value=storm?.z??0;
+    uniforms.authored??={value:0};uniforms.strokeFraction??={value:0};
+    uniforms.spread??={value:0};uniforms.arcDepth??={value:0};
+    uniforms.authored.value=flow?.power??0;
+    uniforms.strokeFraction.value=flow?.front??0;
+    uniforms.spread.value=flow?.tone??0;
+    uniforms.arcDepth.value=flow&&flow.age>=0?1:0;
+    if(flow){uniforms.veil.value=flow.x;uniforms.seed.value=flow.z;}
     uniforms.time.value=time;
     uniforms.a.value.copy(feet);
     uniforms.b.value.copy(burst?.to??feet);
     uniforms.phase.value=burst?Math.max(0,time-burst.start):2;
     uniforms.glyph.value=burst?.role==='skill-2'?2:burst?.role==='skill-1'?1:0;
-    uniforms.progress.value=state?.flash??0;
+    uniforms.progress.value=state?.lastBossHit?.atWrist?0:(state?.flash??0)*Math.min(1,(state?.lastBossHit?.amount??24)/23);
     uniforms.isActive.value=bladeGlow;
     uniforms.shape.value=state?.phase==='windup'?state.progress:0;
   }
@@ -168,34 +187,11 @@ export function createIslandFeedback(scene,avatar,audio){
   const heel=glow('脚底接触','#081426',.93,.54,soft,true,true);
   const foot=glow('运气',ice,2.2,2.2,seal,true);
   const palm=[glow('左掌',ice,1.06,1.06),glow('右掌',ice,1.06,1.06)];
-  const spine=avatar.group.getObjectByName('spine_02')??avatar.group.getObjectByName('spine_01');
-  const baseRotation=new T.Quaternion(),accentRotation=new T.Quaternion(),axis=new T.Vector3();
-  let accented=false;
-  // Remove the previous render-only offset before the mixer samples the next
-  // frame. Never write these rotations back into a clip or into movement.
-  function restorePose(){
-    if(accented)spine.quaternion.copy(baseRotation);
-    accented=false;
-  }
-  function accentPose(pose){
-    if(!spine?.parent||!pose||avatar.weapon==='rapier')return;
-    const {role,contact,age,heading}=pose;
-    const incoming=role==='hurt',casting=['skill-1','skill-2','skill-3','palm','thunder','punch','charged-punch','sword'].includes(role);
-    if(!incoming&&!casting)return;
-    const windup=Math.sin(Math.PI*sat(age/Math.max(.001,contact)));
-    const snap=Math.sin(Math.PI*sat((age-contact+.075)/.29));
-    const tilt=incoming?-.125*Math.sin(Math.PI*sat(age/.26)):snap*.122-windup*.078;
-    if(Math.abs(tilt)<.001)return;
-    baseRotation.copy(spine.quaternion);
-    spine.parent.getWorldQuaternion(accentRotation).invert();
-    axis.set(Math.cos(heading),0,-Math.sin(heading)).applyQuaternion(accentRotation);
-    spine.quaternion.premultiply(accentRotation.setFromAxisAngle(axis,tilt));
-    accented=true;
-  }
+  const {accentPose,restorePose}=createIslandStrikePose(avatar);
   const handBones=['hand_l','hand_r'].map(name=>avatar.group.getObjectByName(name));
   const light=new T.PointLight(ice,0,4.6,2);light.name='术光';root.add(light);
-  const rim=new T.DirectionalLight('#94dfff',1.38);
-  rim.position.set(5,7,-11);rim.name='人物冷轮廓光';root.add(rim);
+  const heart=heartTrails(root,{streaks,glow,show,paint});
+  const fracture=createIslandFracture(root,audio,{glow,show});
   const bodyTrail=streaks(root,72,'手势与遁影');
   const release=streaks(root,360,'冰屑与雷丝');
   const pulse=glow('术式余辉',ice,2.86,2.74);
@@ -203,7 +199,7 @@ export function createIslandFeedback(scene,avatar,audio){
   const sparks=streaks(root,54,'接触碎光');
   const flash=glow('接触闪光',gold,2.4,2.4);
   const flare=glow('接触芒',gold,4,.18);
-  const mist=glow('神念雾障','#192942',27,16,soft,false,true);
+  const mist=glow('神念雾障','#101e2c',31,18,soft,false,true);
   mist.renderOrder=3;
   const vein=streaks(root,192,'引雷·电晕');
   const arcBloom=streaks(root,50,'引雷·离子辉光');
@@ -216,26 +212,78 @@ export function createIslandFeedback(scene,avatar,audio){
   const piece=new T.Object3D();
   root.add(debris);
   const branch=new T.Vector3(),fork=new T.Vector3();
-  const core=glow('灵台回击',jade,16,16);
-  const answer=glow('返照·碎金',gold,33,33,seal);
-  const shatter=streaks(root,48,'返照·裂隙');
+  const core=glow('灵台回击',jade,10,10);
+  const answer=glow('返照·碎金',gold,11,1.3);
+  const shatter=streaks(root,16,'返照·裂隙');
   const evadeWind=glow('踏虚',jade,2,2,seal,true);
   const palms=[glow('起势·左',jade,11,11),glow('起势·右',jade,11,11)];
   const orbLights=Array.from({length:7},()=>glow('返心珠·来势',gold,3.2,3.2));
   const orbTrail=streaks(root,24,'返心珠·回光');
-  const a=new T.Vector3(),b=new T.Vector3(),p=new T.Vector3(),blade=new T.Vector3();
+  const returnPath=streaks(root,128,'返心珠·破云');
+  const a=new T.Vector3(),b=new T.Vector3(),p=new T.Vector3(),blade=new T.Vector3(),across=new T.Vector3();
   const hands=[new T.Vector3(),new T.Vector3()];
   const history=[];
   let prior=null,burst=null,hit=null,lastTime=0,shoulder=0,lastReply=0;
+  let lens=0,kick=0,lastCue=null,groundView=0,wristCue=null;
+  let drawBack=0,thump=0;
+  const playerFeet=new T.Vector3();
+  let impulseAt=-Infinity,impulseStrength=0;
+  const wristSounds={bound:'sealChain',windup:'jadeBreak',sweep:'sleeveSweep'};
+  const reactionSounds={rift:'riftCut',steam:'steamBreak',shatter:'iceBreak',iceBurst:'iceBreak',counter:'heartBreak',
+    thunder:'heartBreak',emberBreak:'emberBreak',tideReturn:'tideBreak',sparkLink:'sparkHit',sparkBreak:'heartBreak'};
+  let previousRealm=null,riteKey=null,wardHeard=false,waveHeard=false,ignited=0;
+  const jumpCues=new Set();
+  let fadeHeard=false;
+  function soundRite(state){
+    if(state.phase==='dying'){
+      if(!fadeHeard)audio?.play?.({kind:'spiritFade',strength:.79});
+      fadeHeard=true;
+      return;
+    }
+    // Moving back across the live edge can briefly reopen the cue window.
+    // One flame must never ask for a second jump.
+    const surge=state.surge;
+    if(!surge)jumpCues.clear();
+    if(surge?.jumpNow&&surge.inRange!==false&&surge.fireKey!=null&&!jumpCues.has(surge.fireKey)){
+      jumpCues.add(surge.fireKey);
+      audio?.play?.({kind:'surgeJump',strength:.79});
+    }
+    if(state.realm!==previousRealm){
+      if(previousRealm&&state.realm&&state.realm!=='calm')audio?.play?.({kind:'realmShift',strength:.67});
+      previousRealm=state.realm;
+    }
+    const tide=state.bloodTide,clasp=state.clasp,key=tide?.key??clasp?.key??null;
+    if(key!==riteKey){
+      riteKey=key;wardHeard=waveHeard=false;ignited=0;
+    }
+    if(tide?.primed&&!wardHeard){
+      wardHeard=true;audio?.play?.({kind:'wardSeal',strength:.78});
+    }
+    if(tide?.stage==='impact'&&!waveHeard){
+      waveHeard=true;audio?.play?.({kind:'tideRush',strength:tide.absorbed?.67:1});
+    }
+    if(clasp?.stage==='closing'){
+      const count=clasp.sparks.reduce((n,s)=>n+Number(s.stage!=='ground'),0);
+      if(count>ignited){
+        ignited=count;audio?.play?.({kind:'sparkLift',strength:.68});
+      }
+    }
+  }
   function reset(){
     restorePose();
+    fracture.reset();
+    heart.reset();impulseAt=-Infinity;impulseStrength=0;
+    lens=kick=groundView=drawBack=thump=0;lastCue=wristCue=null;
+    previousRealm=riteKey=null;wardHeard=waveHeard=fadeHeard=false;ignited=0;jumpCues.clear();
     history.length=0;prior=burst=hit=null;lastTime=shoulder=lastReply=0;
-    for(const n of root.children)n.visible=n===rim;
+    for(const n of root.children)n.visible=false;
   }
-  function contact(at,height,orb){
+  function contact(at,height,orb,element){
+    fracture.contact(new T.Vector3(at.x,at.y+height*.5,at.z),orb,element);
     hit={at:new T.Vector3(at.x,at.y+height*.6,at.z),color:orb?gold:jade,start:null};
   }
-  function hurt(at){
+  function hurt(at,source,skill){
+    fracture.hurt(at,source,skill);
     hit={at:new T.Vector3(at.x,at.y+.95,at.z),color:'#ff6038',start:null};
   }
 
@@ -254,7 +302,7 @@ export function createIslandFeedback(scene,avatar,audio){
     const until=pose?pose.contact-pose.age:Infinity;
     const energy=ink?sat(pose.age*9)*sat(1+until*2.2):0;
     const charge=energy*sat(1.3-until*1.46);
-    const heavy=role?.includes('skill')||['thunder','sword','gravity','flare','palm'].includes(role);
+    const heavy=role?.includes('skill')||['rift','thunder','sword','gravity','flare','palm'].includes(role);
     p.set(feet.x,.026,feet.z);
     show(foot,p,heavy?.67*energy:0,ink);
     const evadeAge=evade?sat(pose.age/pose.duration):1;
@@ -275,14 +323,14 @@ export function createIslandFeedback(scene,avatar,audio){
       history.length=Math.min(history.length,16);
     }
     bodyTrail.begin(ink||jade);
-    const span=evade?.24:.16;
+    const span=evade?.22:tip?.106:.135;
     for(let i=1;i<history.length&&!reduced;i++){
       const life=1-(t-history[i].t)/span;
       if(life<=0)break;
       for(let j=0;j<2;j++){
         a.copy(history[i-1].pair[j]);b.copy(history[i].pair[j]);
         if(a.distanceToSquared(b)>2.8)continue;
-        bodyTrail.add(a,b,life*(evade?.043:.029));
+        bodyTrail.add(a,b,life*(evade?.043:tip&&j===1?.046:.024));
         if(evade){a.y+=.15;b.y+=.15;bodyTrail.add(a,b,life*.016);}
       }
     }
@@ -307,10 +355,15 @@ export function createIslandFeedback(scene,avatar,audio){
 
     // Only accent the attack's existing impact frame. No input, target or hit
     // is synthesized here. Interrupting the animation cancels its windup.
+    if(pose?.heart&&role==='thunder'&&(fresh||prior.age<pose.contact)&&until<=0){
+      audio?.play?.({kind:'thunderCast',strength:.89});
+    }
     if(pose&&(fresh||prior.age<pose.contact)&&until<=0&&role?.startsWith('skill-')){
       const angle=pose.heading,dir=new T.Vector3(Math.sin(angle),0,Math.cos(angle));
       const to=pose.impact??new T.Vector3().copy(feet).addScaledVector(dir,pose.range);
-      burst={start:t+until,role,ink,dir,to,hand:hands[1].clone(),from:new T.Vector3().copy(feet),width:pose.width};
+      // A directed release owns its entire path, including the landing.
+      // Don't also spawn the old five-metre ice patch below the player.
+      burst=pose.heart?null:{start:t+until,role,ink,dir,to,hand:hands[1].clone(),from:new T.Vector3().copy(feet),width:pose.width};
       if(role!=='skill-3')audio?.play?.({kind:role==='skill-1'?'frostCast':'thunderCast',strength:.66});
     }
     prior=pose;
@@ -319,7 +372,7 @@ export function createIslandFeedback(scene,avatar,audio){
   function drawSpell(t,reduced){
     if(burst&&t-burst.start>.73)burst=null;
     pulse.visible=sigil.visible=false;
-    release.begin(burst?.ink||ice,burst?.role==='skill-1'?1.64:5.2);
+    release.begin(burst?.role==='skill-2'?'#76bbff':burst?.ink||ice,burst?.role==='skill-1'?1.18:4.7);
     vein.begin('#2675ff',reduced?.54:1.64);
     arcBloom.begin('#337fff',reduced?.037:.132);
     footFlare.visible=footSpark.visible=strikeLight.visible=debris.visible=false;
@@ -328,11 +381,11 @@ export function createIslandFeedback(scene,avatar,audio){
       const age=t-start,u=sat(age/.73),fade=(1-u)**2;
       const chilled=role==='skill-1',bolt=role==='skill-2';
       p.copy(to);p.y+=.03;
-      show(sigil,p,fade*(bolt?(reduced?.23:.12):.38),ink);
+      show(sigil,p,fade*(bolt?.14:.38),ink);
       sigil.rotation.z=age*1.25;
       sigil.scale.setScalar(width*(1.75+.35*u));
       p.y+=1.37;
-      show(pulse,p,fade*(reduced?.19:bolt?.87:.46),ink);
+      show(pulse,p,fade*(reduced?.19:bolt?.52:.32),ink);
       // Ice splits outward on the same strip of ground as the original
       // crystals. Lightning branches converge at the end of the palm arc.
       if(chilled){
@@ -360,7 +413,7 @@ export function createIslandFeedback(scene,avatar,audio){
         const echo=age<.129?0:Math.exp(-12*(age-.129));
         const power=reduced?.62*(1-age/.53):Math.min(1,.34*(1-age/.53)+first+echo*.76);
         const seed=age<.129||reduced?4:6;
-        const across=new T.Vector3(-dir.z,0,dir.x);
+        across.set(-dir.z,0,dir.x);
         const strength=power**.67;
         // The guide filament comes from the sampled palm, not the root.
         a.copy(burst.hand);
@@ -376,10 +429,10 @@ export function createIslandFeedback(scene,avatar,audio){
         for(let k=1;k<=46;k++){
           const height=k*.348+.096*Math.sin(k*21.74);
           const spread=Math.min(1,height*.63);
-          const offset=.73*height+spread*(.58*Math.sin(.57*k+seed)+.24*Math.sin(k*9.73+seed)+.12*Math.sin(k*22.7));
+          const offset=.62*height+1.94*(1-Math.exp(-height*.69))+spread*(.58*Math.sin(.57*k+seed)+.24*Math.sin(k*9.73+seed)+.12*Math.sin(k*22.7));
           b.copy(to).addScaledVector(across,offset).addScaledVector(dir,.29*Math.sin(k*7.41));
           b.y+=height;
-          const size=strength*(.128+.051*Math.sin(k*2.06)+.046*spread);
+          const size=strength*(.115+.041*Math.sin(k*2.06)+.025*spread);
           release.add(a,b,size);
           vein.add(a,b,size*2.42);
           arcBloom.add(a,b,size*5.1);
@@ -391,7 +444,7 @@ export function createIslandFeedback(scene,avatar,audio){
             const theta=seed+k*5.3+j*11.42;
             fork.copy(branch).addScaledVector(across,side*(.32+.29*Math.sin(theta)));
             fork.y=Math.max(to.y+.041,branch.y-.246+.36*Math.cos(2.1*theta));
-            release.add(branch,fork,strength*(.054-.005*j));
+            release.add(branch,fork,strength*(.064-.0048*j));
             vein.add(branch,fork,strength*(.14-.014*j));
             branch.copy(fork);
           }
@@ -407,7 +460,7 @@ export function createIslandFeedback(scene,avatar,audio){
           }
         }
         p.copy(to);p.y+=.23;
-        show(footFlare,p,power*(reduced?.35:1),'#badfff');
+        show(footFlare,p,power*(reduced?.22:.58),'#86caff');
         show(footSpark,p,power*.94,'#ebfcff');
         strikeLight.visible=true;strikeLight.position.copy(p);strikeLight.position.y+=1.2;
         strikeLight.intensity=power*(reduced?1.2:9);
@@ -448,7 +501,7 @@ export function createIslandFeedback(scene,avatar,audio){
       const f=sat((t-hit.start)/.39);
       show(flash,hit.at,(1-f)**3*(reduced?.31:.86),hit.color);
       show(flare,hit.at,(1-f)**4*(reduced?0:.89),hit.color);
-      for(let i=0;i<45;i++){
+      for(let i=0;i<23;i++){
         const angle=i*2.4,r=(.15+Math.sqrt(f)*1.44)*(.65+.38*Math.sin(i*7));
         a.set(Math.cos(angle)*r,Math.sin(angle)*r-.37*f*f,.51*Math.sin(i*29)*r).add(hit.at);
         b.copy(a).lerp(hit.at,.24*(1-f));
@@ -462,74 +515,166 @@ export function createIslandFeedback(scene,avatar,audio){
   function drawSpirit(t,state,sockets,reduced){
     const charge=state?.phase==='windup'?state.progress:0;
     const live=state&&sockets&&!state.finished;
+    const wrist=live&&state.wrist;
+    const cue=wrist?wrist.key+'/'+wrist.stage:null;
+    if(cue!==wristCue){
+      wristCue=cue;
+      const kind=wristSounds[wrist?.stage];
+      if(kind)audio?.play?.({kind,strength:kind==='jadeBreak'?1:.83});
+    }
     mist.visible=core.visible=answer.visible=false;
-    shatter.begin(gold);
+    shatter.begin("#ffbd6b",1.97);
     for(const node of palms)node.visible=false;
     for(const node of orbLights)node.visible=false;
-    orbTrail.begin(state?.returnOrb?gold:jade);
+    orbTrail.begin(jade);returnPath.begin('#ffd780',3.06);
     if(live){
       const {origin,phase,progress}=state;
+      soundRite(state);
       const fade=phase==='forming'?progress:phase==='dying'?1-progress:1;
       p.copy(sockets.eyes??origin);
       p.x+=1.18*Math.sin(t*.84);p.y+=.5*Math.cos(t*.55);p.z+=2.8;
-      show(mist,p,(.83-.16*charge)*fade);
-      show(core,sockets.core,fade*(.12+charge*.22+state.flash*(reduced?.17:.67)),state.flash>0?gold:jade);
+      show(mist,p,(.71-.15*charge)*fade);
+      const contact=state.lastBossHit;
+      const tint=state.opening?gold:state.comboMark?ice:state.enraged?'#ff9f61':jade;
+      const flash=contact?.atWrist?0:state.flash;
+      const heartFocus=state.wrist?.stage==='bound'||state.wrist?.stage==='windup'?0:
+        state.wrist?.stage==='trace'?1-sat(state.wrist.progress*2):phase==='dying'?1-sat(progress*6):1;
+      show(core,sockets.core,fade*heartFocus*(.084+charge*.11+flash*(reduced?.105:.23)),tint);
       if(state.hitSerial>lastReply){
         lastReply=state.hitSerial;
-        audio?.play?.({kind:'returnBell',strength:.91});
+        const kind=reactionSounds[contact?.reaction]??(contact&&contact.amount<24?'heartTap':'returnBell');
+        if(phase!=='dying'&&contact?.reaction!=='wristBreak'){
+          const strength=kind==='emberBreak'?.84:impactRank(contact)===3?.99:
+            Math.min(.94,.23+(contact?.amount??24)*.037+(contact?.finisher?.16:0));
+          audio?.play?.({kind,strength});
+        }
       }
-      if(state.flash>0){
-        const f=state.flash;
-        p.copy(sockets.core);p.z+=2.35;
-        show(answer,p,f*(reduced?.13:.75),gold);
-        answer.scale.setScalar(11+24*(1-f));
-        for(let j=0;j<41;j++){
-          const angle=j*2.4,r=(1-f**3)*(6+8*Math.sin(j*3.71)**2);
-          b.set(Math.sin(angle)*r,Math.cos(angle)*r,-1.4*Math.sin(j)).add(p);
-          a.copy(b).lerp(p,.34*f);shatter.add(a,b,.14*f);
+      if(flash>0&&!state.arts?.some(s=>s.key===state.lastBossHit?.key)){
+        // Two torn lips on the breastplate. The hot seam grows into the
+        // darker fault on the body, with no rotating billboard behind it.
+        const f=flash,reach=(reduced?.71:1)*(.33+.67*(1-f**3));
+        p.copy(sockets.core);p.z+=3.48;
+        show(answer,p,f*(reduced?.12:.37),contact?.reaction==='emberBreak'?jade:gold);
+        answer.scale.set(7+6*reach,1.34*f,1);
+        for(const dir of [-1,1]){
+          a.copy(p);
+          for(let j=1;j<=6;j++){
+            const x=dir*j*1.5*reach;
+            const y=x*.56+(.82*Math.sin(j*4.13+dir)+.36*Math.cos(7*j))*reach;
+            b.set(x,y,-.045*j).add(p);
+            shatter.add(a,b,(.26-.031*j)*f);
+            if(j===3||j===4){
+              branch.copy(b);branch.x+=dir*(j-2)*reach;branch.y+=dir*(j===3?2.16:-1.7)*reach;
+              shatter.add(b,branch,.084*f);
+            }
+            a.copy(b);
+          }
         }
       }
       show(palms[0],sockets.left,.69*charge,jade);
       show(palms[1],sockets.right,.69*charge,jade);
       for(const [i,orb] of state.orbs.entries()){
         const returning=orb.stage==='returning',moving=returning||orb.stage==='flying';
-        const canCounter=state.targets.some(target=>target.key===orb.key);
+        const canCounter=state.canCounter!==false&&state.targets.some(target=>target.key===orb.key);
         const lamp=orbLights[i];if(!lamp)continue;
+        if(canCounter&&orb.key!==lastCue){
+          lastCue=orb.key;audio?.play?.({kind:'parryCue',strength:.72});
+        }
         const accent=returning||canCounter?gold:jade;
-        show(lamp,orb,moving?.68:.19+.2*orb.progress,accent);
-        lamp.scale.setScalar(canCounter?1.97:returning?4.7:3.55);
+        show(lamp,orb,moving?(canCounter?.51:.38):.13+.13*orb.progress,accent);
+        lamp.scale.setScalar(canCounter?1.97:returning?4.7:2.79);
         if(!moving)continue;
+        if(returning){
+          for(let strand=-1;strand<=1;strand++){
+            a.copy(orb);
+            for(let j=1;j<=16;j++){
+              const f=j/16,theta=8*f-11*t;
+              b.lerpVectors(orb,orb.from,f*.42);
+              b.x+=Math.cos(theta)*strand*f*.71;
+              b.y+=Math.sin(theta)*strand*f*.54;
+              returnPath.add(a,b,(1-f)*(strand?.054:.178));a.copy(b);
+            }
+          }
+          continue;
+        }
         b.copy(orb);
         for(let j=1;j<=3;j++){
-          a.copy(b).lerp(orb.from,.048);
-          orbTrail.add(a,b,(4-j)*(returning?.075:.035));b.copy(a);
+          a.copy(b).lerp(orb.from,.022);
+          orbTrail.add(a,b,(4-j)*.035);b.copy(a);
         }
       }
     }
-    orbTrail.end();shatter.end();
+    orbTrail.end();returnPath.end();shatter.end();
   }
   function draw(time,feet,pose,state,sockets,reduced=false){
     if(time<lastTime)reset();
-    const sideView=pose?.role==='skill-1'||pose?.role==='skill-2'||pose?.role==='skill-3';
-    const casting=sideView||burst&&time-burst.start<.29;
-    const target=!casting||reduced?0:1;
-    shoulder=T.MathUtils.damp(shoulder,target,target?8.8:5.8,Math.min(.05,time-lastTime));
+    const sideView=pose?.heart||pose?.role==='skill-1'||pose?.role==='skill-2'||pose?.role==='skill-3';
+    const flying=state?.arts?.some(s=>s.age<s.duration+.106&&!s.skill?.startsWith('rapier'));
+    const casting=sideView||flying||burst&&time-burst.start<.29;
+    const threat=state?.circles?.find(m=>m.status==='warn');
+    const aimDanger=state?.targets?.some(t=>t.id==='orb')||state?.circles?.some(m=>m.status==='warn'&&m.progress>.68);
+    // Never pan across an incoming parry, or zoom the aim ray. Reserve the
+    // strongest lens accent for a confirmed break and the pursuing cut.
+    const settling=state?.phase==='dying'||state?.phase==='dead';
+    const target=settling||aimDanger||state?.wrist?0:casting?.73:pose?.role?.startsWith('rapier-skill-')?.46:0;
+    const dt=Math.min(.05,time-lastTime);
+    const flow=reduced?null:attackFlow(state);
+    // Incoming pearls and jumping cues keep the existing parry framing.
+    // A heavy landing reaches the camera after it reaches the ground.
+    const heavy=flow&&(flow.kind==='seal'||flow.kind==='pillar');
+    const strength=heavy&&flow.age<0?flow.power*(flow.kind==='seal'?1:.39):0;
+    drawBack=reduced||settling?0:T.MathUtils.damp(drawBack,strength,strength?7:12,dt);
+    const arrival=heavy?flow.age-Math.hypot(feet.x-flow.x,feet.z-flow.z)/32:-1;
+    thump=arrival>=0&&arrival<.52?Math.sin(arrival*27)*Math.exp(-8.2*arrival)*flow.power:0;
+    // Leave a margin below the heel so a player can see the boundary
+    // move behind them. Hold the framing between consecutive impacts.
+    const searching=state?.clasp?.stage==='closing'||state?.bloodTide&&!state.bloodTide.absorbed;
+    // Hold one stable ground view for the entire train of waves instead
+    // of dipping the camera again each time the jump cue sounds.
+    const surgeFloor=state?.surge?(state.surge.stage==='punish'?.57:.78):0;
+    // The warning decal retires on impact, but the hand is still a live
+    // target. Keep both heels and the low sweep in the same frame.
+    const wrist=state?.wrist;
+    const wristFloor=wrist?.stage==='bound'?.61:wrist?.stage==='windup'||wrist?.stage==='sweep'?.78:0;
+    const floor=settling?0:wristFloor|| (threat?.kind==='pillar'?1:threat?.kind==='seal'?.61:searching?.74:
+      state?.bloodTide?.stage==='impact'?.56:surgeFloor);
+    groundView=reduced?0:T.MathUtils.damp(groundView,floor,floor?8:4.5,dt);
+    shoulder=reduced?0:T.MathUtils.damp(shoulder,floor?0:target,target&&!floor?8.8:6.5,dt);
+    const reward=state?.lastBossHit,age=reward?state.time-reward.at:Infinity;
+    const breach=state?.opening;
+    const open=breach&&!aimDanger?sat(breach.remaining/.46):0;
+    const focus=state?.arts?.some(a=>a.type==='rift'&&!a.hit);
+    lens=reduced?0:T.MathUtils.damp(lens,settling?0:focus?1:open*.67,settling?4.5:focus?13:6,dt);
+    // One directional recoil per major contact. A weaker follow-up tick
+    // cannot erase a break, and an incoming dodge or parry takes priority.
+    const emphasis=[0,.17,.54,reward?.reaction==='rift'?1.47:1.21][impactRank(reward)];
+    if(age>=0&&age<.14&&reward.at!==impulseAt&&
+        (state.time-impulseAt>.17||emphasis>=impulseStrength)){
+      impulseAt=reward.at;impulseStrength=emphasis;
+    }
+    const recoil=(state?.time??0)-impulseAt;
+    kick=reduced||settling||aimDanger||recoil<0||recoil>.32?0:
+      Math.sin(recoil*36)*Math.exp(-recoil*11)*impulseStrength;
     lastTime=time;
     restorePose();
-    if(!reduced)accentPose(pose);
+    if(!reduced)accentPose(pose,state?.vaultProgress);
     drawActor(time,feet,pose,reduced);
     drawSpell(time,reduced);
     drawSpirit(time,state,sockets,reduced);
+    playerFeet.copy(feet);
+    heart.draw(state,sockets,reduced);
+    fracture.draw(time,state,sockets,feet,reduced,flow);
     const bladeEnergy=pose?.role?.startsWith('rapier-')?Math.exp(-Math.abs(pose.age-pose.contact)*8):0;
-    const bladeGlow=pose?.role==='rapier-skill-2'?-bladeEnergy:bladeEnergy;
-    stone.draw?.(reduced?0:time,feet,burst,state,bladeGlow);
-    const skyFlash=burst?.role==='skill-2'?Math.max(0,1-(time-burst.start)*3.4):0;
-    horizon.draw(time,state,reduced,skyFlash);
+    const beam=state?.arts?.reduce((peak,shot)=>Math.max(peak,(shot.type==='lightning'?1.21:shot.type==='frost'?.78:0)*sat(1-shot.age*2.3)),0)??0;
+    const bladeGlow=pose?.role==='rapier-skill-2'?-bladeEnergy:Math.max(beam,bladeEnergy);
+    stone.draw?.(reduced?0:time,feet,burst,state,bladeGlow,reduced,flow);
+    const skyFlash=burst?.role==='skill-2'?sat(1-(time-burst.start)*3.4):sat(beam-.55);
+    horizon.draw(time,state,reduced,skyFlash,flow);
   }
   function dispose(){
     restorePose();
     root.removeFromParent();delete scene.userData.islandFeedback;
-    stone.dispose?.();horizon.dispose();
+    stone.dispose?.();horizon.dispose();heart.dispose();
     const geometry=new Set();
     for(const node of root.children){
       if(node.isMesh)geometry.add(node.geometry);
@@ -541,14 +686,41 @@ export function createIslandFeedback(scene,avatar,audio){
   }
   reset();
   // Draw-only offset. Never change the ray used by the aiming guide.
-  function frame(camera,aiming){
-    if(aiming||shoulder<.003)return;
+  function frame(camera,aiming,distance=7.64){
+    if(aiming||(shoulder<.003&&groundView<.003&&lens<.003&&Math.abs(kick)<.003&&drawBack<.003&&Math.abs(thump)<.003)){
+      heart.frame(camera,playerFeet);return;
+    }
     const width=Math.min(1,camera.aspect/1.48);
     const scale=width*shoulder;
-    camera.translateX(3.65*scale);
-    camera.rotateY(.139*scale);
-    camera.rotateX(-.027*scale);
+    // Respect zoom, portrait view and close shots. The aiming camera is never moved.
+    if(groundView>.003){
+      const w=groundView*width*Math.min(1,distance/6);
+      camera.translateZ(.86*w);
+      camera.translateY(.42*w);
+      camera.rotateX(-.11*w);
+    }
+    camera.translateX(Math.min(4.68,.608*distance)*scale);
+    camera.rotateY(.155*scale);
+    camera.rotateX(-.023*scale);
+    if(drawBack>.003||Math.abs(thump)>.003){
+      const weight=width*Math.min(1,distance/6);
+      camera.translateZ((.58*drawBack+.57*thump)*weight);
+      camera.translateY((-.19*drawBack-.21*thump)*weight);
+      camera.rotateX((.018*drawBack-.029*thump)*weight);
+      camera.fov+=(drawBack*3.35+thump*3.15)*weight;
+      camera.updateProjectionMatrix();
+    }
+    if(lens>.003||Math.abs(kick)>.003){
+      // Strength tracks the actual camera heading so a free-look player
+      // inspecting the island doesn't get a sudden punch-in behind them.
+      camera.getWorldDirection(across);
+      const forward=T.MathUtils.smoothstep(-across.z,.5,.95)*width;
+      camera.fov-=forward*(lens*4.35-kick*2.7);
+      camera.rotateX(-forward*(lens*.023+kick*.013));
+      camera.updateProjectionMatrix();
+    }
     camera.updateMatrixWorld();
+    heart.frame(camera,playerFeet);
   }
   return {draw,hurt,contact,restorePose,reset,dispose,frame};
 }
