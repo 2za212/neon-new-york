@@ -15,7 +15,7 @@ const combatIcons = new Map([
  * Input only: movement is camera-relative, +X right and +Z forward.
  * Read state every frame, then consume() once for look/zoom/jump edges.
  */
-export function createInputs(canvas, {hudRoot,attackLabel = '发掌', punchEnabled = false, combatEnabled = false, mysticSkills = [], artLoadout = createArtLoadout(mysticSkills),onMouseUnlock=()=>{}} = {}) {
+export function createInputs(canvas, {hudRoot,attackLabel = '发掌', punchEnabled = false, combatEnabled = false, mysticSkills = [], artLoadout = createArtLoadout(mysticSkills),strikeOnCapture=()=>false,onMouseUnlock=()=>{}} = {}) {
   if (!canvas || typeof canvas.addEventListener !== 'function') {
     throw new TypeError('createInputs requires the game canvas.');
   }
@@ -271,6 +271,7 @@ export function createInputs(canvas, {hudRoot,attackLabel = '发掌', punchEnabl
     for(const {button,index} of boundArtButtons){
       const skill=artLoadout.skillAt(index),name=artLoadout.title(skill);
       button.disabled=!skill;
+      button.dataset.art=skill?.id??'';
       button.querySelector('span').textContent=name;
       button.setAttribute('aria-label',slotKeys[index]+' · '+name+(skill?.hold?' · 长按瞄准':''));
       button.title=button.getAttribute('aria-label');
@@ -366,7 +367,7 @@ export function createInputs(canvas, {hudRoot,attackLabel = '发掌', punchEnabl
     if (event.pointerType === 'mouse') {
       if(!mouseLook.enabled || (event.button!==0 && event.button!==2))return;
       event.preventDefault();
-      if(mouseLook.engage())return;
+      if(mouseLook.engage()&&!strikeOnCapture())return;
       if(event.button===0 && punchEnabled && !flightMode)state.punch=true;
       return;
     }

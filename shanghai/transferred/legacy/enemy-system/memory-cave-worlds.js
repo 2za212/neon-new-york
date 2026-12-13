@@ -384,7 +384,7 @@ function islandFaults(scene,layout){
 
 function createIslandHall(scene){
   const layout=CAVE_LAYOUT.boss;
-  setLighting(scene,'#444d64',.008,'#e6e2e7',1.43);
+  setLighting(scene,'#294963',.00174,'#ffdfa8',1.33);
   const sky=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
     vertexShader:`varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec3 dir;
@@ -404,9 +404,11 @@ function createIslandHall(scene){
       gl_FragColor=vec4(col,1.);
       #include <colorspace_fragment>
     }`});
+  sky.uniforms.time={value:0};sky.uniforms.phase={value:0};
   sky.userData.effectFamily="island-sky";
-  place(scene,new T.SphereGeometry(125,24,12),sky,0,0,0);
+  place(scene,new T.SphereGeometry(380,40,20),sky,0,0,0);
   const islandMat=rockMat('white',{vertexColors:true,side:T.DoubleSide});
+  const satelliteMat=rockMat('#6a9299',{vertexColors:true,side:T.DoubleSide});
   const main=place(scene,islandGeometry(layout.width,layout.depth,23,0,52),islandMat,0,0,0);
   main.name='浮空主岛';
   islandFaults(scene,layout);
@@ -420,8 +422,9 @@ function createIslandHall(scene){
     [-.48,.25,1.25,22,8,9,.19,-.59],[-1.29,-.2,-.43,15,5,16,.49,-.32]];
   const drifting=satellites.map(([px,py,pz,w,d,depth,rx,rz],i)=>{
     const x=px*layout.width*.5,y=py*layout.depth*.5,z=pz*layout.depth*.5;
-    const island=place(scene,islandGeometry(w,d,depth,i+2,13+i%6),islandMat,x,y,z);
+    const island=place(scene,islandGeometry(w,d,depth,i+2,13+i%6),satelliteMat,x,y,z);
     island.name='虚空碎岛';island.rotation.set(rx,i*1.47,rz);
+    if(pz<-.6)island.scale.setScalar(i===6?.46:.25);
     return {island,x,y,rx,rz,phase:i*2.27};
   });
   // One draw call for all smaller detached pieces. Give them different

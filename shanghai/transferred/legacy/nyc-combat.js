@@ -1,8 +1,10 @@
 import * as T from 'three';
 import {cameraClearance, createMotor} from './nyc-motor.js';
 import {createMysticSkills} from './combat-skills/runtime.js';
+import {legacySkillSpecs} from './combat-skills/legacy-skills.js';
 import {createSwordProjectiles,swordEnergy} from './nyc-sword-projectiles.js';
 import {describeImpact} from './enemy-system/impact.js';
+import {islandCastFocus,castStride} from './island-cast-focus.js';
 import {getSwordAirCut} from './enemy-system/impact-audio.js';
 
 const attacks = {
@@ -40,6 +42,7 @@ const dodges = {
   back:    {x:0,z:-1,unarmed:1.33,rapier:2.30},
 };
 const skills = ['skill-1', 'skill-2', 'skill-3'];
+const thunder=legacySkillSpecs.find(s=>s.id==='thunder');
 const meditation = ['meditate-enter', 'meditate-rise', 'meditate-idle'];
 const maxPlayerHP = 100;
 const npcDamage = 16;
@@ -102,7 +105,7 @@ function travel(action, dt, from, to, meters) {
   return meters * (phase(action.elapsed + dt) - phase(action.elapsed));
 }
 
-export function createCombat({scene, world, motor, avatar, effects, patrolHome, mysticContext, opponents, equipment, onImpact, onSwordRelease, onSwordSwing}) {
+export function createCombat({scene, world, motor, avatar, effects, islandDuel=false, islandSpirit, patrolHome, mysticContext, opponents, equipment, onImpact, onSwordRelease, onSwordSwing}) {
   const home = patrolHome || world.spawn.clone().add(new T.Vector3(0, 0, -3.6));
   const maxNpcHP=patrolHome?96:200, enemyName=patrolHome?'巡检机':'傀儡';
   const npcMotor = createMotor(world, home, 2.25);
@@ -126,19 +129,60 @@ export function createCombat({scene, world, motor, avatar, effects, patrolHome, 
   let action, time, playerHP, npcHP, npcPhase, npcTimer, npcAggro, npcHitTimer, npcFall;
   let comboUntil, queuedCombo, comboNext, heading, lastDamage, lastDamageTimer, weaponMode;
   let encounterEnded;
-  let npcStrikeCount = 0;
+  let npcStrikeCount = 0, swordSeries=0, lightningSerial=0;
   let constraints={speedMultiplier:1,abilityLocked:false,locked:false,dodgeWindowMultiplier:1};
   const hurtPush=new T.Vector3();
   const launchPush=new T.Vector3();
   const dummyTarget={id:'enemy',actor:npc.group,rig:npc.rig,maxHP:maxNpcHP,get hp(){return npcHP;}};
   const targets=opponents??[dummyTarget];
+  if(islandDuel)effects.prepareFrost?.(attacks['skill-1'].range,attacks['skill-1'].width);
   const bladePosition=new T.Vector3();
+  const castingHand=islandSpirit?avatar.group?.getObjectByName('hand_r'):null;
+  // A linked spark / primed tide belongs to the gesture, even after the
+  // first cut consumes the HUD prompt. Ordinary shots still test the lane.
+  function canReachHeart(role,from,yaw,reach,width,series){
+    if(!islandSpirit?.()?.aimedAtHeart(role,from,yaw,series))return false;
+    if(action?.riteAim&&action.role===role&&action.series===series)return true;
+    return !targets.some(target=>{
+      if(!target.hp||target.counterable)return false;
+      const p=target.actor.position,x=p.x-from.x,z=p.z-from.z,r=target.hitRadius??0;
+      const along=x*Math.sin(yaw)+z*Math.cos(yaw);
+      return along>=-.22-r&&along<=reach+r&&Math.abs(x*Math.cos(yaw)-z*Math.sin(yaw))<=width+r;
+    });
+  }
+  function quickTarget(skill,yaw){
+    if(!islandDuel)return null;
+    const state=islandSpirit?.()?.getState?.();
+    if(!state?.hp||state.phase==='forming')return null;
+    const from=motor.position;
+    const lock=(kind,point,key)=>({kind,point,key,heading:Math.atan2(point.x-from.x,point.z-from.z)});
+    if(skill===1){
+      const spark=state.clasp?.linkTarget;
+      if(spark)return lock('spark',spark,spark.key);
+      if(state.bloodTide?.primed)return lock('tide',state.origin,state.bloodTide.key);
+    }
+    if(skill==='thunder')return islandCastFocus(state,targets,from,yaw+Math.PI,thunder.range,thunder.radius);
+    if(skill!==1&&skill!==2)return null;
+    const wrist=state.wrist;
+    if(wrist?.stage==='bound'&&wrist.near)return lock('wrist',wrist.point,wrist.key);
+    const blade=weaponMode==='rapier';
+    const spec=blade?swordEnergy['rapier-skill-'+skill]:attacks['skill-'+skill];
+    return islandCastFocus(state,targets,from,yaw+Math.PI,spec.range,spec.width,blade?0:.45);
+  }
+  function directBlade(wave){
+    if(action?.series===wave.series&&action?.emberKey){
+      return islandSpirit()?.releaseArt(wave.skill,wave.origin,wave.heading,wave.finisher,wave.orientation,wave.series,action.emberKey);
+    }
+    if(!canReachHeart(wave.skill,motor.position,wave.heading,wave.spec.range,wave.spec.width,wave.series))return false;
+    return islandSpirit().releaseArt(wave.skill,wave.origin,wave.heading,wave.finisher,wave.orientation,wave.series);
+  }
   // Keep the translucent wake in the world-space group skipped by city AO.
-  const projectiles=createSwordProjectiles({scene:effects.group??scene,world,targets,casterPosition:motor.position,onRelease:onSwordRelease,
+  const projectiles=createSwordProjectiles({scene:effects.group??scene,world,targets,casterPosition:motor.position,onRelease:onSwordRelease,directBlade:islandSpirit?directBlade:null,
     hit:(target,damage,context)=>opponents?damageOpponent(target,damage,context):damageNPC(damage,.32,context)});
 
   const mystic=mysticContext&&createMysticSkills({scene,world,motor,avatar,...mysticContext,
-    enemies:targets,
+    enemies:targets,islandSpirit,quickTarget,castRate:islandDuel?1.69:undefined,
+    onThunder:()=>{if(islandDuel)lightningSerial++;},
     hit:(damage,target,context)=>opponents?damageOpponent(target,damage,context):damageNPC(damage,.42,context),feedback:setDamage,
   });
 
@@ -204,12 +248,19 @@ export function createCombat({scene, world, motor, avatar, effects, patrolHome, 
   }
 
   function begin(role, options = {}) {
-    const duration = avatar.getActionDuration(role);
-    if (!duration || !avatar.playAction(role, options)) return false;
+    const clip = avatar.getActionDuration(role);
+    if(!clip)return false;
+    // Keep mesh animation, the contact marker, sound and delayed effects on
+    // one clock. Do not speed up physics, enemy movement or invulnerability.
+    const speed = !islandDuel ? 1 : skills.includes(role) ? 1.65 :
+      role.startsWith('rapier-skill-') ? 1.42 : slashes.includes(role) ? 1.23 :
+      role==='punch'||role==='charged-punch' ? 1.35 : role==='hurt' ? 1.32 : 1;
+    const duration = clip / speed;
+    if(!avatar.playAction(role,speed===1?options:{...options,duration}))return false;
     if(swordEnergy[action?.role])projectiles.cancelDrawing();
     const span = options.startFraction ?? (options.reverse ? 1 : 0);
-    const recovery = rapierAttacks[role]?.recover ?? 1;
-    action = {role, duration, elapsed: 0, end: options.reverse ? span * duration : duration * recovery,
+    const recovery = rapierAttacks[role]?.recover ?? (islandDuel&&skills.includes(role)?.86:1);
+    action = {role, duration,series:islandDuel&&swordEnergy[role]?++swordSeries:undefined, elapsed: 0, end: options.reverse ? span * duration : duration * recovery,
       reversed: Boolean(options.reverse), loop: Boolean(options.loop), hit: false, hitTargets: new Map(),nextSwing:0};
     return true;
   }
@@ -264,7 +315,7 @@ export function createCombat({scene, world, motor, avatar, effects, patrolHome, 
       to:source?.position??source,heading,incoming:true,heavy:knockdown,killed:!playerHP}));
     if(dot&&playerHP){if(!lastDamageTimer)setDamage('持续伤害中');return true;}
     if(mystic?.action)mystic.stop();
-    if (skills.includes(action?.role) && !action.hit) effects.clear();
+    if (skills.includes(action?.role) && !action.hit && !action.heart) effects.clear();
     clearCombo();
     const attacker=source?.position??source;
     if(Number.isFinite(attacker?.x)&&Number.isFinite(attacker?.z)&&
@@ -350,19 +401,53 @@ export function createCombat({scene, world, motor, avatar, effects, patrolHome, 
     setDamage(npcHP?enemyName+'受到 '+damage+' 点伤害':enemyName+'已击倒 · '+damage+' 点伤害');
   }
 
-  function attack(role,timedCounter=false) {
+  function counterAt(spec,facing){
+    return opponents?.some(target=>{
+      if(!target.counterable||!target.hp)return false;
+      const p=target.actor.position,dx=p.x-motor.position.x,dz=p.z-motor.position.z;
+      const forward=dx*Math.sin(facing)+dz*Math.cos(facing);
+      return forward>0&&Math.abs(dx*Math.cos(facing)-dz*Math.sin(facing))<spec.width+target.hitRadius&&
+        Math.hypot(dx,dz)<=spec.range+target.hitRadius&&Math.abs(p.y-motor.position.y)<=1.05&&clearSight(motor.position,p);
+    })??false;
+  }
+
+  // The HUD and the button use the very same overlap, facing and animation
+  // gate. An early press may meet the pearl during the first 110ms of windup.
+  function counterReady(yaw){
+    if(!islandDuel||!playerHP||!motor.grounded||encounterEnded||constraints.locked||
+       (mystic?.action&&!mystic.canRecover)||action&&dodgeWindow()!=='ready')return false;
+    return counterAt(weaponMode==='rapier'?rapierAttacks['slash-1']:attacks.punch,yaw+Math.PI);
+  }
+
+  function attack(role,timedCounter=false,focus=null) {
     clearCombo();
     const spec=rapierAttacks[role]??attacks[role];
     let contact=0;
-    if(timedCounter&&opponents?.some(target=>{
-      if(!target.counterable||!target.hp)return false;
-      const p=target.actor.position,dx=p.x-motor.position.x,dz=p.z-motor.position.z;
-      const forward=dx*Math.sin(heading)+dz*Math.cos(heading);
-      return forward>0&&Math.abs(dx*Math.cos(heading)-dz*Math.sin(heading))<spec.width+target.hitRadius&&
-        Math.hypot(dx,dz)<=spec.range+target.hitRadius&&Math.abs(p.y-motor.position.y)<=1.05&&clearSight(motor.position,p);
-    }))contact=spec.hits?.[0][0]??spec.hit;
+    if(timedCounter&&counterAt(spec,heading))contact=spec.hits?.[0][0]??spec.hit;
     if(!begin(role,contact?{startFraction:contact}:{}))return;
     action.elapsed=contact*action.duration;
+    // Lock the turn before drawing the first trail. A rapier string uses
+    // this heading for every blade, including the final outward cut.
+    if(focus){
+      const {kind,point}=focus;
+      const gap=Math.hypot(point.x-motor.position.x,point.z-motor.position.z);
+      if(gap>.01)heading=focus.heading;
+      if(kind==='wrist'){
+        action.wristStep=role.endsWith('1')?Math.min(.72,Math.max(0,gap-2.1)):-.36;
+      }else if(kind==='spark'||kind==='tide'){
+        action.riteAim=true;
+        action.heart=true;
+      }else{
+        const blade=swordEnergy[role];
+        const stride=blade?.57:.48;
+        action.stride=Math.min(stride,Math.max(0,gap-1.45));
+        if(kind==='ember'){
+          if(blade){action.emberKey=focus.key;action.heart=true;}
+          else action.aimPoint=new T.Vector3(point.x,motor.position.y,point.z);
+        }
+      }
+    }
+    action.anticipate=islandDuel&&timedCounter&&!contact&&(role==='punch'||role==='slash-1');
     if (skills.includes(role)) {
       let range = spec.range, effectHeading = heading;
       if (role === 'skill-3') {
@@ -381,35 +466,59 @@ export function createCombat({scene, world, motor, avatar, effects, patrolHome, 
           motor.position.z + range * Math.cos(effectHeading),
         );
       }
-      effects.play(role, motor.position, effectHeading, range, spec.width, action.duration * spec.hit);
+      action.heart=!action.aimPoint&&canReachHeart(role,motor.position,effectHeading,range,spec.width);
+      if(!action.heart)effects.play(role, motor.position, effectHeading, range, spec.width, action.duration * spec.hit);
     }
   }
 
   function startDodge(direction,yaw){
     clearCombo();
-    if(begin(`dodge-${direction}`)){
+    if(begin(`dodge-${direction}`,islandDuel?{voxelEcho:true}:undefined)){
       action.yaw=yaw;
       const dodge=dodges[direction];
-      action.dodgeDistance=weaponMode==='rapier'?dodge.rapier:dodge.unarmed;
+      // Clear a 3.3 m final star from its centre with one committed step.
+      action.dodgeDistance=islandDuel?3.75:weaponMode==='rapier'?dodge.rapier:dodge.unarmed;
       heading=yaw+Math.PI;
     }
   }
 
   function clearBufferedDodge(){
-    if(action)action.bufferedDodge=null;
+    if(action){action.bufferedDodge=null;action.guardInput=null;action.jumpQueued=false;}
   }
 
+  function recoveryGate(){
+    if(!islandDuel||!action)return Infinity;
+    const first=rapierAttacks[action.role]?.hits[0][1]??attacks[action.role]?.hit;
+    return first===undefined?Infinity:first*action.duration+.055-action.elapsed;
+  }
   function dodgeWindow(){
     if(encounterEnded||!playerHP||!motor.grounded||constraints.locked||mystic?.action)return 'blocked';
     if(!action)return 'ready';
     if(action.bufferedDodge)return 'buffered';
     const role=action.role;
+    // In the duel a committed sword cut can be traded for defence. Keep
+    // released blades in flight, but surrender the rest of the combo.
+    if(recoveryGate()<=0)return 'ready';
     const canBuffer=role==='hurt'||Object.hasOwn(attacks,role)||Object.hasOwn(rapierAttacks,role);
-    return canBuffer&&action.end-action.elapsed<=dodgeBufferWindow?'buffer':'blocked';
+    return canBuffer&&action.end-action.elapsed<=(islandDuel?.2:dodgeBufferWindow)?'buffer':'blocked';
   }
 
   function choose(input, impulse, yaw) {
     if (!playerHP || !motor.grounded) return;
+    // Remember a defensive tap just before the first blade leaves the hand.
+    // It belongs to this action only. A hit/stun or weapon change discards it.
+    const gate=recoveryGate();
+    if(action?.guardInput&&(impulse.dodge||impulse.punch||impulse.skill||impulse.mystic))action.guardInput=null;
+    if(gate<=0&&action.guardInput){
+      const guard=action.guardInput;
+      action.guardInput=null;
+      if(guard.dodge||guard.punch&&counterReady(yaw))impulse=guard;
+    }
+    if(gate>0&&gate<=.165&&(impulse.dodge||impulse.punch&&counterAt(weaponMode==='rapier'?rapierAttacks['slash-1']:attacks.punch,yaw+Math.PI))){
+      action.guardInput={dodge:impulse.dodge,punch:impulse.punch};
+      queuedCombo=false;
+      return;
+    }
     if(impulse.dodge&&Object.hasOwn(dodges,impulse.dodge)){
       const window=dodgeWindow();
       if(window==='ready'){startDodge(impulse.dodge,yaw);return;}
@@ -419,12 +528,21 @@ export function createCombat({scene, world, motor, avatar, effects, patrolHome, 
         return;
       }
     }
+    if(islandDuel&&!impulse.dodge){
+      const early=action?.anticipate&&action.elapsed<=.11&&!action.bufferedDodge;
+      if((impulse.punch&&counterReady(yaw))||
+        (early&&counterAt(rapierAttacks[action.role]??attacks[action.role],yaw+Math.PI))){
+        heading=yaw+Math.PI;
+        attack(weaponMode==='rapier'?'slash-1':'punch',true);
+        return;
+      }
+    }
     if (action) {
       if(!action.bufferedDodge && impulse.punch && (action.role === 'punch' || slashes.includes(action.role) && action.role !== 'slash-3'))queuedCombo = true;
       return;
     }
     if (impulse.skill) {
-      attack(weaponMode==='rapier'?`rapier-skill-${impulse.skill}`:skills[impulse.skill - 1]);
+      attack(weaponMode==='rapier'?`rapier-skill-${impulse.skill}`:skills[impulse.skill - 1],false,quickTarget(impulse.skill,yaw));
     } else if (impulse.punch) {
       attack(comboUntil>time&&comboNext?comboNext:weaponMode==='rapier'?'slash-1':'punch',true);
     } else if (input.moveX || input.moveZ || impulse.jump)clearCombo();
@@ -439,6 +557,32 @@ export function createCombat({scene, world, motor, avatar, effects, patrolHome, 
       input={};impulse={};
     }
     if(constraints.abilityLocked)impulse={...impulse,mystic:null,skill:null,blockMystic:true};
+    const spirit=islandSpirit?.()?.getState?.();
+    const wrist=spirit?.wrist;
+    if(islandDuel&&motor.grounded&&!constraints.locked){
+      // Give an imminent hazard priority over an unreleased spell. Once
+      // launched, the wave is independent and stays in flight on escape.
+      const escape=impulse.jump||impulse.dodge;
+      const danger=spirit?.surge?.jumpNow||wrist?.broken&&(wrist.stage==='windup'||wrist.stage==='sweep')||
+        spirit?.circles?.some(m=>m.status==='warn'&&m.progress>.19&&
+          Math.hypot(m.x-motor.position.x,m.z-motor.position.z)<=m.radius+.36);
+      if(action&&/^(rapier-)?skill-[12]$/.test(action.role)){
+        const gate=recoveryGate();
+        if(impulse.dodge||impulse.punch||impulse.skill||impulse.mystic)action.jumpQueued=false;
+        if(impulse.jump&&gate>0&&gate<=.17)action.jumpQueued=true;
+        if((escape&&danger)||(impulse.jump||action.jumpQueued)&&gate<=0){
+          const jump=impulse.jump||action.jumpQueued;
+          if(skills.includes(action.role)&&!action.hit&&!action.heart)effects.clear();
+          clearCombo();endAction();
+          if(jump)impulse={jump:true,blockMystic:true};
+        }
+      }
+      if(mystic?.action&&(mystic.canRecover&&(escape||impulse.punch&&counterReady(yaw))||
+        escape&&danger&&mystic.action==='thunder')){
+        mystic.stop();
+        if(impulse.jump)impulse={jump:true,blockMystic:true};
+      }
+    }
     const castMove=mystic?.beforeMove(dt,input,impulse,yaw,
       playerHP>0&&motor.grounded&&!action&&!impulse.dodge&&!impulse.punch&&!impulse.skill&&!impulse.blockMystic);
     if(castMove){clearCombo();return castMove;}
@@ -446,17 +590,38 @@ export function createCombat({scene, world, motor, avatar, effects, patrolHome, 
     if (!action) {
       const strength=Math.max(0,Math.min(1,constraints.speedMultiplier));
       const length=Math.max(1,Math.hypot(input.moveX||0,input.moveZ||0));
-      return {...input,moveX:(input.moveX||0)/length*strength,moveZ:(input.moveZ||0)/length*strength,jump:impulse.jump};
+      const look=wrist?.stage==='bound'&&wrist.near?wrist.point:
+        wrist&&wrist.stage!=='trace'?spirit.origin:null;
+      const turn=look&&!input.moveX&&!input.moveZ&&!impulse.jump;
+      return {...input,moveX:(input.moveX||0)/length*strength,moveZ:(input.moveZ||0)/length*strength,jump:impulse.jump,
+        ...(turn&&{facing:Math.atan2(look.x-motor.position.x,look.z-motor.position.z)})};
     }
     const dodge = action.role.startsWith('dodge-') ? dodges[action.role.slice(6)] : null;
     let x = 0, z = 0;
     if (dodge) {
-      const distance = travel(action, dt, .08, .72, action.dodgeDistance);
+      let distance;
+      if(islandDuel){
+        const ease=t=>1-(1-Math.min(1,t/(action.duration*.69)))**1.65;
+        distance=(ease(action.elapsed+dt)-ease(action.elapsed))*action.dodgeDistance;
+      }else distance=travel(action,dt,.08,.72,action.dodgeDistance);
       // Match the pressed camera-relative direction while the clip faces its
       // local dodge direction, including moving backward without turning around.
       const angle = action.yaw;
       x = distance * (Math.cos(angle) * dodge.x - Math.sin(angle) * dodge.z);
       z = distance * (-Math.sin(angle) * dodge.x - Math.cos(angle) * dodge.z);
+    } else if (action.wristStep!==undefined) {
+      // Move the actual capsule with the planting foot. The motor handles
+      // arena limits and collision, even at a slanted edge of the island.
+      const distance=travel(action,dt,.035,action.wristStep>0?.19:.245,action.wristStep);
+      x=Math.sin(heading)*distance;z=Math.cos(heading)*distance;
+    } else if (action.stride) {
+      const {role,elapsed,duration,stride}=action,markers=rapierAttacks[role]?.hits;
+      const step=castStride(role,(elapsed+dt)/duration,markers)-castStride(role,elapsed/duration,markers);
+      x=Math.sin(heading)*step*stride;z=Math.cos(heading)*step*stride;
+      // Never pull the planted foot back into a warning just cleared.
+      if(spirit?.circles?.some(mark=>mark.status==='warn'&&
+        Math.hypot(motor.position.x+x-mark.x,motor.position.z+z-mark.z)<=mark.radius+.05&&
+        Math.hypot(motor.position.x-mark.x,motor.position.z-mark.z)>mark.radius))x=z=0;
     } else if (action.role === 'knockdown') {
       const decay=Math.exp(-action.elapsed*5);
       x=launchPush.x*decay*dt;z=launchPush.z*decay*dt;
@@ -565,15 +730,34 @@ export function createCombat({scene, world, motor, avatar, effects, patrolHome, 
             const blade=sweep??avatar.getBladePosition?.(bladePosition);
             const remainder=Math.min(dt,action.elapsed-drawAt);
             const showRelease=Boolean(sweep&&avatar.presentBladeRelease);
-            if(projectiles.launch(action.role,heading,motor.position,blade,touched,damage,remainder,showRelease,playbackRate)){
+            if(projectiles.launch(action.role,heading,motor.position,blade,touched,damage,remainder,showRelease,playbackRate,index===spec.hits.length-1,action.series)){
               if(showRelease)avatar.presentBladeRelease(action.role,drawTime,remainder);
             }
           }
-          if(melee)strike({...spec,damage},touched);
+          if(melee&&!action.heart){
+            const close=strike({...spec,damage},touched);
+            if(!close&&!touched.size&&!action.hit&&action.role==='slash-3'){
+              action.hit=true;
+              if(canReachHeart(action.role,motor.position,heading,spec.range,spec.width)){
+                const from=avatar.getBladePosition?.(bladePosition)??bladePosition.copy(motor.position).setY(motor.position.y+1);
+                action.heart=islandSpirit().releaseArt(action.role,from,heading,true);
+              }
+            }
+          }
         });
       } else if (spec && !action.hit && action.elapsed >= action.duration * spec.hit) {
         action.hit = true;
-        strike(spec);
+        if(action.heart){
+          const from=castingHand?.getWorldPosition(bladePosition)??bladePosition.copy(motor.position);
+          if(!castingHand)from.y+=1;
+          action.heart=!!islandSpirit?.()?.releaseArt(action.role,from,heading);
+        }
+        if(islandDuel&&action.role==='skill-2')lightningSerial++;
+        if(!action.heart&&!strike(spec)&&action.role==='charged-punch'&&
+          canReachHeart(action.role,motor.position,heading,spec.range,spec.width)){
+          const from=castingHand?.getWorldPosition(bladePosition)??bladePosition.copy(motor.position).setY(motor.position.y+1);
+          action.heart=islandSpirit().releaseArt(action.role,from,heading,true);
+        }
       }
       const chainReady=queuedCombo&&spec?.chain&&action.elapsed>=action.duration*spec.chain;
       if (!action.loop && (chainReady||action.elapsed>=action.end)) {
@@ -644,11 +828,29 @@ export function createCombat({scene, world, motor, avatar, effects, patrolHome, 
 
   return {beforeMove,update,meditate,reset,finishEncounter,getState,canChangeEquipment,
     get playerHP(){return playerHP;},get maxPlayerHP(){return maxPlayerHP;},
-    receiveDamage,isInvulnerable,clearBufferedDodge,
+    receiveDamage,isInvulnerable,clearBufferedDodge,counterReady,quickTarget,
+    get lightningSerial(){return lightningSerial;},
     setConstraints,
     afterAvatar(yaw,active){mystic?.afterAvatar(yaw,active);},
     interruptMystic(){mystic?.stop();},
+    disposeEffects(){effects.dispose?.();},
     clearSceneEffects(){mystic?.stop();projectiles.clear();if(rapierAttacks[action?.role]){clearCombo();endAction();}},
+    // Read-only animation data for the island renderer. Keep its accents on
+    // the authored contact markers, including the separate hits of a combo.
+    get recoveryLeft(){
+      if(action)return Math.max(0,action.end-action.elapsed);
+      const cast=mystic?.presentation;
+      return cast?Math.max(0,cast.duration-cast.age):Infinity;
+    },
+    get presentation(){
+      if(!action)return mystic?.presentation??null;
+      const {role,elapsed:age,duration}=action;
+      const spec=rapierAttacks[role]??attacks[role];
+      const markers=spec?.hits;
+      const marker=markers?.find(([,end])=>end*duration>=age)??markers?.at(-1);
+      return {role,age,duration,heading,contact:(marker?.[0]??spec?.hit??.35)*duration,
+        range:spec?.range,width:spec?.width,impact:(action.aimPoint??action.impact)?.clone(),heart:action.heart};
+    },
     get skillAiming(){return mystic?.aiming??null;},
   };
 }

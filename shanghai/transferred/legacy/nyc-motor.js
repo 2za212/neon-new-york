@@ -2,6 +2,7 @@ import * as T from 'three';
 
 const clamp = T.MathUtils.clamp;
 export const sprintSpeed = 7.5;
+const vaultLaunch=13, vaultGravity=32;
 
 // Feet coordinates are used throughout. Vertical ranges are checked as well as
 // XZ, so the player can walk under the elevated greenway without an air wall.
@@ -12,6 +13,7 @@ export function createMotor(world, spawn, walkingSpeed = 3.4) {
   const solids = world.colliders || [];
   const solidsNear = world.solidsNear || (() => solids);
   let grounded = true, heading = Math.PI, speed = 0;
+  let vaulting=false;
 
   function groundAt(x, z, limit = Infinity) {
     if (world.ground) return world.ground(x, z, limit);
@@ -87,12 +89,24 @@ export function createMotor(world, spawn, walkingSpeed = 3.4) {
       const blend = 1 - Math.exp(-dt * (grounded ? 15 : 5));
       velocity.x = T.MathUtils.lerp(velocity.x, tx, blend);
       velocity.z = T.MathUtils.lerp(velocity.z, tz, blend);
-      if (input.jump && grounded) { velocity.y = 6.25; grounded = false; }
+      if(input.jump&&grounded){
+        // A committed low sweep is almost two metres high. The island
+        // gives a correctly timed jump the height to physically clear it.
+        vaulting=input.vault===true;
+        velocity.y=vaulting?vaultLaunch:6.25;
+        grounded=false;
+      }
       horizontal(velocity.x * dt, velocity.z * dt);
     }
     const oldY = position.y;
-    velocity.y -= 18 * dt;
-    position.y += velocity.y * dt;
+    if(vaulting){
+      // Integrate the full arc so 20 and 120 Hz clear the same knuckles.
+      position.y+=(velocity.y-.5*vaultGravity*dt)*dt;
+      velocity.y-=vaultGravity*dt;
+    }else{
+      velocity.y-=18*dt;
+      position.y+=velocity.y*dt;
+    }
 
     // Cancel upward movement at the underside of an elevated platform.
     if (velocity.y > 0) {
@@ -118,7 +132,7 @@ export function createMotor(world, spawn, walkingSpeed = 3.4) {
       }
     }
     if (position.y <= floor && velocity.y <= 0) {
-      position.y = floor; velocity.y = 0; grounded = true;
+      position.y = floor; velocity.y = 0; grounded = true; vaulting=false;
     } else grounded = false;
     speed = Math.hypot(velocity.x, velocity.z);
     if (Number.isFinite(input.facing)) {
@@ -137,11 +151,15 @@ export function createMotor(world, spawn, walkingSpeed = 3.4) {
   }
 
   function reset(facing=Math.PI) {
+    vaulting=false;
     position.copy(spawn); velocity.set(0, 0, 0); grounded = true; heading = facing; speed = 0;
     position.y = groundAt(position.x, position.z, spawn.y + .4);
   }
   reset();
-  return { position, velocity, radius, height, update, reset, groundAt, get grounded() { return grounded; } };
+  return {position,velocity,radius,height,update,reset,groundAt,
+    get grounded(){return grounded;},get vaulting(){return vaulting;},
+    get vaultProgress(){return vaulting?clamp((vaultLaunch-velocity.y)/(2*vaultLaunch),0,1):null;}};
+
 }
 
 // Slab intersection for the whole camera segment against expanded world

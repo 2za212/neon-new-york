@@ -5,10 +5,11 @@ import {RenderQueue} from '@forgeax/engine/types';
 import {Transform} from '@forgeax/engine/scene';
 import {Layer,Camera,MeshFilter,MeshRenderer,Instances,Materials,Visibility,VisibilityStateValue,ShadowParticipation,
  CanvasTexture,DirectionalLight,PointLight,SpotLight,Skylight,Fog,FogModeValue,perspective,orthographic,
- setActiveCamera,getActiveCamera,TONEMAP_ACES_FILMIC,Points,PointShapeValue,PointSizeUnitsValue,
+ setActiveCamera,getActiveCamera,TONEMAP_ACES_FILMIC,BLOOM_ENABLED,ANTIALIAS_FXAA,Points,PointShapeValue,PointSizeUnitsValue,
  Lines,LineWidthUnitsValue,LineCapValue} from '@forgeax/engine/render';
 import {createPlaneGeometry} from '@forgeax/engine/geometry';
 import {createColoredInstanceStream} from './instance-colors.ts';
+import {classifyTransferredVertex,deformTransferredGeometry} from './deformations.ts';
 import {identity,lane,floats,nativeTransform,projectGeometry,activeGeometry,mergeProjectedGeometry,geometryRevision,type GeometryLike,type AttributeLike,type MatrixLike,type V3} from './bridge-geometry.ts';
 
 // Structural Three interfaces deliberately keep the bridge renderer-independent.
@@ -47,13 +48,14 @@ export interface ShaderContext {
  geometryMode:'standard'|'telegraph'|'stroke'|'field';assets:AssetRegistry;resolveTexture:(texture:LegacyTexture)=>MaterialValue;
 }
 export interface NativeBridgeOptions {
- cameraEntity?:EntityHandle;activateCamera?:boolean;lights?:boolean;fog?:boolean;
+ cinematic?:boolean;cameraEntity?:EntityHandle;activateCamera?:boolean;lights?:boolean;fog?:boolean;
  resolveShaderMaterial?:(material:LegacyMaterial,node:LegacyNode,context:ShaderContext)=>NativeMaterialBinding|undefined;
  customDeformGeometry?:(material:LegacyMaterial,geometry:GeometryLike,node:LegacyNode,camera:LegacyNode,context:{instanceIndex?:number})=>GeometryLike|undefined;
  actors?:{syncActor(proxy:LegacyNode):unknown;releaseActor(proxy:LegacyNode):void};
 }
 type MeshRecord={handle:AssetHandle<'mesh'>;revision:string;used:number;
- streams?:{layout:string;attributes:Map<AttributeLike,number>};
+ streams?:{layout:string;attributes:Map<AttributeLike,number>;sparkPositions?:ArrayLike<number>};
+ banks?:{layout:string;positions:Float32Array};
  colors?:{stream:NonNullable<ReturnType<typeof createColoredInstanceStream>>;revision:string}};
 type MaterialRecord=NativeMaterialBinding&{signature?:string;used:number;synced?:number;material:LegacyMaterial;node:LegacyNode};
 type Batch={id:EntityHandle;mesh:AssetHandle<'mesh'>;materials:AssetHandle<'material'>[];transforms:number[];used:number;previous?:Float32Array;visible:boolean};
@@ -188,7 +190,13 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
    // Transferred surfaces read deformed positions and varyings directly.
    // A stable topology needs only those changed vertex lanes, not a new asset,
    // regenerated indices and tangents, or a GPU allocation every frame.
-   const streaming=!!custom&&material.isShaderMaterial&&geometryMode==='standard'&&!original!.isInstancedBufferGeometry&&!node.isInstancedMesh;
+   // An attached world-space spark emitter converts authored points back
+   // to local space every tick. Its point size and tint are synced separately.
+   const worldPoints=node.isPoints&&node.userData?.nativeWorldSpace===true;
+   // The built-in deformer owns a new local array each tick, including
+   // paused frames. Retain the last array for a cheap equality check.
+   const sparkPositions=worldPoints&&options.customDeformGeometry===deformTransferredGeometry?custom?.attributes.position?.array:undefined;
+   const streaming=!!custom&&(material.isShaderMaterial||worldPoints)&&geometryMode==='standard'&&!original!.isInstancedBufferGeometry&&!node.isInstancedMesh;
    const channels=streaming?(['position','normal','color','uv','uv1','tangent'] as const).filter(k=>source!.attributes[k]?.count===source!.attributes.position!.count):[];
    const layout=streaming?[source!.attributes.position!.count,original!.index?objectId(original!.index):0,original!.index?.version??0,
     original!.drawRange?.start,original!.drawRange?.count,JSON.stringify(original!.groups??[]),channels.join('/')].join('|'):'';
@@ -200,20 +208,43 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
      if(record.streams.attributes.get(a)===v)continue;
      const size=channel==='color'||channel==='tangent'?4:channel==='position'||channel==='normal'?3:2;
      const values=a.array instanceof Float32Array&&!a.data&&a.itemSize===size?a.array.subarray(0,a.count*size):floats(a,size);
+     const previous=record.streams.sparkPositions;
+     if(channel==='position'&&sparkPositions&&previous&&values.every((v,i)=>v===previous[i]))continue;
      ranges.push({attribute:channel,first:0,values});
     }
     if(ranges.length)assets.writeRange(record.handle,ranges).unwrap();
-    record.streams.attributes=next;record.revision=revision;record.used=frame;return record;
+    record.streams.attributes=next;record.streams.sparkPositions=sparkPositions;
+    record.revision=revision;record.used=frame;return record;
    }
    const projection={mode:geometryMode,uniforms:material.uniforms,world:node.matrixWorld,camera:camera!.matrixWorld,instanceIndex,tint,materialCount:Array.isArray(node.material)?node.material.length:1,grouped:Array.isArray(node.material),
     topology:node.isPoints?'point-list' as const:node.isLineSegments?'line-list' as const:node.isLine?'line-strip' as const:'triangle-list' as const,loop:node.isLineLoop};
-   let content:MeshAsset|undefined;
+   let content:MeshAsset|undefined,bankLayout:string|undefined;
    if(node.isSprite)content=createPlaneGeometry(1,1).unwrap();
    else if(original?.isInstancedBufferGeometry&&!node.isInstancedMesh){
     const inferred=Math.min(...Object.values(original.attributes).filter(attribute=>attribute.isInstancedBufferAttribute).map(attribute=>attribute.count));
     const count=Number.isFinite(original.instanceCount)?original.instanceCount!:inferred;
     if(!Number.isFinite(count)||count<0||count>4096)throw Error('native-instanced-buffer-count-invalid: '+count);
     if(count>1&&!custom)throw Error('native-instanced-vertex-deformer-missing: '+(node.name??material.uuid));
+    // Cloud seeds (uv1) and cinder tints depend only on source attributes.
+    // The camera, clock and palm anchors move vertices, not indices or UVs.
+    // Rebuild on a new source layout, otherwise stream one position lane.
+    const family=custom&&options.customDeformGeometry===deformTransferredGeometry&&!node.userData?.nativeWorldSpace
+     ?classifyTransferredVertex(material):undefined;
+    // A textured cinder would also need its UV-derived tangents rebuilt.
+    if((family==='avatar-mist-banks'||family==='rift-cinders'&&!original.attributes.uv)&&activeSource===original&&Number.isInteger(count)){
+     bankLayout=[family,count,geometryRevision(original),original.index&&objectId(original.index),
+      ...Object.values(original.attributes).map(objectId)].join('/');
+    }
+    if(bankLayout&&record?.banks?.layout===bankLayout){
+     const positions=record.banks.positions;
+     for(let index=0;index<count;index++){
+      const part=index===0?source!:options.customDeformGeometry!(material,original,node,camera!,{instanceIndex:index})!;
+      const values=part.attributes.position!.array!;
+      positions.set(values,index*values.length);
+     }
+     assets.writeRange(record.handle,[{attribute:'position',first:0,values:positions}]).unwrap();
+     record.revision=revision;record.used=frame;return record;
+    }
     const parts:MeshAsset[]=[];
     for(let index=0;index<count;index++){
      const transformed=index===0?source!:options.customDeformGeometry!(material,original,node,camera!,{instanceIndex:index})!;
@@ -224,7 +255,8 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
    if(!content)return;
    if(record){assets.replace(record.handle,content).unwrap();record.revision=revision;}
    else{record={handle:assets.create(content).unwrap(),revision,used:frame};geometries.set(key,record);}
-   if(streaming)record.streams={layout,attributes:new Map(channels.map(k=>{const a=source!.attributes[k]!;return [a,version(a)];}))};
+   record.banks=bankLayout?{layout:bankLayout,positions:new Float32Array((content.attributes.position as Float32Array).length)}:undefined;
+   if(streaming)record.streams={layout,sparkPositions,attributes:new Map(channels.map(k=>{const a=source!.attributes[k]!;return [a,version(a)];}))};
   }
   record.used=frame;return record;
  }
@@ -235,6 +267,20 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
    const r=(right[k]!*cos+up[k]!*sin)*transform.scale[0],u=(-right[k]!*sin+up[k]!*cos)*transform.scale[1];
    matrix[k]=r;matrix[4+k]=u;matrix[8+k]=cm[8+k]!;
    matrix[12+k]=source[12+k]!+r*(.5-(node.center?.x??.5))+u*(.5-(node.center?.y??.5));
+  }
+  // Transparent sleeves don't write depth. Move only tagged readouts
+  // along the view ray for sorting, preserving their projected outline.
+  if(node.userData?.nativeOverlay&&material.depthTest===false&&camera!.isPerspectiveCamera){
+   let depth=0;
+   for(let k=0;k<3;k++)depth+=(cm[12+k]!-matrix[12+k]!)*cm[8+k]!;
+   const front=Math.max(.5,2*(camera!.near??.1));
+   if(depth>front){
+    const ratio=front/depth;
+    for(let k=0;k<3;k++){
+     matrix[k]=matrix[k]!*ratio;matrix[4+k]=matrix[4+k]!*ratio;
+     matrix[12+k]=cm[12+k]!+(matrix[12+k]!-cm[12+k]!)*ratio;
+    }
+   }
   }
   return matrix;
  }
@@ -256,7 +302,7 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
   }
   record.used=frame;return record;
  }
- function addDraw(node:LegacyNode,matrix:ArrayLike<number>,tint?:[number,number,number],instanceIndex?:number,baked?:MeshRecord){
+ function prepareDraw(node:LegacyNode,tint?:[number,number,number],instanceIndex?:number,baked?:MeshRecord){
   const list=Array.isArray(node.material)?node.material:node.material?[node.material]:[];if(!list.length||list.some(m=>m.visible===false))return;
   const shape=baked??nativeGeometry(node,list[0]!,tint,instanceIndex);if(!shape)return;
   const refs=list.map(material=>nativeMaterial(material,node).handle);
@@ -279,7 +325,21 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
     dashSize:material.dashSize??0,gapSize:material.gapSize??0,dashOffset:material.dashOffset??0};
    if(world.get(batch.id,Lines).ok)world.set(batch.id,Lines,data).unwrap();else world.addComponent(batch.id,{component:Lines,data}).unwrap();
   }
+  return batch;
+ }
+ function appendDraw(batch:Batch|undefined,matrix:ArrayLike<number>){
+  if(!batch)return;
   for(let i=0;i<16;i++)batch.transforms.push(Math.fround(matrix[i]!));batch.used=frame;instanceCount++;
+ }
+ function sharesInstanceGeometry(node:LegacyNode){
+  // Custom deformers can read instanceIndex. Only the built-in rigid path
+  // can reuse a draw unconditionally across the live slots of one emitter.
+  if(node.instanceColor||node.userData?.nativeWorldSpace)return false;
+  const material=Array.isArray(node.material)?node.material[0]:node.material;
+  if(!material||mode(material)!=='standard')return false;
+  return !options.customDeformGeometry||(
+   options.customDeformGeometry===deformTransferredGeometry&&classifyTransferredVertex(material)==='identity'
+  );
  }
  function syncLight(node:LegacyNode,shown:boolean){
   let record=lights.get(node);const type=node.type??'';
@@ -325,6 +385,7 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
    perspective({fov:2*Math.atan(Math.tan((next.fov??60)*Math.PI/360)/(next.zoom??1)),aspect:next.aspect??1.6,near:next.near??.05,far:next.far??4000});
   const background=scene?.background as Colour|undefined;
   world.set(cameraEntity,Camera,{...projection,tonemap:TONEMAP_ACES_FILMIC,
+   ...(options.cinematic||scene?.userData?.islandFeedback?{bloom:BLOOM_ENABLED,bloomThreshold:1.02,bloomIntensity:.22,bloomSmoothWidth:.26,bloomRadius:.46,antialias:ANTIALIAS_FXAA}:{}),
    ...(background&&typeof background.r==='number'?{clearColor:[background.r,background.g,background.b,1] as [number,number,number,number]}:{})}).unwrap();
   if(options.activateCamera!==false)setActiveCamera(world,cameraEntity);
  }
@@ -345,6 +406,21 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
   for(const [proxy,last]of actorProxies)if(last!==frame){options.actors?.releaseActor(proxy);actorProxies.delete(proxy);}
   for(const [proxy,record]of attached)if(record.used!==frame)world.set(record.entity,Visibility,visible(false)).unwrap();
  }
+ // Static pools have long gaps between strikes. Prepare the immutable
+ // vertex data on scene entry, without a renderer or a dummy instance.
+ // A skipped frame (including endScene) invalidates the old lease.
+ const poolMeshes=new WeakMap<LegacyNode,{geometry:LegacyNode['geometry'];record:MeshRecord}>();
+ function keepPoolMesh(node:LegacyNode){
+  const material=node.material;
+  if(!node.geometry||node.instanceColor||!material||Array.isArray(material)||material.isShaderMaterial)return;
+  const held=poolMeshes.get(node);
+  if(held&&held.geometry===node.geometry&&held.record.used>=frame-1){
+   held.record.used=frame;
+   return;
+  }
+  const record=nativeGeometry(node,material);
+  if(record)poolMeshes.set(node,{geometry:node.geometry,record});
+ }
  function sync(nextScene:LegacyNode,nextCamera:LegacyNode){
   if(disposed)throw Error('native-bridge-disposed');if(!active)return;scene=nextScene;camera=nextCamera;frame++;visited=meshCount=instanceCount=skippedSkins=0;
   ambientIntensity=ambientSources=0;ambientColour.fill(0);ambientGround.fill(0);
@@ -356,22 +432,35 @@ export function createNativeBridge(world:World,assets:AssetRegistry,options:Nati
    if(attachment){world.set(attachment.entity,Transform,nativeTransform(node.matrixWorld)).unwrap();world.set(attachment.entity,Visibility,visible(shown)).unwrap();attachment.used=frame;}
    if(node.userData?.nativeActor!==undefined){options.actors?.syncActor(node);actorProxies.set(node,frame);if(!options.actors)warnings.add('native-actor-loader-missing:'+node.name);}
    if(node.isLight&&options.lights!==false)syncLight(node,shown);
+   if(node.isInstancedMesh&&node.userData?.nativeKeepGeometry&&(!shown||!node.count))keepPoolMesh(node);
    if(node.isSkinnedMesh){if(node.userData?.nativeActorNode===undefined)skippedSkins++;}
    else if(shown&&node.userData?.nativeActorNode===undefined&&!attachment&&(node.isMesh||node.isSprite||node.isPoints||node.isLine)){
     meshCount++;
     if(node.isInstancedMesh){
      const matrices=node.instanceMatrix?.array,count=Math.min(node.count??0,Math.floor((matrices?.length??0)/16));
      if(count>0&&node.instanceColor&&node.material&&!Array.isArray(node.material)&&!node.material.isShaderMaterial&&node.geometry){
-      const baked=coloredGeometry(node,count);if(baked)addDraw(node,node.matrixWorld.elements,undefined,undefined,baked);
-     }else if(matrices)for(let i=0;i<count;i++){
-      const a=node.matrixWorld.elements,b=matrices,out=instanceTransform,offset=i*16;
-      // A zero-sized instance is the source emitter's inactive particle slot.
-      if(!(b[offset]||b[offset+1]||b[offset+2]||b[offset+4]||b[offset+5]||b[offset+6]||b[offset+8]||b[offset+9]||b[offset+10]))continue;
-      for(let col=0;col<4;col++)for(let row=0;row<4;row++)out[col*4+row]=a[row]!*b[i*16+col*4]!+a[4+row]!*b[i*16+col*4+1]!+a[8+row]!*b[i*16+col*4+2]!+a[12+row]!*b[i*16+col*4+3]!;
-      const c=node.instanceColor?.array,tint=c?[Number(c[i*3]),Number(c[i*3+1]),Number(c[i*3+2])] as [number,number,number]:undefined;
-      addDraw(node,out,tint,i);
+      const baked=coloredGeometry(node,count);if(baked)appendDraw(prepareDraw(node,undefined,undefined,baked),node.matrixWorld.elements);
+     }else if(matrices&&count>0){
+      let batch:Batch|undefined,shared:boolean|undefined;
+      const a=node.matrixWorld.elements,b=matrices,out=instanceTransform;
+      for(let i=0;i<count;i++){
+       const offset=i*16;
+       // A zero-sized instance is the source emitter's inactive particle slot.
+       if(!(b[offset]||b[offset+1]||b[offset+2]||b[offset+4]||b[offset+5]||b[offset+6]||b[offset+8]||b[offset+9]||b[offset+10]))continue;
+       if(!batch||!shared){
+        const c=node.instanceColor?.array,tint=c?[Number(c[i*3]),Number(c[i*3+1]),Number(c[i*3+2])] as [number,number,number]:undefined;
+        batch=prepareDraw(node,tint,i);
+        if(!batch)continue;
+        shared??=sharesInstanceGeometry(node);
+       }
+       for(let col=0;col<4;col++){
+        const k=offset+col*4;
+        for(let row=0;row<4;row++)out[col*4+row]=a[row]!*b[k]!+a[4+row]!*b[k+1]!+a[8+row]!*b[k+2]!+a[12+row]!*b[k+3]!;
+       }
+       appendDraw(batch,out);
+      }
      }
-    }else addDraw(node,node.isSprite?spriteMatrix(node,Array.isArray(node.material)?node.material[0]!:node.material!):node.matrixWorld.elements);
+    }else appendDraw(prepareDraw(node),node.isSprite?spriteMatrix(node,Array.isArray(node.material)?node.material[0]!:node.material!):node.matrixWorld.elements);
    }
    for(const child of node.children??[])visit(child,shown);
   }

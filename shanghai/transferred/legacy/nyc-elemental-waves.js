@@ -232,6 +232,11 @@ const fragmentShader = `
   }`;
 
 export function createElementalWaveVisuals(scene) {
+  // Projectiles are usually attached to the combat effects group. Its
+  // containing scene owns the island marker, including on repeat entry.
+  let room=scene;
+  while(room.parent&&!room.isScene)room=room.parent;
+  const island=!!room.userData?.islandFeedback;
   const root = new T.Group();
   root.name = '持剑 · 元素剑气';
   root.userData.excludeFromAO = true;
@@ -246,7 +251,7 @@ export function createElementalWaveVisuals(scene) {
     const fire = element === 'fire';
     const [deep, body, edge] = palettes[element].map(hex => new T.Color(hex));
     const material = new T.ShaderMaterial({vertexShader, fragmentShader, defines: fire ? {FIRE: 1} : {},
-      uniforms: {deep: {value: deep}, body: {value: body}, edge: {value: edge},
+      uniforms: {glyph:{value:0},deep: {value: deep}, body: {value: body}, edge: {value: edge},
         clock: {value: 0}, opacity: {value: 1}, spread: {value: 0}, arcDepth: {value: crestDepth[element]}, traced: {value: 0},
         flightDirection: {value: new T.Vector3(0, 0, 1)}, gravityUp: {value: localY.clone()},
         authored: {value: 0}, strokeFraction: {value: 1}, rangeLeft:{value:1}, rangeDirection:{value:new T.Vector3()},
@@ -255,7 +260,7 @@ export function createElementalWaveVisuals(scene) {
     const ribbon = new T.Mesh(ribbons[element] ??= makeRibbon(fire), material);
     ribbon.name = fire ? '火刃与焰舌' : '水刃与泡沫';
     const flecks = new T.InstancedMesh(particleGeometry, new T.MeshBasicMaterial({
-      transparent: true, depthWrite: false, toneMapped: false}), fire ? 14 : 11);
+      transparent: true, depthWrite: false, toneMapped: false}), island?(fire?38:29):(fire ? 14 : 11));
     flecks.name = fire ? '飞散火星' : '飞溅水滴';
     flecks.instanceMatrix.setUsage(T.DynamicDrawUsage);
     flecks.frustumCulled = false;
@@ -349,8 +354,8 @@ export function createElementalWaveVisuals(scene) {
       if (slot.profile) {
         const authored = slot.profile.authoredTrail;
         sampleWaveEdge(dummy.position, slot.profile, (s + 1) / 2, slot.shapeProgress, authored ? .68 : 1);
-        const range = authored ? (fire ? .54 : .36) : (fire ? 1.23 : 1.04);
-        const vertical = authored ? .45 : 1;
+        const range = island?(fire?1.05:.67):authored ? (fire ? .54 : .36) : (fire ? 1.23 : 1.04);
+        const vertical = island?(fire?1.87:1.22):authored ? .45 : 1;
         dummy.position.addScaledVector(side, drift * spread).addScaledVector(up, fall * spread * vertical)
           .addScaledVector(direction, -((authored ? .035 : .1) + life * range) * spread);
         point.copy(direction).multiplyScalar(-range).addScaledVector(up, vertical * (fire ? .48 : .38 - 1.4 * life));
@@ -381,7 +386,7 @@ export function createElementalWaveVisuals(scene) {
     flecks.instanceMatrix.needsUpdate = true;
   }
 
-  function spawn({element, position, heading = 0, orientation, width, bladeLength = width, profile}) {
+  function spawn({element, finisher=false, position, heading = 0, orientation, width, bladeLength = width, profile}) {
     if (disposed || !Object.hasOwn(slots,element) || !(width > 0)) return null;
     const list = slots[element];
     let slot = list.find(candidate => !candidate.handle);
@@ -391,6 +396,7 @@ export function createElementalWaveVisuals(scene) {
     }
     if (!slot) slot = list.reduce((oldest, item) => item.id < oldest.id ? item : oldest);
     slot.id = ++serial;
+    slot.ribbon.material.uniforms.glyph.value=island?(finisher?2:1):0;
     slot.handle = {slot};
     slot.age = 0;
     slot.width = width;

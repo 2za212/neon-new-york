@@ -19,6 +19,61 @@ function fakeContext(){
     async resume(){this.state='running';},async close(){this.state='closed';}};
 }
 
+test('the wave cue is distinct from the cast and the last bell replaces the contact through 1.6s',async()=>{
+  const ctx=fakeContext(),audio=createImpactAudio({createContext:()=>ctx});
+  await audio.unlock();
+  assert.equal(audio.play({kind:'stoneBreak'}),true);
+  assert.equal(audio.play({kind:'surgeJump'}),true);
+  assert.equal(audio.play({kind:'surgeJump'}),false);
+  ctx.currentTime+=.67;
+  assert.equal(audio.play({kind:'heartTap'}),true);
+  const begin=ctx.sources.length;
+  assert.equal(audio.play({kind:'emberBreak'}),true);
+  assert.equal(audio.play({kind:'heartTap'}),false);
+  const rupture=ctx.sources.slice(begin);
+  const start=ctx.sources.length;
+  assert.equal(audio.play({kind:'spiritFade'}),true);
+  assert.ok(rupture.every(s=>s.stops.at(-1)===undefined));
+  assert.equal(audio.play({kind:'spiritFade'}),false);
+  const ending=ctx.sources.slice(start);
+  const final=Math.max(...ending.map(s=>s.stops.at(-1)))-ctx.currentTime;
+  assert.ok(Math.abs(final-1.6)<.0001);
+  audio.setMuted(true);
+  assert.ok(ending.every(s=>s.stops.at(-1)===undefined));
+  assert.equal(audio.play({kind:'spiritFade'}),false);
+  audio.dispose();
+});
+
+test('a grounded seal keeps the chain distinct from the low impact and fracture',async()=>{
+  const ctx=fakeContext(),audio=createImpactAudio({createContext:()=>ctx});
+  await audio.unlock();
+  assert.equal(audio.play({kind:'stampFall'}),true);
+  assert.equal(audio.play({kind:'sealChain'}),true);
+  assert.equal(audio.play({kind:'sealChain'}),false);
+  ctx.currentTime+=1.5;
+  assert.equal(audio.play({kind:'heartTap'}),true);
+  assert.equal(audio.play({kind:'jadeBreak'}),true);
+  assert.equal(audio.play({kind:'heartTap'}),false);
+  ctx.currentTime+=.95;
+  assert.equal(audio.play({kind:'sleeveSweep'}),true);
+  audio.dispose();
+});
+
+test('ritual cues survive a simultaneous cast, return and phase change without echoing',async()=>{
+  const ctx=fakeContext(),audio=createImpactAudio({createContext:()=>ctx});
+  await audio.unlock();
+  for(const kind of ['wardSeal','tideRush','tideBreak','realmShift']){
+    assert.equal(audio.play({kind}),true);
+    assert.equal(audio.play({kind}),false);
+  }
+  ctx.currentTime+=1;
+  assert.equal(audio.play({kind:'sparkLift'}),true);
+  assert.equal(audio.play({kind:'sparkHit'}),true);
+  assert.equal(audio.play({kind:'heartBreak'}),true);
+  assert.equal(audio.play({kind:'sparkHit'}),false);
+  audio.dispose();
+});
+
 test('contacts stay silent until a successful gesture; blocked audio is optional and can recover',async()=>{
   let attempts=0;
   const context=fakeContext(), audio=createImpactAudio({createContext(){

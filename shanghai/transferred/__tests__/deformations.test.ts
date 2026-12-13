@@ -8,6 +8,16 @@ import {deformTransferredGeometry,classifyTransferredVertex} from '../deformatio
 import type {LegacyMaterial,LegacyNode} from '../bridge.ts';
 import {lane,type GeometryLike} from '../bridge-geometry.ts';
 
+// The island now renders the six old point emitters as jade instances.
+// Keep the imported point contracts under test for older scene assets.
+const pointContracts={
+ 'avatar-currents':'float sourceY=mix(-7.+3.*sin(arc),30.+12.*seed.y,above);',
+ 'rite-splash':'float za=2.*seed.y-1.,a=6.28318*seed.x,rr=sqrt(1.-za*za);',
+ 'rite-hand-dust':'uniform float noiseSeed,breakup;',
+ 'rite-clasp-blast':'float outward=(1.-exp(-age*5.));',
+ 'rite-tide-spray':'attribute vec4 seed; vec3 wall(float a,float u);',
+ 'rite-ward-fragments':'float scatter=smoothstep(.32,.95,p);',
+};
 function inventory(){
  const root=join(dirname(fileURLToPath(import.meta.url)),'../legacy'),rows:{file:string;vertex:string}[]=[],unresolved:string[]=[];
  const walk=(directory:string):string[]=>readdirSync(directory,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?walk(join(directory,entry.name)):entry.name.endsWith('.js')?[join(directory,entry.name)]:[]);
@@ -65,13 +75,20 @@ function apply(material:LegacyMaterial,geometry:T.BufferGeometry=stock(),points=
 }
 describe('legacy shader CPU deformation',()=>{
  it('recognizes every authored vertex contract in the copied source closure',()=>{
-  const {rows,unresolved}=inventory();expect(unresolved).toEqual([]);expect(rows.length).toBeGreaterThan(50);
+  const {rows,unresolved}=inventory();expect(unresolved).toEqual([]);
+  expect(rows.length).toBeGreaterThanOrEqual(46);
+  expect(rows.filter(r=>/cave-spirit-(?:avatar|rites-effects)\.js$/.test(r.file)&&r.vertex.includes('gl_PointSize'))).toEqual([]);
   const unknown:string[]=[];for(const row of rows){try{classifyTransferredVertex({isShaderMaterial:true,vertexShader:row.vertex});}catch{unknown.push(row.file+'\n'+row.vertex);}}
   expect(unknown).toEqual([]);
  });
  it('runs every recognized deformation family with finite copied positions and finite baked channels',()=>{
   const families=new Map<string,string>();for(const row of inventory().rows){const material={isShaderMaterial:true,vertexShader:row.vertex};try{families.set(classifyTransferredVertex(material),row.vertex);}catch{}}
-  expect(families.size).toBeGreaterThan(25);
+  for(const [name,signature] of Object.entries(pointContracts)){
+   const vertexShader=signature+' gl_PointSize=1.;';
+   expect(classifyTransferredVertex({isShaderMaterial:true,vertexShader})).toBe(name);
+   families.set(name,vertexShader);
+  }
+  expect(families.size).toBeGreaterThanOrEqual(27);
   for(const [family,vertexShader]of families){
    const geometry=stock(),before=geometry.attributes.position!.array.slice(),uniforms=Object.fromEntries(['clock','time','t','uTime','p','rise','fill','uForm','uFade','opacity','r','width','energy','wave','coreRadius','spread','rangeLeft','strength'].map(key=>[key,{value:key==='rangeLeft'?10:.5}]));
    const material={isShaderMaterial:true,vertexShader,uniforms};const {result}=apply(material,geometry,vertexShader.includes('gl_PointSize'));
@@ -80,6 +97,30 @@ describe('legacy shader CPU deformation',()=>{
     expect(result,family).toBeDefined();for(const key of ['position','uv1','color']){const data=result?.attributes[key];if(data)for(let i=0;i<data.count;i++)for(let c=0;c<data.itemSize;c++)expect(Number.isFinite(lane(data,i,c)),family+'/'+key).toBe(true);}
    }
   }
+ });
+ // Reference position, crest and flow at u=.25 v=1 from the original
+ // per-vertex calculation, including both forms of the unbound wake.
+ it.each([
+  [false,1,1,[-.60395509,.96351236,-.10797666,.61358571,3.575]],
+  [true,1,1,[-.67664909,1.06166005,-.21785824,.80692852,3.3125]],
+  [false,0,0,[-.82952338,.83885026,-.74577856,.99098170,3.95]],
+  [true,1,0,[-.76255536,1.11268973,-.33092022,.18472883,3.875]],
+ ] as const)('reads the flight direction once and preserves the wave (fire %s, traced %s, authored %s)',(fire,traced,authored,expected)=>{
+  const geometry=new T.PlaneGeometry(2,2,fire?96:72,12);
+  let reads=0;
+  const uniforms={clock:{value:.4},spread:{value:.8},traced:{value:traced},authored:{value:authored},strokeFraction:{value:.7},
+   arcDepth:{value:.6},rangeLeft:{value:8},casterFront:{value:.3},casterSide:{value:-.2},
+   flightDirection:{get value(){reads++;return new T.Vector3(.6,0,.8);}},gravityUp:{value:new T.Vector3(0,1,0)},
+   rangeDirection:{value:new T.Vector3(0,0,1)},sideDirection:{value:new T.Vector3(1,0,0)}};
+  const material={isShaderMaterial:true,vertexShader:'remainingRange flightDirection',uniforms,defines:fire?{FIRE:1}:{}};
+  const result=apply(material,geometry).result!,i=fire?24:18;
+  const sample=[...Array.from({length:3},(_,j)=>lane(result.attributes.position!,i,j)),lane(result.attributes.uv1!,i,0),lane(result.attributes.uv1!,i,1)];
+  sample.forEach((value,index)=>expect(value).toBeCloseTo(expected[index]!,6));
+  expect(reads).toBe(1);
+  uniforms.clock.value+=.5;
+  const next=apply(material,geometry).result!;
+  expect(reads).toBe(2);
+  expect(lane(next.attributes.uv1!,i,1)).not.toEqual(sample[4]);
  });
  it('preserves exact wave range/body clipping metres and separate water/fire curl',()=>{
   const geometry=stock(),U={clock:{value:.4},spread:{value:.8},traced:{value:1},authored:{value:1},strokeFraction:{value:.7},rangeLeft:{value:8},casterFront:{value:.3},casterSide:{value:-.2},
@@ -94,7 +135,7 @@ describe('legacy shader CPU deformation',()=>{
   }
  });
  it('bakes sprite pixel diameter and visibility envelope independently of world-unit geometry',()=>{
-  const vertex=inventory().rows.find(row=>row.vertex.includes('float za=2.*seed.y-1.'))!.vertex;
+  const vertex=pointContracts['rite-splash']+' gl_PointSize=clamp(240./max(1.,-mv.z),1.5,13.);';
   const {result,node}=apply({isShaderMaterial:true,vertexShader:vertex,uniforms:{p:{value:.3}}},stock(),true);
   expect(node.userData.nativePointSize).toBe(1);expect(node.userData.nativePointSizeUnits).toBe('pixels');
   for(let i=0;i<result!.attributes.uv1!.count;i++){

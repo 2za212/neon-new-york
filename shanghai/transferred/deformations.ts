@@ -94,17 +94,27 @@ export function deformTransferredGeometry(material:LegacyMaterial,geometry:Geome
    (12.4+3.4*ridges)*growth*(1-Math.cos(twist))*(1-reach*tip*.982)-.23,
    dz*(half?.y??1)*rim*(1-reach*tip*1.026)+dz*outward*(1-reach*.88*u)+dz*ripple);
  };
+ // A wave has one release frame and clipping basis for its entire ribbon.
+ // Snapshot it per draw so a new swing or a moving caster still takes effect.
+ const wave=family==='elemental-wave'?(()=>{
+  const flight=vector('flightDirection',[0,0,1]),up=vector('gravityUp',[0,1,0]);
+  return {flight,up,side:new Vector3().crossVectors(up,flight),
+   rangeDirection:vector('rangeDirection',[0,0,1]),sideDirection:vector('sideDirection',[1,0,0]),
+   clock:scalar('clock'),spread:scalar('spread'),traced:scalar('traced'),authored:scalar('authored'),
+   strokeFraction:scalar('strokeFraction'),arcDepth:scalar('arcDepth'),casterFront:scalar('casterFront'),
+   casterSide:scalar('casterSide'),rangeLeft:scalar('rangeLeft'),
+   fire:Object.hasOwn((material as LegacyMaterial&{defines?:object}).defines??{},'FIRE')};
+ })():undefined;
  for(let i=0;i<source.count;i++){
   p.set(lane(source,i,0),lane(source,i,1),lane(source,i,2));
   const x=p.x,y=p.y,z=p.z,u=read('uv',i,0),v=read('uv',i,1),j=seedIndex(i);
   const sx=read('seed',j,0),sy=read('seed',j,1),sz=read('seed',j,2),sw=read('seed',j,3);
-  if(family==='elemental-wave'){
-   const clock=scalar('clock'),spread=scalar('spread'),traced=scalar('traced'),authored=scalar('authored'),stroke=authored>.5?u*scalar('strokeFraction'):u;
+  if(wave){
+   const {flight,up,side,clock,spread,traced,authored,fire}=wave,stroke=authored>.5?u*wave.strokeFraction:u;
    const envelope=Math.sqrt(Math.max(0,Math.sin(Math.PI*u))),tail=traced>.5?Math.max(0,(v-.25)/.75):v,wake=smooth(.08,1,tail)*envelope*spread;
-   const flight=vector('flightDirection',[0,0,1]),up=vector('gravityUp',[0,1,0]),side=new Vector3().crossVectors(up,flight);
-   if(traced<.5)p.z=mix(p.z,-scalar('arcDepth')*(2*u-1)**2-.30*envelope*v,spread);
+   if(traced<.5)p.z=mix(p.z,-wave.arcDepth*(2*u-1)**2-.30*envelope*v,spread);
    else if(authored<.5)p.addScaledVector(flight,-.30*envelope*tail*spread);
-   const fire=Object.hasOwn((material as LegacyMaterial&{defines?:object}).defines??{},'FIRE');let flow:number,crest:number;
+   let flow:number,crest:number;
    if(fire){
     flow=v*8-clock*15+7.5*stroke;const curl=Math.sin(flow+11*stroke),flame=.5+.5*Math.sin(38*stroke+1.5*Math.sin(13*stroke)+.68*curl);crest=flame*flame;
     if(authored>.5)p.addScaledVector(flight,-wake*(.11+.38*crest)).addScaledVector(up,wake*(.015+.095*crest));
@@ -116,8 +126,10 @@ export function deformTransferredGeometry(material:LegacyMaterial,geometry:Geome
     else p.addScaledVector(flight,-wake*(.21+crest*.53+.08*Math.cos(flow+12*u))).addScaledVector(up,.07*envelope*Math.sin(3.14159*tail)*spread+wake*(.11*Math.sin(flow)-.16));
     p.addScaledVector(side,wake*.042*Math.sin(flow+8*u));
    }
-   const forward=p.dot(vector('rangeDirection',[0,0,1]));uv1.set([crest,flow],i*2);useUV1=useColours=true;
-   colours.set([forward-scalar('casterFront'),p.dot(vector('sideDirection',[1,0,0]))-scalar('casterSide'),scalar('rangeLeft')-forward,1],i*4);
+   const forward=p.dot(wave.rangeDirection);
+   uv1[i*2]=crest;uv1[i*2+1]=flow;useUV1=useColours=true;
+   colours[i*4]=forward-wave.casterFront;colours[i*4+1]=p.dot(wave.sideDirection)-wave.casterSide;
+   colours[i*4+2]=wave.rangeLeft-forward;colours[i*4+3]=1;
   }else if(family==='sword-trail'){
    p.applyMatrix4(inverseWorld);colours[i*4+3]=read('fade',i,0,1);useColours=true;
   }else if(family==='cave-shaft'){

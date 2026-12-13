@@ -26,12 +26,13 @@ export function timeLegacySkills(avatar){
   });
 }
 
-export function createLegacyVariant(scene,renderer,bladeAsset,plan,target){
+export function createLegacyVariant(scene,renderer,bladeAsset,plan,target,heart=false){
   const {skill,from,to,forward,side,primary}=plan;
   const rig=primary?.rig;
   const impact=primary?.actor.position.clone()??to;
   function motion(){return from;}
   const animation=()=>({role:skill.role,start,duration:skill.duration});
+  if(heart)return {motion,animation,dispose(){},play(){}};
   if(skill.id==='palm'){
     const pulse=createPalmSurge(scene,renderer,from,impact,forward,side);
     return {motion,animation,dispose:pulse.dispose,captureBackdrop:pulse.captureBackdrop,

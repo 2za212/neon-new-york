@@ -23,6 +23,185 @@ fn jadeMist(p:vec2<f32>)->f32{
  let h=vec2<f32>(.8*p.x+.6*p.y,-.6*p.x+.8*p.y)*2.08+1.7;
  return .56*jadeNoise(p)+.29*jadeNoise(h)+.15*jadeNoise(h*2.05+3.4);
 }
+// Layered thunderheads, with the break in the cloud deck offset from the face.
+fn islandHeavens(ray:vec3<f32>, t:f32, pressure:f32, flash:f32)->vec3<f32>{
+ let d=normalize(ray);
+ let az=atan2(d.x,-d.z+.00001);
+ let screen=vec2<f32>(az,d.y);
+ let drift=vec2<f32>(t*.011,0.);
+ let pull=material.p3.x;
+ let stormPos=(screen-vec2<f32>(-.074,.34))*vec2<f32>(1.,1.47);
+ let wound=length(stormPos);
+ let twist=material.p3.y*2.85*exp(-wound*1.92);
+ let bent=vec2<f32>(stormPos.x*cos(twist)-stormPos.y*sin(twist),stormPos.y*cos(twist)+stormPos.x*sin(twist));
+ let uv=(screen+(bent-stormPos)*vec2<f32>(1.,.68))*vec2<f32>(3.5,6.3);
+ let wind=jadeMist(uv+drift);
+ let folds=jadeMist(uv*2.6+wind*1.81+drift*1.3);
+ let fine=jadeMist(uv*7.9+folds*1.75+drift*2.04);
+ let w=.53*wind+.32*folds+.15*fine;
+ let horizon=d.y+(w-.5)*.28;
+ let glow=exp(-abs(horizon-.094)*3.1);
+ let haze=vec3<f32>(.165,.263,.324);
+ let ink=vec3<f32>(.004,.013,.034);
+ let sun=length((screen-vec2<f32>(-.302,.371))*vec2<f32>(.76,1.35));
+ let tear=exp(-sun*3.22);
+ let seam=horizon-.26+.094*sin(az*4.5)+.09*(fine-.5)+.08*pressure;
+ let gap=exp(-abs(seam)*12.);
+ let light=vec3<f32>(2.03,.73,.197)*tear;
+ var sky=mix(ink,haze,glow*.80);
+ let cover=smoothstep(-.055,.092,seam)*smoothstep(.27,.69,w);
+ let clouds=(.56*folds+.44*fine)*(.83-.29*pressure);
+ sky=mix(sky,ink+vec3<f32>(.084,.143,.201)*clouds*clouds,cover);
+ sky+=light*(.11+.42*gap+1.35*gap*gap)*(.7+.56*fine);
+ sky+=vec3<f32>(.058,.108,.16)*gap*smoothstep(.24,.65,fine);
+ // A ragged backlit shelf. Fold the upper clouds around the hollow
+ // above the crown, with the lit edge well behind the silhouette.
+ let arc=length(vec2<f32>(az*.72,(d.y-.36)*1.35));
+ let bank=arc+.28*(w-.52)+.032*(fine-.5);
+ let border=exp(-abs(bank-.414)*13.);
+ let rays=jadeMist(vec2<f32>(atan2(d.y-.33,az+.001)*22.,arc*.8-t*.035));
+ let dusk=smoothstep(.36,.61,bank);
+ sky=sky*(.51-.29*dusk)+vec3<f32>(.012,.035,.059)*clouds;
+ let rift=smoothstep(.23,.61,folds*.58+w*.42);
+ let shadow=smoothstep(.24,.51,bank+.14*(folds-.5));
+ sky+=vec3<f32>(1.41,.498,.139)*(border*.61+exp(-arc*2.2))*(.082+.43*rays*rays+1.25*fine*folds)*(.29+.82*rift)*(1.-.44*pressure);
+ sky=mix(sky,vec3<f32>(.008,.022,.048)+vec3<f32>(.081,.12,.17)*clouds,shadow*(.58+.32*folds));
+ sky+=vec3<f32>(.32,.43,.54)*exp(-abs(d.y-.118)*22.)*(.32+folds);
+ let well=length((screen-vec2<f32>(.23,.61))*vec2<f32>(.84,1.3));
+ sky+=vec3<f32>(.31,.61,1.56)*flash*exp(-well*4.)*(.45+2.*fine);
+ let jet=pow(max(0.,.5+.5*sin(wound*33.+wind*6.+fine*1.6+twist*9.)),4.);
+ let stormSky=vec3<f32>(.008,.017,.046)+vec3<f32>(.058,.19,.22)*clouds+
+  vec3<f32>(.19,.68,.65)*jet*folds*folds+light*.27*gap;
+ sky=mix(sky,stormSky,pull*.92);
+ // The shadow sweeps out across both sides of the player's view. Keep
+ // its rim high along the ridges so it never reads as a floor warning.
+ if(material.p3.w>.001){
+  let power=material.p3.w;
+  let tide=abs(material.p3.z-2.)<.5;
+  let eclipse=select(vec3<f32>(.012,.042,.083),vec3<f32>(.133,.006,.027),tide);
+  let lip=select(vec3<f32>(.41,1.24,1.26),vec3<f32>(2.14,.38,.123),tide);
+  let shelf=d.y-.29-.16*abs(d.x)+.38*(folds-.53)+.061*(fine-.5)+.089*sin(6.*az-t*1.5);
+  let seam=exp(-abs(shelf)*22.)*(.21+.79*fine);
+  sky=mix(sky,eclipse*(.52+folds)+lip*(seam*.49+.089*jet),power*.69);
+ }
+ // The foot of each ridge vanishes into the valley behind the next one.
+ for(var i=0;i<3;i++){
+  let j=f32(i);
+  let x=az*17.+j*9.32;
+  let rough=jadeNoise(vec2<f32>(floor(x*22.)/22.,j*6.));
+  let y=.058+.29*jadeNoise(vec2<f32>(x*.33,j*1.3))+.065*rough+.022*jadeNoise(vec2<f32>(floor(x*62.)*.19,j))-.058*j;
+  let bankDepth=y-d.y;
+  let saddle=jadeNoise(vec2<f32>(x*.73,d.y*41.+j));
+  let fog=smoothstep(.015,.213,bankDepth+.066*(saddle-.5));
+  let mountain=mix(vec3<f32>(.012,.033,.067),haze,.075+.59*f32(2-i)*.5);
+  let strata=mountain*(.7+.19*rough+.24*saddle)+light*.052;
+  let litEdge=exp(-abs(bankDepth)*185.)*light*smoothstep(.48,.89,rough);
+  sky=mix(sky,mix(strata,haze+light*.063,fog*.72)+litEdge*.16,smoothstep(-.001,.002,bankDepth)*(.83+.074*j));
+ }
+ return sky+haze*exp(-abs(horizon-.038)*12.)*(.27+.41*folds);
+}
+
+// The existing stone mesh supplies world metres and the worn gilt inlay.
+// Evaluate the bevel, damp patches and reflected strike in the same space.
+fn islandStone(wp:vec3<f32>,view:vec3<f32>,uv:vec2<f32>,t:f32,age:f32)->vec3<f32>{
+ let p=wp.xz;
+ let feet=material.anchorA.xz;
+ let strikeXZ=material.anchorB.xz;
+ let pattern=textureSampleLevel(mainTexture,mainTexture_sampler,uv,0.).rgb;
+ let gold=smoothstep(.028,.32,pattern.r-pattern.b);
+ let noise=jadeMist(p*1.7);
+ let fade=smoothstep(.025,.22,abs(view.y));
+ let grain=mix(.5,jadeNoise(p*vec2<f32>(12.,22.)),.22+.78*fade);
+ let grit=mix(.5,jadeHash(floor(p*87.)),fade);
+ let water=jadeMist(p*.59+noise*.65);
+ let row=floor(p.y/1.62);
+ let box=vec2<f32>(3.24,1.62);
+ let grid=(p+vec2<f32>(1.62*row,0.))/box;
+ let seed=jadeHash(floor(grid));
+ let local=(fract(grid)-.5)*box;
+ let bevel=box*.5-abs(local);
+ let dist=min(bevel.x,bevel.y)+.027*(grain-.5)+.033*(noise-.5)-.007*grit;
+ let aa=clamp(.009/max(.04,abs(view.y)),.008,.123);
+ let joint=smoothstep(.019-aa,.019+aa,dist);
+ let edge=(1.-smoothstep(.02,.046+aa,dist))*(1.-smoothstep(.04,.12,aa));
+ let cut=select(sign(local.y),sign(local.x),bevel.x<bevel.y);
+ let light=clamp(.28+.35*seed+.22*noise+.13*grain+.09*grit+.38*pattern.g,0.,1.);
+ let slab=vec3<f32>(.032,.052,.071)*light*light;
+ let inscription=vec3<f32>(.332,.181,.049)*(.32+.54*noise+.14*grit);
+ var stone=mix(slab,inscription,gold*.89);
+ let wet=smoothstep(.34,.62,water+.07*grain);
+ let v=normalize(view);
+ let grazing=pow(1.-clamp(v.y,0.,1.),3.);
+ let flicker=.009*(grain-.5)+.035*(noise-.5)+.005*(grit-.5);
+ let reflection=exp(-abs(v.x-.43+flicker*6.)*6.)*grazing;
+ let shade=1.-smoothstep(.1,.68,abs(v.x)+.11*(water-.5));
+ stone*=1.-.29*shade;
+ stone+=vec3<f32>(.77,.267,.065)*(reflection+.57*exp(-abs(v.x+.48+flicker*4.)*9.)*grazing)*(.043+.44*wet);
+ stone+=vec3<f32>(.105,.176,.255)*(.035+.38*wet)*grazing*(.31+noise*.42+.19*material.p2.w);
+ stone+=vec3<f32>(.14,.32,.26)*material.p2.x*exp(-abs(v.x)*5.)*(.08+wet);
+ let dp=p-feet;
+ let radius=length(dp);
+ let who=material.p2.z;
+ let blade=material.p2.y;
+ let tint=select(vec3<f32>(.06,.65,1.),vec3<f32>(1.52,.26,.032),blade<0.);
+ stone+=tint*abs(blade)*exp(-radius*.81)*(.42+wet*.69);
+ if(who>.5&&age<1.){
+  let r=distance(p,strikeXZ);
+  let decay=exp(-age*5.6);
+  let spec=normalize(vec3<f32>(strikeXZ.x-p.x,1.98,strikeXZ.y-p.y)+vec3<f32>(.001,0.,.001));
+  let reflected=length(v.xz+spec.xz+flicker*2.);
+  if(who>1.5){
+   let bolt=vec3<f32>(.046,.32,1.27);
+   let ripple=exp(-abs(r-9.*sqrt(age)+.38*noise)*5.);
+   let gleam=exp(-reflected*9.)*wet;
+   let spark=exp(-r*.61)*(.34+grain+wet)+gleam*1.23;
+   stone+=bolt*decay*(2.86*spark+.44*ripple);
+   stone+=vec3<f32>(.71,.86,1.)*decay*(5.*exp(-r*2.4)+gleam*1.63);
+   stone+=bolt*(1.-joint)*exp(-r*.44)*exp(-age*3.4)*3.;
+  }else{
+   let axis=strikeXZ-feet;
+   let k=clamp(dot(dp,axis)/max(.1,dot(axis,axis)),0.,1.);
+   let side=distance(p,mix(feet,strikeXZ,k));
+   let frost=1.-smoothstep(.33,1.41,side+.39*noise);
+   let life=(1.-smoothstep(.20,.67,age+.21*(1.-k)))*smoothstep(.0,.12,k);
+   stone+=vec3<f32>(.22,.68,.93)*life*frost*(.32+.61*grain+.36*grit);
+  }
+ }
+ stone*=mix(.12,1.+edge*(.22+.64*cut),joint);
+ let shadow=length(vec2<f32>(dp.x+.27*dp.y,dp.y*.48));
+ let castDistance=length(vec2<f32>(dp.x+.34*dp.y,(dp.y-.95)*.26));
+ stone*=1.-.56*exp(-castDistance*castDistance*6.)*(1.-smoothstep(.01,.7,material.anchorA.y));
+ stone*=1.-exp(-shadow*shadow*5.)*.70*(1.-smoothstep(.01,1.,material.anchorA.y));
+ // Place the eclipse in world space and let a low reflected front race
+ // across the joints. The separate warning glyph remains fully legible.
+ if(material.p3.x>0.||material.p3.y>0.){
+  let centre=material.p3.zw;
+  let delta=wp.xz-centre;
+  let dist=length(delta);
+  let shade=material.p3.x*(1.-smoothstep(3.,21.,dist));
+  let gustAge=material.p3.y-1.;
+  let wake=exp(-abs(dist-2.2-gustAge*23.)*1.3)*(1.-smoothstep(.0,.86,gustAge));
+  stone*=1.-.57*shade;
+  stone+=vec3<f32>(.065,.31,.28)*(shade*.22+1.29*wake)*(.47+.63*grain);
+ }
+ if(material.waveA.x>.001){
+  let force=material.waveA.x;
+  let tide=abs(material.waveA.z-2.)<.5;
+  let glow=select(vec3<f32>(.13,.67,.62),vec3<f32>(.93,.087,.024),tide);
+  let offset=p-material.p3.zw;
+  let distance=select(p.y,length(offset),material.waveA.w>.5);
+  let front=distance-material.waveA.y+.95*(noise-.5);
+  let tail=exp(-abs(front+1.)*.36);
+  let crest=exp(-abs(front)*1.83);
+  let dark=(1.-smoothstep(-6.,6.,front))*.48;
+  let footprint=exp(-dot(offset,offset)*.048);
+  let wetWind=exp(-abs(sin(offset.x*2.8+.22*offset.y+noise*3.7))*12.);
+  stone*=1.-force*(dark+.29*footprint);
+  stone+=glow*force*((.49*crest+.37*tail)*(.11+.46*wet+wetWind*.49)+
+    .46*(1.-joint)*tail+.27*footprint*(wet+.31*noise));
+ }
+ return mix(vec3<f32>(.012,.024,.042)*(.65+.65*noise),stone,smoothstep(-.24,0.,wp.y));
+}
 fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  let uv=input.uv0;let q=uv*2.-1.;let rad=length(q);let ang=atan2(q.y,q.x+.00001);
  let tm=material.p0.x;let phase=material.p0.y;let opacity=material.p0.z;let subtype=material.p0.w;
@@ -64,9 +243,42 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   color=mix(mix(color,other,smoothstep(.2,.91,back)),hot,light);
   let remaining=input.vertexColor.b;let ahead=input.vertexColor.r;let side=abs(input.vertexColor.g);
   let clearBody=max(smoothstep(0.,.18,ahead),smoothstep(material.waveB.w,material.waveB.w+.26,side));
+  if(material.p2.z>.5){
+   // The leading edge follows the authored wrist trail, even in slow motion.
+   let last=step(1.5,material.p2.z);
+   let depth=min(1.,back*4.);
+   let line=exp(-abs(depth-.12)*12.);
+   let bladeNoise=jadeNoise(vec2<f32>(stroke*24.+tm*3.,back*6.-tm*12.));
+   let ends=smoothstep(.0,.12,u)*(1.-smoothstep(.89,1.,u));
+   if(fire){
+    let fuel=.38*bladeNoise+.33*crest+.29*jadeNoise(vec2<f32>(stroke*53.,back*9.-tm*16.));
+    let tongue=(.25+.23*last)+fuel*(.44+.54*last)*(.27+.73*ends);
+    let ember=smoothstep(.21,.78,fuel-depth*.58);
+    color=mix(vec3<f32>(1.32,.026,.002),vec3<f32>(2.46,.43,.013),ember);
+    color+=vec3<f32>(2.43,1.26,.43)*line*(.34+last);
+    a=(1.-smoothstep(tongue-.19,tongue+.04,depth))*(.59+.36*last)+line*.68;
+   }else{
+    let tide=cos(24.*depth+8.*bladeNoise+sin(flow+2.*u)*3.-tm*7.);
+    let foam=smoothstep(.82,1.,tide);
+    let wake=1.-smoothstep(.29,1.1,depth+.27*bladeNoise);
+    color=mix(vec3<f32>(.004,.104,.44),vec3<f32>(.021,.67,1.49),bladeNoise+.22*foam);
+    color+=vec3<f32>(1.16,1.94,2.37)*line+vec3<f32>(.36,.55,.56)*foam;
+    a=(.39+.45*foam+.16*bladeNoise)*wake+.88*line;
+   }
+  }
   alpha=hem*a*opacity*smoothstep(0.,.62,remaining)*select(1.,clearBody,material.waveA.x>.5&&material.waveB.w>0.);
  }
- else if(mode<5.5){let st=material.uvTransform.xy+uv*material.uvTransform.zw;let mask=textureSampleLevel(mainTexture,mainTexture_sampler,st,0.).r;let flow=textureSampleLevel(detailTexture,detailTexture_sampler,st-vec2<f32>(phase*.5,0.),0.).r;alpha*=mask*select(.42*mix(.45,1.,flow),.75*input.vertexColor.a,subtype>.5);}
+ else if(mode<5.5){let st=material.uvTransform.xy+uv*material.uvTransform.zw;let mask=textureSampleLevel(mainTexture,mainTexture_sampler,st,0.).r;let flow=textureSampleLevel(detailTexture,detailTexture_sampler,st-vec2<f32>(phase*.5,0.),0.).r;alpha*=mask*select(.42*mix(.45,1.,flow),.75*input.vertexColor.a,subtype>.5);
+  if(material.p2.z>.5){
+    let fire=material.p2.z>1.5;
+    let depth=abs(uv.y-.48);
+    let vort=jadeNoise(vec2<f32>(uv.x*29.+phase*6.,uv.y*5.-phase*11.));
+    let flare=smoothstep(.41,.79,vort+.26*depth);
+    let lip=exp(-abs(depth-.386)*44.);
+    color=select(vec3<f32>(.028,.416,1.17),vec3<f32>(1.73,.166,.009),fire);
+    color+=select(vec3<f32>(.55,1.3,1.51),vec3<f32>(1.94,.68,.26),fire)*(lip+.35*flare);
+    alpha*=select(.39+.29*flare+.47*lip,.27+.61*flare+.39*lip,fire);
+  }}
  else if(mode<6.5){
   let p=uv*vec2<f32>(9.,5.)+vec2<f32>(tm*.22,tm*.06);
   let bank=.65*noise2(p)+.25*noise2(p*2.23+tm*.3)+.1*noise2(p*4.32);
@@ -78,8 +290,42 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  else if(mode<8.5){let s=q.x;alpha*=exp(-s*s*7.)*(1.-smoothstep(.64,1.,abs(s)))*smoothstep(0.,.22,uv.y)*(1.-smoothstep(.88,1.,uv.y));}
  else if(mode<9.5){let v=normalize(input.viewDirectionWS);let haze=pow(max(0.,1.-abs(v.y)),2.);let clouds=fogNoise(v.xz*4.+vec2<f32>(tm*.004,0.));color=mix(other,color,clamp(v.y*.6+.45,0.,1.))+hot*haze*(.10+.13*clouds);alpha=1.;}
  else if(mode<10.5){let p=input.positionWS.xz;let n=noise2(p*.8+vec2<f32>(tm*.16,-tm*.11));let fissure=exp(-abs(sin(p.x*.62+p.y*.74+n*4.))*7.);color=mix(vec3<f32>(.19,.009,.004),vec3<f32>(2.4,.56,.015),fissure*.8+n*.25);alpha=1.;}
- else if(mode<11.5){let r=rad;let fill=material.p3.x;let locked=material.p3.y;let rim=band(r-.978,.012);let inward=band(r-mix(.91,.15,fill),.02)*(.4+.4*fill);let divs=step(.74,cos(ang*mix(6.,10.,material.p3.z)+tm*.8))*smoothstep(.76,.85,r)*(1.-smoothstep(.88,.92,r));color=mix(vec3<f32>(.94,.39,.115),vec3<f32>(1.,.86,.48),max(rim,locked*.66));alpha=clamp(.1+.1*fill+.9*rim+.55*divs+inward+locked*.12,0.,1.)*opacity;if(r>1.){discard;}}
- else if(mode<12.5){let grain=hash2(floor(q*96.));let engraving=pow(max(0.,cos(q.y*26.+q.x*12.+2.8*sin(q.x*6.))),13.);color=mix(vec3<f32>(.009,.015,.017),vec3<f32>(.07,.094,.083),grain*.5+engraving*.45);alpha=opacity*smoothstep(0.,.1,phase)*(1.-smoothstep(material.p1.x*.42,material.p1.x,phase))*(.82+.13*grain);}
+ else if(mode<11.5){
+  let r=rad;let fill=material.p3.x;let locked=material.p3.y;
+  if(r>1.){discard;}
+  let rim=band(r-.981,.011);
+  // Only the committed landing closes into a broken vermilion brand.
+  // Both the tracking mark and the lock share the exact outer hit radius.
+  let inset=band(r-.925,.004);
+  let limit=mix(.912,.019,fill);
+  let inward=band(r-limit,.013)*(.49+.40*fill);
+  let facet=cos(ang*8.);
+  let marks=step(.66,facet)*band(r-.86,.018);
+  let pulse=exp(-abs(r-limit)*12.);
+  if(locked>.5&&material.p3.z>.5){
+   let tooth=abs(fract(ang*1.27323954+.5)-.5)*2.;
+   let closure=smoothstep(.64,.97,fill);
+   let notch=smoothstep(.085,.19,tooth);
+   let depth=.36+.24*closure;
+   let blade=.958-depth*(1.-smoothstep(0.,.41,tooth));
+   let shard=(1.-smoothstep(.407,.43,tooth))*smoothstep(blade-.014,blade+.009,r);
+   let edge=exp(-abs(r-blade)*72.)*(1.-smoothstep(.21,.45,tooth));
+   let lip=(1.-smoothstep(.014,.035,abs(r-.959)))*notch;
+   let core=exp(-abs(r-(.75-.71*closure))*15.);
+   let ash=jadeNoise(q*14.);
+   color=mix(vec3<f32>(.24,.008,.004),vec3<f32>(1.89,.16,.018),clamp(.47*ash+.54*shard+lip+core*.35,0.,1.));
+   color+=vec3<f32>(1.85,.58,.073)*(edge+.42*lip);
+   alpha=opacity*min(.97,.19+.16*closure+.36*shard+.67*lip+.61*edge+.24*core);
+  }else{
+   let gate=max(locked,smoothstep(.64,.85,fill));
+   let heat=vec3<f32>(1.55,.38,.052);
+   let gilt=vec3<f32>(1.52,.99,.43);
+   color=mix(heat,gilt,max(rim+inset,inward+.46*gate));
+   alpha=(.044+.05*fill+.82*rim+.36*inset+.43*marks+.48*inward+
+     .15*pulse+gate*(.055+.18*smoothstep(.58,.95,r)))*opacity;
+  }
+ }
+ else if(mode<12.5){let grain=hash2(floor(q*96.));let engraving=pow(max(0.,cos(q.y*26.+q.x*12.+2.8*sin(q.x*6.))),13.);color=mix(vec3<f32>(.009,.015,.017),vec3<f32>(.07,.094,.083),grain*.5+engraving*.45);alpha=opacity*smoothstep(0.,.1,phase)*(1.-smoothstep(material.p1.x*.42,material.p1.x,phase))*(.34+.09*grain);}
  else if(mode<13.5){let d=length(q);alpha*=(1.-smoothstep(.2,1.,d))*input.vertexColor.r;color=mix(hot,color,smoothstep(0.,.65,d));}
  else if(mode<14.5){let fibre=sin(uv.x*31.+uv.y*4.-tm*2.);let scan=exp(-abs(uv.y-fract(tm*.12))*45.);alpha*=smoothstep(.05,.45,abs(fibre))*(.18+.50*scan)*sin(uv.y*3.14159265);color=mix(color,hot,scan);}
  else if(mode<15.5){let drift=q.y-.25*sin(q.x*3.7+tm*.5);let ribs=.58+.42*sin(q.x*47.+sin(q.x*13.-tm*.6)*2.);let ink=exp(-abs(drift)*4.)*(.28+.72*ribs);color=mix(color,hot,.3*ink);alpha*=ink*(1.-smoothstep(.8,1.,abs(q.x)));}
@@ -88,7 +334,12 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
  else if(mode<18.5){let core=exp(-23.*rad);let wide=exp(-9.2*rad);let prong=exp(-27.*abs(q.x+q.y)*.707-6.6*abs(q.y-q.x)*.707)+exp(-27.*abs(q.y-q.x)*.707-6.6*abs(q.x+q.y)*.707);color*=1.08+2.35*core;alpha*=(core*.97+wide*.46+prong*.32)*(1.-smoothstep(.75,.99,rad));}
  else if(mode<19.5){let n=fogNoise(q*4.+vec2<f32>(tm*.18,-tm*.3));let lines=pow(max(0.,cos(22.*q.y+8.*q.x+6.*n-tm*1.65)),13.);let centre=length(q-vec2<f32>(.01,-.15));let vortex=exp(-abs(sin(centre*27.+ang*2.-tm*2.))*8.)*(1.-smoothstep(.1,.42,centre));color=mix(other,color,smoothstep(.3,.76,n))+hot*(lines*.6+vortex*.87);alpha*=clamp(.13+n*.28+lines*.35+vortex*.53,0.,.94);}
  else if(mode<20.5){let n=fogNoise(input.positionWS.xz*.6+vec2<f32>(tm*.18,-tm*.24));let ripple=.5+.5*sin(length(input.positionWS.xz-material.anchorA.xz)*2.1-tm*2.4+n*4.);color=mix(vec3<f32>(.12,.001,.012),vec3<f32>(.62,.012,.095),n)+vec3<f32>(.20,.015,.028)*ripple;alpha*=.65+.25*n;}
- else if(mode<21.5){let ring=band(rad-.9,.015)+band(rad-.77,.016)*smoothstep(.24,.72,cos(ang*8.-tm*.72));let ray=smoothstep(.78,.94,cos(ang*8.-tm*.72))*(1.-smoothstep(.63,.74,rad))*smoothstep(.49,.65,rad);color*=1.1+.3*ring;alpha*=min(1.,ring+ray+.09*(1.-smoothstep(.2,.9,rad)));}
+ else if(mode<21.5){
+  let ring=band(rad-.9,.013);
+  let drop=exp(-rad*rad*5.);
+  color*=1.1+.81*drop;
+  alpha*=.73*ring+.16*drop;
+ }
  else if(mode<22.5){
   let wp=input.positionWS;let p=wp-material.anchorA.xyz;let n=normalize(input.vertexNormalWS);let view=normalize(input.viewDirectionWS);
   let s=p.xy+vec2<f32>(.31*p.z,.12*p.z);let vapor=jadeNoise(s*.64+vec2<f32>(.16*tm,-.22*tm));let cut=p.y+2.5*vapor+1.25*sin(p.x*.49+tm*.64);
@@ -98,14 +349,84 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let rim=pow(1.-clamp(dot(n,view),0.,1.),2.1);let sideLight=clamp(.46+.52*dot(n,normalize(vec3<f32>(-.48,.78,.65))),0.,1.);let shade=clamp(.66*value+.23*sideLight+.09*vapor,0.,1.);
   let t=tm*.34;var flow=s*vec2<f32>(.145,.102);flow.x+=.76*sin(flow.y*.92-t)+.27*sin(flow.y*2.+t*.7);flow.y-=t;
   let curl=jadeMist(flow);let mass=smoothstep(.31,.76,curl);let sheath=exp(-abs(curl-.60)*26.);let strand=exp(-abs(sin(flow.x*3.8+flow.y*1.7+curl*12.-t))*12.);
-  let eyeScale=vec3<f32>(.58,2.6,.91);let eye=min(length((wp-material.waveA.xyz)*eyeScale),length((wp-material.waveB.xyz)*eyeScale));let eyeLight=exp(-eye*eye*1.3)*smoothstep(.15,.8,n.z);
-  let h=abs(wp-material.anchorB.xyz);let heart=exp(-dot(h,h)*.31);let f=(wp-(material.waveA.xyz+material.waveB.xyz)*.5)*vec3<f32>(.082,.10,.145);let face=exp(-dot(f,f));
-  color=mix(vec3<f32>(.019,.32,.205),vec3<f32>(.23,.87,.50),shade)+vec3<f32>(.28,.53,.40)*(sheath*.85+strand*.65+rim*.86);
-  color=mix(color,mix(vec3<f32>(.008,.13,.102),vec3<f32>(.17,.64,.34),shade),face*.58)+vec3<f32>(.68,1.35,.84)*(eyeLight+heart*(.49+.34*material.p1.x));
+  let offsetA=wp-material.waveA.xyz;let offsetB=wp-material.waveB.xyz;
+  let nearerA=dot(offsetA,offsetA)<dot(offsetB,offsetB);
+  let eyePos=select(offsetB,offsetA,nearerA);
+  let outer=eyePos.x*select(-1.,1.,nearerA)*sign(material.waveA.x-material.waveB.x);
+  let lid=eyePos.y-clamp(outer,-1.8,1.8)*.11;
+  let eye=length(vec3<f32>(eyePos.x*.63,lid*3.68,eyePos.z*.71));
+  let eyeLight=exp(-eye*eye*1.3)*smoothstep(.15,.8,n.z);
+  let h=abs(wp-material.anchorB.xyz);let heart=exp(-dot(h,h)*.31);let f=(wp-(material.waveA.xyz+material.waveB.xyz)*.5)*vec3<f32>(.066,.09,.13);let face=exp(-dot(f,f));
+  // Retain the voxel facets. Keep the face in shadow under a moving layer
+  // of mist, so the eyes and the heart read before the individual features.
+  let veil=smoothstep(.11,.62,face+.061*vapor)*(.84+.15*mass);
+  let chi=material.p1.x;
+  let bevelLight=.33+.54*max(0.,n.y)+.27*max(0.,-n.x)+.16*jadeHash(floor(s*1.6));
+  // Keep the obsidian facets still beneath a moving, translucent jade skin.
+  let rupture=material.p2.w;
+  let strata=jadeNoise(floor((s+vec2<f32>(.18*p.y,0.))*1.76)*vec2<f32>(.47,.12));
+  let lacquer=mix(vec3<f32>(.008,.043,.062),vec3<f32>(.018,.155,.142),smoothstep(.18,.83,strata));
+  let mantle=vec3<f32>(.001,.006,.013)+lacquer*shade*shade*(.63+.72*mass)*bevelLight;
+  let trace=vec3<f32>(.07,.58,.53)*(.062*sheath+.03*strand+.31*rim)*(.39+.52*mass);
+  color=mix(mantle+trace,vec3<f32>(.001,.007,.017)+vec3<f32>(.014,.05,.059)*curl,veil);
+  let crown=clamp(.7*n.y+.6*abs(n.x)-.13*n.z,0.,1.)*smoothstep(9.,28.,p.y);
+  color+=vec3<f32>(.78,.49,.22)*crown*(rim*.46+.062)*(1.-veil);
+  let cloudBand=jadeMist(s*vec2<f32>(.103,.47)+vec2<f32>(tm*.18,-tm*.09)+.4*curl);
+  let dark=smoothstep(.36,.68,cloudBand);
+  color*=1.-.8*dark*veil;
+  // Mineral seams sit on the breastplate, independent of the drifting
+  // vapour. Only the broken faces near the moving socket catch the strike.
+  let rel=wp-material.anchorB.xyz;
+  let breast=rel.xy+vec2<f32>(.09,-.06)*rel.z;
+  let run=length(breast);
+  let fault=jadeNoise(breast*.64)-.5;
+  let steps=jadeHash(floor(breast*1.5))-.5;
+  let cutA=breast.y-.56*breast.x+fault*1.54+steps*.19;
+  let cutB=breast.x+.31*breast.y+fault*1.87+steps*.24;
+  let split=min(abs(cutA),abs(cutB)*1.42);
+  let spur=abs(abs(cutA)-abs(abs(breast.x)-3.9)*1.57+fault*.83);
+  let vein=min(split,spur*1.54+max(0.,4.-abs(breast.x)));
+  let broken=(1.-smoothstep(5.6,14.,run+1.9*fault))*(1.-smoothstep(4.,11.,h.z))*(1.-veil);
+  let heat=clamp(subtype,0.,1.);
+  let spread=1.-smoothstep(3.,7.7,run-11.*(1.-heat*heat));
+  let live=heat*spread;
+  let gilding=exp(-vein*8.)+.14*exp(-vein*1.54);
+  let socket=max(abs(breast.x)*.77+abs(breast.y)*.54,abs(breast.y)*.86);
+  let coreHeat=exp(-socket*socket*.81)*exp(-.064*h.z*h.z);
+  color*=1.-broken*.58*exp(-vein*1.7);
+  color+=vec3<f32>(3.86,1.69,.33)*eyeLight*(1.27+.89*chi)*material.p2.y;
+  color+=vec3<f32>(1.3,.27,.029)*exp(-eye*eye*.124)*.48*material.p2.y;
+  color+=vec3<f32>(.97,.49,.19)*rim*rim*.31*smoothstep(15.,35.,p.y)*(1.-veil);
+  color+=vec3<f32>(3.52,1.47,.32)*coreHeat*(.71+.77*chi+live)*material.p2.x;
+  color+=vec3<f32>(2.87,1.12,.22)*broken*gilding*(.08+.071*steps+1.95*live+rupture*.24)*material.p2.x;
+  // The shackle casts a contact shadow in its own moving plane. Limit it
+  // to the sleeves, or a raised elbow would draw a stripe across the face.
+  let clampPlane=select(material.p3,material.tint,p.x>0.);
+  let cuffGap=abs(dot(vec4<f32>(wp,1.),clampPlane));
+  let sleeve=smoothstep(12.,18.,abs(p.x))*(1.-smoothstep(29.,42.,abs(p.x)))*(1.-veil)
+    *smoothstep(-7.,.5,rel.y)*(1.-smoothstep(16.,25.,rel.y));
+  let pressure=material.p2.z;
+  let grip=smoothstep(.0,.1,pressure);
+  let contact=exp(-cuffGap*cuffGap*.45)*sleeve;
+  let flank=abs(breast.x);
+  let highBand=abs(breast.y-4.58+.32*breast.x+.013*breast.x*breast.x);
+  let lowBand=min(abs(breast.y+5.52-.021*breast.x*breast.x),abs(breast.y+6.19+.34*breast.x));
+  let bandGap=min(highBand,lowBand);
+  let torso=(1.-smoothstep(9.,14.,flank))*(1.-smoothstep(3.,9.,h.z));
+  color*=1.-grip*min(.74,.72*contact+.67*exp(-bandGap*bandGap*.69)*torso);
+  let stress=exp(-abs(cuffGap-1.27+fault*.84)*4.6)*sleeve;
+  let fissure=exp(-abs(vein+.38*fault)*12.)*smoothstep(4.,9.,run)*(1.-smoothstep(10.,19.,run));
+  let gold=mix(vec3<f32>(1.58,.77,.19),vec3<f32>(2.,.26,.036),rupture);
+  color+=gold*pressure*(.21*stress+.18*fissure*torso+.28*contact*strand);
+  color+=gold*(rupture*.35+live*.58)*fissure*(1.-veil)*(1.-smoothstep(3.,10.,h.z));
+  let crestLight=smoothstep(21.,39.,p.y)*(.23*rim+.27*max(0.,n.y))*(1.-veil);
+  color+=gold*crestLight*(.14+.31*rupture+.35*pressure)*(.48+.52*strata);
   let grain=jadeHash(floor((s+.43*p.z)*5.6));let glint=smoothstep(.989,1.,grain)*(.22+.78*pow(.5+.5*sin(t*4.7+grain*810.+p.x*.75),4.));
-  color+=vec3<f32>(.28,.53,.40)*glint+vec3<f32>(.31,.79,.46)*(1.-smoothstep(.03,.22,abs(edge)))*(1.-smoothstep(.82,1.,phase));
-  color+=vec3<f32>(.12,.32,.18)*(subtype*(.4+rim)+material.p1.x*rim*.45);
-  alpha=reveal*waist*opacity*clamp(.07+.27*mass+.39*sheath+.18*strand+.31*rim+.27*face+.12*smoothstep(.20,.87,value)*face+.72*eyeLight+.47*heart+.44*glint,.045,.91);
+  let formingEdge=(1.-smoothstep(.008,.115,abs(edge)))*(1.-smoothstep(.8,1.,phase));
+  color+=vec3<f32>(.28,.53,.40)*glint+vec3<f32>(.065,.33,.28)*formingEdge*(.36+.5*mass+.47*rim);
+  color+=vec3<f32>(.71,.29,.082)*live*broken*(rim*.35+exp(-vein*.66)*.19);
+  color+=vec3<f32>(.09,.35,.21)*chi*(rim*.33+sheath*.05);
+  alpha=reveal*waist*opacity*clamp(.97+.055*mass-.12*rim+.22*face+.22*eyeLight+.14*heart,.78,1.);
   if(alpha<.015){discard;}
  }
  else if(mode<23.5){
@@ -119,13 +440,31 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   color=mix(vec3<f32>(.008,.23,.12),vec3<f32>(.18,.72,.41),rail);
  }
  else if(mode<24.5){
-  let n=normalize(input.vertexNormalWS);let v=normalize(input.viewDirectionWS);let d=normalize(input.positionOS);let side=pow(1.-abs(dot(n,v)),1.65);
-  let lat=asin(clamp(d.y,0.,1.));let longitude=atan2(d.z,d.x+.00001);let inlay=exp(-abs(sin(longitude*4.))*max(.15,cos(lat))*48.)+exp(-abs(sin(lat*9.))*34.);
-  let fade=1.-smoothstep(.47,.96,phase);let pulse=exp(-abs(lat-(1.7-phase*4.))*9.);color=mix(vec3<f32>(.97,.46,.035),vec3<f32>(1.,.92,.49),min(1.,side+inlay+pulse));let crack=abs(sin(longitude*10.+lat*12.+noise2(d.xz*8.)*5.));let damage=exp(-crack*26.)*smoothstep(.21,.49,phase);color=mix(vec3<f32>(.97,.46,.035),vec3<f32>(1.,.92,.49),min(1.,side+inlay+damage+pulse));alpha=fade*min(.96,.09+.54*side+.44*inlay+.5*damage+.42*pulse)*(.86+.14*material.p1.x);
+  // Interleaving lotus leaves at the foot of the ward. Clear the dome
+  // over the player, gathering the light on its rim and the advancing tide.
+  let n=normalize(input.vertexNormalWS);let v=normalize(input.viewDirectionWS);
+  let d=normalize(input.positionOS);let side=pow(1.-clamp(abs(dot(n,v)),0.,1.),2.36);
+  let lat=asin(clamp(d.y,0.,1.));let longitude=atan2(d.z,d.x+.00001);
+  let petals=abs(fract(longitude*1.9098593+.5)-.5)*2.;
+  let outside=abs(lat-.58+.42*petals*petals);
+  let inside=abs(lat-.334+.304*(1.-petals)*(1.-petals));
+  let etch=exp(-outside*121.)+.61*exp(-inside*118.);
+  let fade=1.-smoothstep(.47,.96,phase);
+  let pulse=exp(-abs(lat-(1.7-phase*4.))*13.);
+  let flux=jadeMist(d.xz*6.+d.y*3.);
+  let effect=exp(-abs(flux-.48)*74.)*smoothstep(.21,.49,phase);
+  let base=exp(-lat*6.6);
+  color=mix(vec3<f32>(.86,.335,.028),vec3<f32>(1.66,1.11,.45),min(1.,side+.56*etch+effect+.47*pulse));
+  alpha=fade*min(.93,.034+.69*side+.144*base+.31*etch+.43*effect+.29*pulse)*(.88+.12*material.p1.x);
  }
  else if(mode<25.5){let filament=.5+.5*cos(uv.x*37.);color=mix(vec3<f32>(.07,.59,.48),vec3<f32>(.71,1.,.75),filament);alpha=(.60-.37*uv.y)*(.55+.4*filament);}
  else if(mode<26.5){let rim=smoothstep(.33,.70,abs(input.uv1.x));color=mix(vec3<f32>(.03,.001,.009),vec3<f32>(.90,.026,.069),rim);alpha=input.uv1.y*(1.-.25*abs(input.uv1.x));}
- else if(mode<27.5){let h=input.uv1.x;let theta=input.uv1.y;let heat=clamp(1.-h+.2*cos(theta*3.-h*12.+tm*4.),0.,1.);color=mix(vec3<f32>(.035,.70,.42),vec3<f32>(1.,.97,.55),smoothstep(.18,.86,heat));alpha=.58+.34*heat;}
+ else if(mode<27.5){
+  let h=input.uv1.x;let theta=input.uv1.y;
+  let heat=clamp(1.-h+.19*cos(theta*3.-h*12.+tm*3.6),0.,1.);
+  color=mix(vec3<f32>(.008,.19,.235),vec3<f32>(.32,.84,.63),smoothstep(.16,.86,heat));
+  alpha=.41+.34*heat;
+ }
  else if(mode<28.5){let travelling=fract(uv.x*1.7-tm+input.uv1.x*.23);let trail=pow(1.-travelling,2.2);let edge=1.-smoothstep(.25,1.,abs(q.y));let ends=smoothstep(0.,.11,uv.x)*(1.-smoothstep(.93,1.,uv.x));color=mix(vec3<f32>(.055,.52,.37),vec3<f32>(.81,1.,.78),trail*.88+uv.x*.10);alpha=(.23+trail*.77)*edge*ends*(.56+.44*material.p3.x);}
  else if(mode<29.5){
   let ridge=exp(-pow((uv.y-.16)*7.2,2.));let crest=.5+.5*sin(uv.x*100.+tm*3.);
@@ -151,15 +490,15 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let rolling=jadeMist(q*2.8+curl*1.5+vec2<f32>(seed,-t));
   let bank=1.-smoothstep(.08,.94,d+(rolling-.52)*.76);let plume=smoothstep(.30,.69,rolling);
   let lace=exp(-abs(rolling-.62)*21.)*plume;
-  alpha*=bank*(.08+.47*plume+.23*lace)*mix(.93,.69,material.p1.z)*smoothstep(.025,.61,phase)*(1.+.16*material.p1.x);
-  color=mix(vec3<f32>(.035,.28,.205),vec3<f32>(.25,.70,.45),plume+.12*lace);
+  alpha*=bank*(.032+.229*plume+.073*lace)*mix(.96,.61,material.p1.z)*smoothstep(.025,.61,phase)*(1.+.13*material.p1.x);
+  color=mix(vec3<f32>(.018,.132,.144),vec3<f32>(.135,.48,.38),plume+.12*lace);
  }
  else if(mode<38.5){
   let t=uv.y;let x=q.x;let n=jadeNoise(vec2<f32>(uv.x*3.+3.*t,t*6.-tm*.22));
   let edge=abs(x+.23*sin(t*9.-tm*.4)+.24*(n-.5));let body=exp(-edge*edge*6.)*mix(.35,1.,n);
   let contour=exp(-abs(edge-.28-.09*sin(t*8.-tm*.24))*30.);let strands=pow(.5+.5*sin(25.*x+7.*t+4.*n-tm*.8),6.);
-  alpha*=(.31*body+.38*contour+.17*strands*body)*(1.+.55*material.p1.x)*smoothstep(0.,.19,t)*(1.-smoothstep(.74,1.,t))*smoothstep(.07,.65,phase);
-  color=mix(vec3<f32>(.015,.43,.13),vec3<f32>(.25,.93,.47),contour+material.p1.w*.3);
+  alpha*=(.117*body+.136*contour+.056*strands*body)*(1.+.42*material.p1.x)*smoothstep(0.,.19,t)*(1.-smoothstep(.74,1.,t))*smoothstep(.07,.65,phase);
+  color=mix(vec3<f32>(.016,.19,.16),vec3<f32>(.22,.64,.51),contour+material.p1.w*.3);
  }
  else if(mode<39.5){
   let p=input.positionOS;let veins=pow(max(0.,sin(p.y*12.+p.x*5.-tm*12.+1.8*sin(7.*p.x+tm*2.))),9.);
@@ -167,26 +506,52 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   alpha*=.36+.22*edge+.33*veins;
  }
  else if(mode<40.5){
-  let p=input.positionOS.xy;let smoke=noise2(p*4.+vec2<f32>(tm*.18,-tm*.30))*.65+noise2(p*10.-tm*.22)*.35;
-  let filaments=pow(max(0.,cos(22.*p.y+8.*p.x+6.*smoke-tm*1.65)),13.);
-  let edge=1.-smoothstep(0.,.045,min(abs(input.positionOS.z+.028),abs(input.positionOS.z-.132)));
-  let c1=exp(-abs(length((p-vec2<f32>(-.34,-.21))/vec2<f32>(.30,.39))-1.)*48.)*smoothstep(-.46,-.17,p.x);
-  let c2=exp(-abs(length((p-vec2<f32>(.04,.25))/vec2<f32>(.56,.49))-1.)*48.)*(1.-smoothstep(0.,.32,p.y));
-  let centre=length((p-vec2<f32>(.01,-.15))*vec2<f32>(1.,1.12));let vortex=exp(-abs(sin(centre*27.+atan2(p.y+.15,p.x+.001)*2.-tm*2.))*8.)*(1.-smoothstep(.10,.42,centre));
-  let imprint=max(max(c1,c2),vortex);let dense=smoothstep(.30,.76,smoke);
-  color=mix(vec3<f32>(.014,.17,.22),vec3<f32>(.105,.65,.48),dense)+vec3<f32>(.47,.82,.57)*(filaments*.63+imprint*.87+edge*.47)+vec3<f32>(.54,.30,.10)*material.p1.x*vortex;
-  alpha*=min(.94,.13+dense*.28+filaments*.35+imprint*.53+edge*.22);
+  // The hand is a carved relief. Mineral bands and aged gold stay fixed
+  // to the fingers as the hands turn edge-on. Only light travels in a vein.
+  let local=input.positionOS;
+  let p=local.xy;
+  let normal=normalize(input.vertexNormalWS);
+  let view=normalize(input.viewDirectionWS);
+  let facing=clamp(abs(dot(normal,view)),0.,1.);
+  let lit=clamp(.31+.56*normal.y-.25*normal.x+.23*normal.z,0.,1.);
+  let z=abs(local.z-.041);
+  let axis=p+vec2<f32>(z*.28,-.37*z);
+  let mineral=jadeMist(axis*vec2<f32>(8.,5.));
+  let fleck=jadeNoise(axis*99.);
+  let stratum=jadeNoise(axis*vec2<f32>(15.,31.)+mineral*4.);
+  let cell=jadeHash(floor(p*vec2<f32>(22.,27.)));
+  let rough=.53*mineral+.32*stratum+.09*cell+.06*fleck;
+  let depth=smoothstep(.039,.227,z);
+  let edge=1.-smoothstep(.0,.103,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
+  let seam=exp(-abs(rough-.535)*88.);
+  let rim=(1.-facing)*(1.-facing);
+  let patina=smoothstep(.37,.84,rough);
+  let life=abs(length((p-vec2<f32>(-.45,-.41))/vec2<f32>(.373,.467))-1.);
+  let mind=abs(length((p-vec2<f32>(.12,.49))/vec2<f32>(.98,.624))-1.);
+  let engraving=min(life+max(0.,-.38-p.x)*3.,mind+max(0.,p.x-.39)*3.);
+  let groove=exp(-engraving*93.)*(.34+.66*smoothstep(.29,.6,stratum));
+  let travelling=exp(-abs(p.y+.71-1.62*material.p1.x)*4.);
+  let veins=.37*seam*patina+groove;
+  let base=vec3<f32>(.003,.011,.021)+vec3<f32>(.018,.13,.118)*(.34+1.17*patina)*(.18+depth*.8)*(.24+1.24*lit);
+  color=base*(.9+.16*cell-.108*edge)+vec3<f32>(.055,.28,.20)*rim*(.15+.76*rough);
+  color+=vec3<f32>(.98,.51,.165)*(veins*(.56+1.22*travelling)+.21*max(0.,normal.y)*patina+.036*edge*lit*patina);
+  alpha*=.72+.17*depth+.097*patina;
  }
  else if(mode<41.5){
-  let rim=pow(1.-abs(dot(normalize(input.vertexNormalWS),normalize(input.viewDirectionWS))),2.3);
-  let longitude=pow(max(0.,cos(uv.x*50.265+2.2*sin(uv.y*9.))),30.);let rings=pow(max(0.,cos(uv.y*38.-tm*(2.+4.*material.p3.x))),13.);
-  color=mix(vec3<f32>(.055,.42,.60),vec3<f32>(.55,.99,.9),rim+.18*rings);
-  alpha=.035+.57*rim+.16*longitude+.11*rings;
+  // Suspended mist in the cage. Keep the facets and the exposed wick
+  // legible without a second, opaque-looking sphere over the player.
+  let ndv=clamp(abs(dot(normalize(input.vertexNormalWS),normalize(input.viewDirectionWS))),0.,1.);
+  let flow=jadeMist(input.positionOS.xy*2.6+vec2<f32>(.07*tm,-.32*tm));
+  let breath=pow(1.-ndv,1.82)*(.42+.56*flow);
+  color=mix(vec3<f32>(.001,.023,.052),vec3<f32>(.017,.34,.31),flow);
+  alpha=.029+.124*breath+.045*flow;
  }
  else if(mode<42.5){
   let rim=pow(1.-abs(dot(normalize(input.vertexNormalWS),normalize(input.viewDirectionWS))),2.);
   let rings=pow(max(0.,sin(uv.y*28.+2.4*sin(uv.x*12.-tm*3.)-tm*7.)),4.);
-  color=mix(vec3<f32>(.06,.55,.46),vec3<f32>(.89,1.,.78),.25+.48*rings+.27*rim);alpha=.90+.1*rim;
+  color=mix(vec3<f32>(.008,.13,.125),vec3<f32>(.51,.94,.71),.14+.55*rings+.31*rim);
+  if(material.p2.z>.5){color=vec3<f32>(.51,.12,.007)+vec3<f32>(2.25,1.25,.31)*(.37+.63*rings+rim);}
+  alpha=.90+.1*rim;
  }
  else if(mode<43.5){
   let n=normalize(vec3<f32>(input.positionOS.x,0.,input.positionOS.z)+vec3<f32>(0.,.00001,0.));
@@ -196,10 +561,17 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   color=mix(mix(vec3<f32>(.015,.29,.25),vec3<f32>(.22,.83,.57),facet),vec3<f32>(.82,1.,.73),.5*current+.22*upward+.20*(1.-uv.y));alpha=.50+.20*facet+.26*current;
  }
  else if(mode<44.5){
-  let strand=smoothstep(.34,.91,cos(uv.x*18.8496));let glow=pow(max(0.,cos(uv.y*9.-tm*5.)),4.);
-  color=mix(color,hot,glow*.76);alpha=strand*sin(uv.y*3.14159)*(.56+.42*glow);
+  let breadth=cos(uv.x*18.8496+.45*sin(uv.y*10.-tm*2.9));
+  let strand=smoothstep(.57,.98,breadth);
+  let glow=pow(max(0.,cos(uv.y*7.-tm*3.8+uv.x*6.283)),3.);
+  color=mix(color,hot,glow*.93)*(1.13+.89*glow);
+  alpha=(.11+.68*strand)*sin(uv.y*3.14159)*(.33+.66*glow);
  }
- else if(mode<45.5){let beam=.12+.56*pow(max(0.,cos(uv.x*18.8496+uv.y*2.-tm*1.1)),9.);alpha=beam*pow(1.-uv.y,1.3)*smoothstep(0.,.06,uv.y);}
+ else if(mode<45.5){
+  let shaft=pow(max(0.,cos(uv.x*18.8496+uv.y*2.-tm*1.1)),11.);
+  let pulse=exp(-abs(uv.y-fract(tm*.51+uv.x*3.))*17.);
+  alpha=(.094+.32*shaft+.24*pulse)*pow(1.-uv.y,1.54)*smoothstep(0.,.06,uv.y);
+ }
  else if(mode<46.5){
   let burst=smoothstep(0.,.03,tm)*(1.-smoothstep(.25,1.,tm));let rim=exp(-abs(rad-tm*.98)*33.);
   let sparks=pow(max(0.,cos(ang*39.+sin(ang*18.)*3.)),12.)*exp(-abs(rad-tm*.87)*9.);
@@ -233,12 +605,221 @@ fn evaluate_surface(input:SurfaceInput)->SurfaceData {
   let mask=smoothstep(edge-.045,edge+.045,r);let foam=exp(-abs(r-edge)*37.);let ridge=pow(.5+.5*sin(r*65.-tm*5.+9.*noise),12.);
   color=mix(vec3<f32>(.055,.001,.009),vec3<f32>(.31,.010,.026),noise+ridge*.2)+vec3<f32>(.66,.049,.047)*(foam+.15*ridge);alpha*=min(.87,.64*mask+.32*foam);
  }
- else{
-  let d=normalize(input.positionOS);let p=vec2<f32>(d.x+.57*d.z,d.y)*vec2<f32>(4.4,9.2);
-  let n=.60*noise2(p)+.27*noise2(2.1*p+8.)+.13*noise2(4.17*p+2.);let h=d.y+.065*d.x+.09*d.z;
-  let haze=exp(-abs(h+.10+.065*n)*4.8);
-  color=mix(vec3<f32>(.012,.020,.043),vec3<f32>(.044,.058,.093),smoothstep(-.6,.6,d.y))+haze*mix(vec3<f32>(.041,.072,.111),vec3<f32>(.16,.125,.19),n);
-  color+=exp(-abs(h-.14-.14*n)*17.)*(.16+.84*n)*vec3<f32>(.101,.105,.155)+exp(-abs(h+.27+.11*n)*15.)*vec3<f32>(.049,.069,.095);alpha=1.;
+ else if(mode<51.5){
+  color=islandHeavens(input.positionOS,tm,phase,material.p2.x);alpha=1.;
+ }else if(mode<52.5){
+  color=islandStone(input.positionWS,input.viewDirectionWS,uv,tm,phase);alpha=1.;
+ }else if(mode<53.5){
+  // Cut nephrite and gilt bronze. Flow follows the surface across the
+  // assembled cells, while each bevel is measured in the local block UV.
+  let n=normalize(input.vertexNormalWS);
+  let v=normalize(input.viewDirectionWS);
+  let wn=input.positionWS;
+  let gp=vec2<f32>(wn.x+.47*wn.z,wn.y-.61*wn.z);
+  let grain=jadeNoise(gp*38.);
+  let field=jadeMist(gp*.74+vec2<f32>(-.11*tm,.12*tm));
+  let fold=jadeNoise(gp*3.1+vec2<f32>(field*3.6,-.43*tm));
+  let edge=min(1.-abs(q.x),1.-abs(q.y));
+  let rim=exp(-max(0.,edge)*24.);
+  let f=pow(1.-clamp(abs(dot(n,v)),0.,1.),3.);
+  let direct=clamp(dot(n,normalize(vec3<f32>(-.53,.74,.43)))*.52+.48,0.,1.);
+  let line=exp(-abs(field+.17*fold-.57)*54.);
+  let light=vec3<f32>(1.,.78,.47);
+  if(material.p2.z>1.5){
+   // Scuffed oxide in the recesses, with a fine worn lip on the forging.
+   let key=normalize(vec3<f32>(-.46,.74,.48));
+   let polish=pow(max(0.,dot(reflect(-v,n),key)),16.);
+   let wear=(.18+.82*smoothstep(.19,.84,grain+fold*.31))*rim;
+   let hotIron=material.p2.z>2.5;
+   let stress=material.p2.x;
+   let backLight=pow(clamp(n.y*.68-n.z*.45+.17,0.,1.),3.);
+   let rust=material.tint.rgb*(.26+direct*.98+grain*.13+fold*.17);
+   color=rust+light*(.077*f+.21*polish+.27*backLight+.28*wear);
+   color+=vec3<f32>(.11,.27,.3)*(.035+.13*field)*(1.-direct);
+   color+=vec3<f32>(1.65,.61,.107)*(.35*wear+.06*f)*stress;
+   if(hotIron){color+=vec3<f32>(1.42,.49,.056)*(.24+wear*.68);}
+  }else if(material.p2.z>.5){
+   let shine=pow(max(.0,dot(reflect(-v,n),normalize(vec3<f32>(.39,.11,.91)))),10.);
+   color=material.tint.rgb*(.42+direct*.62+grain*.24+fold*.26)+light*(shine*.68+rim*.37+.12*f);
+  }else{
+   let subsurface=vec3<f32>(.057,.40,.32);
+   let outer=vec3<f32>(.25,.84,.66);
+   color=material.tint.rgb*(.28+.63*direct+.56*field+.13*grain);
+   // Dark cloth and carved nephrite share a pass. Preserve the low
+   // value of ink recesses so the jade and the cuff read at arm's length.
+   let polish=.09+.91*smoothstep(.027,.135,material.tint.g);
+   color+=subsurface*(field*field*(.30+fold*.57)+line*(.13+fold*.21))*(.54+.46*direct)*polish;
+   color+=outer*((.035+.13*direct)*rim+.13*f+max(0.,n.y)*.08)*polish;
+   color+=light*(.031*line+.026*grain*rim)*polish;
+  }
+  color*=.61+.39*smoothstep(.0,.72,wn.y);
+  alpha=1.;
+ }else if(mode<54.5){
+  // The spell is made of intersecting fog ribbons. One field follows the
+  // wrist, keeping the currents continuous across their separate sheets.
+  // Soften each sheet before blending. No cube faces or opaque hand pass.
+  let axis=material.anchorB.xyz;
+  let p=input.positionWS-material.anchorA.xyz;
+  let along=dot(p,axis);
+  let st=vec2<f32>((p.x+.24*p.z-.16*p.y)*length(axis),along);
+  let tide=jadeMist(st*vec2<f32>(2.78,1.93)+tm*vec2<f32>(-.076,.52));
+  let fold=jadeNoise(st*vec2<f32>(8.2,5.7)+tide*2.3+tm*vec2<f32>(.11,.84));
+  let drift=.6*tide+.4*fold;
+  let film=smoothstep(.24,.76,drift);
+  let silk=exp(-abs(tide+.16*fold-.605)*47.);
+  let wave=pow(.5+.5*sin(st.x*37.+st.y*12.+tide*16.+tm*3.7),8.);
+  let wet=material.p2.x;
+  let broken=material.p2.y;
+  let closed=material.p2.w;
+  let jade=mix(vec3<f32>(.038,.54,.45),vec3<f32>(.057,.38,.78),wet);
+  let light=mix(vec3<f32>(.48,1.23,.97),vec3<f32>(.43,1.04,1.36),wet);
+  let gold=mix(vec3<f32>(1.,.62,.19),vec3<f32>(1.,.21,.026),broken);
+  let root=exp(-dot(p,p)*1.56);
+  if(material.p2.z<.5){
+   let normal=normalize(input.vertexNormalWS);
+   let facing=abs(dot(normal,normalize(input.viewDirectionWS)));
+   let form=length(vec2<f32>(q.x,max(0.,abs(q.y)-.25)/.75));
+   let soft=1.-smoothstep(.23,.97,form+.24*(.54-drift));
+   let veil=(.18+.82*facing*facing)*soft;
+   let fingers=smoothstep(.77,1.3,along)*(1.-closed);
+   let flame=(.12+.51*film+.28*wave+.41*silk)+.21*fingers;
+   let hue=mix(jade,light,flame);
+   color=hue+gold*root*(1.-wet)*(.1+.26*silk+.18*broken);
+   alpha=veil*(.179+.235*film+.104*silk+.063*wave+.106*fingers)*(1.-.39*closed);
+  }else if(material.p2.z<1.5){
+   color=light;
+   alpha=(1.-smoothstep(.07,.95,rad))*(.17+.25*film)*(1.-.84*closed);
+  }else{
+   let trail=length(vec2<f32>(q.x+.22*(drift-.5),q.y));
+   color=mix(jade,light,.23+.35*film+.35*silk);
+   alpha=(1.-smoothstep(.06,.99,trail))*(.07+.19*film+.13*wave);
+  }
+  alpha*=opacity;
+ }else if(mode<55.5){
+  let flame=material.p2.w;
+  let x=q.x;
+  let warm=flame>=0.;
+  let white=select(vec3<f32>(1.85,2.45,2.57),vec3<f32>(2.89,1.98,.86),warm);
+  if(material.p2.z>1.5){
+   // The curved mesh runs from the leading cut (v=1) back to the hand.
+   // Fray the wash across the stroke, and leave gaps between the fibres.
+   let v=uv.y;
+   let drag=select(2.55,4.2,warm);
+   let fade=smoothstep(.0,.47,v)*(1.-smoothstep(.973,1.,v));
+   let drift=noise2(vec2<f32>(x*2.3,v*5.-tm*drag));
+   let grain=noise2(vec2<f32>(x*7.8+drift,v*4.5-tm*drag));
+   let f=1.-v;
+   let peel=select(1.,-1.,warm);
+   let r=x+peel*f*(.25*sin(v*6.9)+.17*(drift-.5));
+   let stream=noise2(vec2<f32>(r*20.+grain,v*5.3-tm*drag));
+   let d=abs(r-.042*(grain-.5));
+   let leading=exp(-d*(14.+24.*f))*(.58+.42*grain);
+   let plume=exp(-d*3.4)*(.24+.76*stream*stream);
+   let spread=pow(max(f,0.),.68);
+   let wisp=abs(r+peel*spread*(.93+.37*(drift-.5)));
+   let second=abs(r-peel*spread*(.52+.29*(grain-.5)));
+   let hairs=(exp(-wisp*40.)+.58*exp(-second*52.))*smoothstep(.11,.49,stream);
+   let head=exp(-d*5.4)*smoothstep(.48,.94,v);
+   let torn=smoothstep(.24,.76,grain+v*.28);
+   let fringe=select(.35+.65*stream,torn,warm);
+   let thin=leading*(1.-.84*f)+.62*head;
+   color=mix(other*1.6,material.tint.rgb*2.16,clamp(.42*stream+head+plume,0.,1.))
+     +white*(thin*1.47+.24*hairs);
+   alpha=opacity*fade*(1.-smoothstep(.72,.985,abs(x)))*
+     min(.98,thin+.6*plume*fringe+.66*hairs+.11*exp(-d*d*2.6)*fringe);
+  }else{
+   let cut=material.p2.z;
+   let dir=select(1.,-1.,flame>.5);
+   let extent=max(0.,1.-x*x);
+   let arc=(.08-.51*x*x+.22*x*x*x)*(1.-.93*cut);
+   let u=dir*q.y-arc;
+   let warp=noise2(vec2<f32>(x*5.3-tm*4.6,u*3.+tm*.72));
+   let fibre=noise2(vec2<f32>(x*9.+tm*5.3,u*17.+warp*2.));
+   let d=u+.034*(warp-.5)*(1.-cut);
+   let wash=exp(-abs(d+.15*extent)*5.)*smoothstep(-.76,-.2,u)*(1.-smoothstep(.0,.19,u));
+   let thin=exp(-abs(d)*32./(.42+.81*extent));
+   let edge=exp(-abs(d)*9.);
+   let tip=smoothstep(.0,.55,extent)*(1.-smoothstep(.81,1.,abs(q.y)));
+   let grain=smoothstep(.32,.88,fibre);
+   color=mix(other*1.5,material.tint.rgb*2.,min(1.,edge+.52*grain))+white*thin*1.37;
+   alpha=opacity*tip*min(.97,thin+.36*edge+wash*(.17+.55*grain)*extent);
+  }
+  if(alpha<.006){discard;}
+ }else if(material.p2.z>1.5){
+  // Wind banks are curved world strips. The thin lip and the boiling
+  // underbelly share a field so turbulence never glides off its carrier.
+  let wp=input.positionWS;
+  let foot=material.anchorA.xyz;
+  let gap=length(wp.xz-foot.xz);
+  let lane=smoothstep(1.4,3.36,gap);
+  if(lane<.01||wp.y<.014){discard;}
+  let strike=material.p2.x>.5;
+  let flow=vec2<f32>(uv.x*select(4.2,3.6,strike)-tm*select(3.1,1.56,strike),uv.y*1.46);
+  let base=dot(wp,vec3<f32>(.043,.064,.071));
+  let cloud=noise2(flow+base);
+  let grain=noise2(flow*vec2<f32>(3.7,3.2)+cloud*1.45+tm*.57);
+  let billow=noise2(flow*vec2<f32>(2.3,1.6)-grain*.82);
+  let h=q.y+.32*(cloud-.5)+.09*(grain-.5);
+  let density=smoothstep(.19,.74,.46*cloud+.29*grain+.25*billow);
+  let body=(1.-smoothstep(.07,.94,abs(h)))*density;
+  let torn=smoothstep(.2,.68,billow*.68+grain*.32);
+  let tip=exp(-abs(h-.19-.21*(billow-.5))*23.)*torn;
+  let thread=exp(-abs(h+.146+.14*(grain-.5))*48.)*torn;
+  let veil=smoothstep(0.,.22,uv.x)*(1.-smoothstep(.64,1.,uv.x))*
+    (1.-smoothstep(.63,.997,abs(q.y)))*smoothstep(.0,.085,wp.y);
+  let tide=abs(material.p2.w-2.)<.5;
+  let gold=material.p2.w>2.5;
+  let dark=select(vec3<f32>(.052,.132,.148),vec3<f32>(.26,.017,.043),tide);
+  let light=select(select(vec3<f32>(.74,1.43,1.32),vec3<f32>(1.74,.27,.086),tide),
+    vec3<f32>(1.56,.76,.32),gold);
+  let rim=(tip+.41*thread)*select(.81,.32,strike);
+  // On contact the cold leading edge turns to dust. Keep the plume
+  // broken at the top and let it fall back into the colour of the rock.
+  let dust=mix(vec3<f32>(.098,.081,.079),vec3<f32>(.72,.61,.48),density);
+  let mist=mix(dark,light,min(1.,rim+.57*grain*body+.11*density));
+  color=select(mist,mix(dust,mist,smoothstep(-.49,.41,h)),strike);
+  let churn=select(1.,smoothstep(.16,.66,grain*.62+billow*.38),strike);
+  alpha=min(.82,opacity*lane*veil*(body*select(.74,1.14,strike)*churn+.74*rim));
+  if(alpha<.006){discard;}
+ }else{
+  // Tear the clouds into long spirals with short, irregular, bright lips.
+  // Rotate the coordinates before sampling to avoid a polar texture seam.
+  if(rad>1.){discard;}
+  let floorWave=material.p2.z>.5;
+  let curl=select(4.88*rad-2.58*phase,rad*2.3+.73*phase,floorWave);
+  let r=vec2<f32>(q.x*cos(curl)-q.y*sin(curl),q.y*cos(curl)+q.x*sin(curl));
+  let roll=noise2(r*3.7+vec2<f32>(tm*.14,.09*tm));
+  let folds=noise2(r*9.4+roll*2.48-tm*.17);
+  let fray=noise2(r*26.+folds*2.27+tm*.42);
+  let wheel=atan2(r.y,r.x+.00001);
+  let streamer=noise2(r*vec2<f32>(5.25,3.4)+vec2<f32>(tm*-.37,tm*.09));
+  let streak=wheel*4.+rad*4.79+roll*3.83+folds*1.31+fray*.47+1.16*sin(wheel*3.+rad*5.1);
+  let torn=smoothstep(.17,.76,folds*.69+fray*.31);
+  let bank=.5+.5*sin(streak);
+  let whisker=exp(-abs(cos(streak)+.13)*19.)*smoothstep(.1,.7,bank);
+  let stria=exp(-abs(sin(streak*2.+.86*fray))*17.)*bank;
+  if(floorWave){
+   let front=rad+.095*(roll-.52)+.059*(folds-.5);
+   let rim=exp(-abs(front-.68)*29.)+.47*exp(-abs(front-.785)*53.);
+   let dust=smoothstep(.26,.64,front)*(1.-smoothstep(.68,.96,front));
+   color=mix(vec3<f32>(.12,.23,.22),vec3<f32>(.73,1.49,1.29),min(1.,rim+.24*fray));
+   alpha=opacity*torn*(rim*.78+.59*dust);
+  }else{
+   let eye=smoothstep(.166,.43,rad);
+   let border=1.-smoothstep(.64,.994,rad+.056*(roll-.5));
+   let mouth=pow(bank,3.)*(.26+.81*folds);
+   let filaments=pow(.5+.5*sin(streak*3.+folds*5.31+tm*.56),8.);
+   let lip=(whisker+stria*.52)*(.13+.83*smoothstep(.24,.69,streamer))+.23*filaments*mouth;
+   let mist=vec3<f32>(.006,.021,.045)+vec3<f32>(.065,.38,.34)*mouth*(.48+.89*fray);
+   let fire=mix(vec3<f32>(.38,1.28,1.07),vec3<f32>(1.66,.96,.39),smoothstep(.23,.85,roll));
+   color=mist+fire*(lip+.14*mouth+.24*fray*mouth);
+   let hem=smoothstep(.03,2.94,input.positionWS.y+.83*folds-.59);
+   let cloud=eye*(.11+.51*mouth+.45*lip+.21*bank)*(.52+.92*torn);
+   let hollow=(1.-eye)*(.33+.16*folds);
+   color=mix(vec3<f32>(.008,.042,.057),color,eye);
+   alpha=opacity*border*hem*(cloud+hollow);
+  }
+  if(alpha<.007){discard;}
  }
  return surfaceEmissionOnly(input,color,clamp(alpha,0.,1.));
 }

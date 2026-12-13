@@ -9,7 +9,7 @@ export function createStatusSet() {
   }
   function tick(dt, damage = () => {}) {
     for (const status of [...statuses.values()]) {
-      if (status.dps > 0) damage(status.dps * Math.min(status.remaining, dt), status.source);
+      if (status.dps > 0) damage(status.dps * Math.min(status.remaining, dt), status.source, status.id);
       status.remaining -= dt;
       if (status.remaining <= 0) statuses.delete(status.id);
     }

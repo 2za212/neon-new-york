@@ -1,0 +1,33 @@
+#eclipse.ascent{color:#feefc8;font-family:KaiTi,STKaiti,serif}
+#eclipse.ascent .shade{background:radial-gradient(ellipse at 48% 48%,transparent 51%,#031c2482 108%),linear-gradient(#07152396,transparent 19%,transparent 72%,#051920df)}
+#eclipse.ascent .boss{top:3.1%;width:33%;left:33.5%}
+#eclipse.ascent .boss strong{font:normal 2.07cqw/1 KaiTi,serif;letter-spacing:.15em}
+#eclipse.ascent .hp b{background:linear-gradient(#fcdaac,#c88956)}
+#eclipse.ascent .twoseals{display:flex;align-items:center;gap:.6cqw;font-size:1.35cqw;margin-top:.2cqw}
+#eclipse.ascent .twoseals i{flex:1;display:block;height:.34cqw;background:#11242dcb;box-shadow:0 0 0 1px #102b2eab}
+#eclipse.ascent .twoseals b{display:block;width:100%;height:100%;transform-origin:left;background:#d3c291}
+#eclipse.ascent .twoseals i:first-of-type b{transform-origin:right}
+#eclipse.ascent .twoseals[data-focus="left"] i:first-of-type b,#eclipse.ascent .twoseals[data-focus="right"] i:last-of-type b{background:#fff4c8;box-shadow:0 0 .6cqw #ffc039}
+#eclipse.ascent .intro{bottom:11%;font-size:1.18cqw;background:linear-gradient(90deg,transparent,#09252ab8 30% 70%,transparent);white-space:nowrap}
+#eclipse.ascent .warning{margin-top:.39cqw;font:normal 1.46cqw KaiTi;letter-spacing:.06em;padding:.36cqw 2cqw}
+#eclipse.ascent .clock{position:relative;width:11cqw;margin:auto;height:.16cqw;background:#311813a8}
+#eclipse.ascent .clock i{display:block;width:100%;height:100%;transform-origin:center}
+#eclipse.ascent .feedback{top:36%;font:normal 2.06cqw KaiTi}
+#eclipse.ascent .skills{font-size:1.17cqw;gap:1.19cqw}
+#eclipse.ascent .skills kbd{font-size:.89cqw}
+#eclipse.ascent .skills .movement{font-family:"Microsoft YaHei";font-size:.87cqw}
+#eclipse.ascent .curtain p{max-width:41cqw;margin:1.6cqw auto 2.3cqw;font:1.24cqw/1.91 "Microsoft YaHei"}
+#eclipse.ascent .vitals{font-size:1.26cqw}
+@media(pointer:coarse){#eclipse.ascent .skills button{font-size:1.81cqw}#eclipse.ascent .intro{display:block;bottom:20%;font-size:1.7cqw}}
+#eclipse.ascent .intro{bottom:8.55%;font-family:"Microsoft YaHei",sans-serif;font-size:1.03cqw;letter-spacing:.07em}
+#eclipse.ascent .intro.charged{color:#8ffdeb}
+#eclipse.ascent .warning{font:normal 1.23cqw "Microsoft YaHei",sans-serif}
+#eclipse.ascent .skills{font-family:"Microsoft YaHei",sans-serif;font-size:1.07cqw}
+@media(pointer:coarse){#eclipse.ascent .intro{bottom:18%;font-size:1.62cqw}}
+#eclipse.ascent .fan-meter{position:absolute;left:50%;bottom:5.1%;transform:translateX(-50%);display:flex;align-items:center;gap:.36cqw;pointer-events:none}
+#eclipse.ascent .fan-meter[hidden]{display:none}
+#eclipse.ascent .fan-meter i{display:block;transform:rotate(45deg);width:.49cqw;height:.49cqw;box-sizing:border-box;background:#09212dcc;border:1px solid #c8e8db87}
+#eclipse.ascent .fan-meter .lit{background:#90e2dd;box-shadow:0 0 .43cqw #81f5ff}
+#eclipse.ascent .fan-meter.ready i{background:#fff2be;border-color:#fffadf;box-shadow:0 0 .55cqw #ffc052}
+#eclipse.ascent .fan-meter.counter .lit{background:#f2e6ff;box-shadow:0 0 .58cqw #d6b0ff}
+@media(pointer:coarse){#eclipse.ascent .fan-meter{bottom:14.6%}#eclipse.ascent .fan-meter i{width:.7cqw;height:.7cqw}}

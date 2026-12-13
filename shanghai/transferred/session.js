@@ -8,6 +8,7 @@ import {createArtLoadoutUI} from './legacy/combat-skills/loadout-ui.js';
 import {skillBindings} from './legacy/combat-skills/runtime.js';
 import {prepareReturningBlade} from './legacy/combat-skills/returning-blade.js';
 import {createEnemyArena} from './legacy/enemy-system/arena.js';
+import {sealedEntry} from './legacy/enemy-system/island-sealed-entry.js';
 import {createImpactAudio} from './legacy/enemy-system/impact-audio.js';
 import {cameraClearance} from './legacy/nyc-motor.js';
 import {findDungeonCameraFallback} from './legacy/enemy-system/dungeon-camera.js';
@@ -21,16 +22,17 @@ export function transferredMode(value='practice'){
 
 // Own only the transferred interface. The city retains its canvas, renderer,
 // timeline and return coordinates. Legacy selectors resolve inside this host.
-function createHost(canvas){
+function createHost(canvas,exitLabel,portrait){
   const doc=canvas.ownerDocument,root=doc.createElement('section'),style=doc.createElement('style');
   root.id='trial-hud';root.className='scroll-hud transferred-ui';root.dataset.transferredHost='';root.hidden=true;
-  root.innerHTML=`${statusMarkup('',false)}
+  root.innerHTML=`${statusMarkup(portrait,false)}
     <nav class="nav" aria-label="副本菜单"><button type="button" data-transfer="arts"><i class="glyph satchel"></i><span>功法背包</span></button><button type="button" data-transfer="pause"><i class="glyph tiles"></i><span>菜单</span></button></nav>
     <section id="pause" class="modal scroll menu-card" data-page="pause" role="dialog" aria-label="副本菜单" hidden><header class="sheet-heading"><h2>已暂停</h2></header><p class="menu-subtitle"></p><button id="resume" class="primary resume" type="button">继续游戏</button><button type="button" class="menu-tile" data-transfer="weapon">装备细剑</button><button id="reset" type="button">重新挑战</button><button type="button" data-transfer="pause-exit">返回上海</button></section>
     <div id="art-bar" class="action-wheel" hidden><div data-art-slots class="combat-dock"></div></div>
     <dialog id="art-dialog" aria-labelledby="art-title"><header><small id="art-count"></small><h2 id="art-title">功法背包</h2><button type="button" data-art-close>返回</button></header><p>先选栏位，再选择功法；选择已携带功法可交换位置。</p><div class="art-picker"></div><div class="art-list"></div><footer><span class="art-status" role="status"></span><button type="button" data-art-clear>卸下当前栏位</button></footer></dialog>
     <div id="loading" class="ceremony" hidden role="status"><p>正在准备副本与角色动画…</p><button type="button" data-transfer="cancel">返回上海</button></div>`;
   style.textContent=`.transferred-ui #art-dialog{width:min(880px,94vw);max-height:88vh;overflow:auto;border:1px solid #729295;background:#152933;color:#e6eee9;padding:22px;pointer-events:auto}.transferred-ui #art-dialog::backdrop{background:#050a10b0}.transferred-ui #art-dialog header{display:flex;align-items:center;gap:18px}.transferred-ui #art-dialog h2{margin:0;flex:1}.transferred-ui .art-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:15px 0}.transferred-ui .art-list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.transferred-ui .art-list button,.transferred-ui .art-picker button{display:flex;flex-direction:column;text-align:left}.transferred-ui .art-list span{font-size:12px;color:#a9c4c7}.transferred-ui [aria-pressed=true]{border-color:#edbf80;background:#3b4848}.transferred-ui #art-dialog footer{display:flex;justify-content:space-between;gap:10px;margin-top:16px}`;
+  for(const key of ['pause-exit','cancel'])root.querySelector(`[data-transfer=${key}]`).textContent=exitLabel;
   (doc.getElementById?.('game-ui')??doc.body).append(root);doc.head.append(style);
   const scoped={body:root,head:doc.head,defaultView:doc.defaultView,createElement:doc.createElement.bind(doc),
     querySelector:root.querySelector.bind(root),querySelectorAll:root.querySelectorAll.bind(root)};
@@ -40,26 +42,41 @@ function createHost(canvas){
 /** Pure Three simulation + host input. Rendering belongs to the native bridge. */
 export function createTransferredSession({canvas,actors,world,assets,onExit=()=>{},onPause=()=>{},
   onWorldChanged=()=>{},onStateChanged,onEquipmentChanged=()=>{},cityMaterials,
-  avatar:providedAvatar,equipment:providedEquipment,artLoadout:providedLoadout,bossOpeningSkill}={}){
+  avatar:providedAvatar,equipment:providedEquipment,artLoadout:providedLoadout,bossOpeningSkill,
+  exitLabel='返回上海',portrait='',restartCaveOnEntry=false}={}){
   if(!canvas?.ownerDocument)throw new TypeError('Transferred session requires the host canvas.');
-  const doc=canvas.ownerDocument,win=doc.defaultView,host=createHost(canvas);
+  const doc=canvas.ownerDocument,win=doc.defaultView,host=createHost(canvas,exitLabel,portrait);
   const camera=new T.PerspectiveCamera(55,1,.14,600),drawCamera=camera.clone();
   const parking=new T.Scene(),audio=createImpactAudio();
   const target=new T.Vector3(),currentTarget=new T.Vector3(),desired=new T.Vector3(),orbit=new T.Vector3(),lookTarget=new T.Vector3();
   const cleanup=[];let restoreAssets,initPromise,avatar=providedAvatar,equipment=providedEquipment,loadout=providedLoadout;
   let arena=null,inputs=null,artPanel=null,active=false,loading=false,paused=false,disposed=false,generation=0,mode='practice';
   let yaw=0,pitch=.215,zoom=6.95,cameraDistance=zoom,aimView=0,spiritTilt=0,revealCancelled=false,lastWorld=null,hudTime=0;
+  let wristPan=0;
+  const still=win.matchMedia?.('(prefers-reduced-motion: reduce)');
   const focus=()=>canvas.focus({preventScroll:true});
   function listen(node,type,handler,options){node.addEventListener(type,handler,options);cleanup.push(()=>node.removeEventListener(type,handler,options));}
-  function clearInput(){inputs?.clear();arena?.combat?.clearBufferedDodge?.();arena?.settleImpact();}
+  // A cold renderer may still be compiling the island and retinue when
+  // the rig is ready. Keep submitting the forming pose, without using up
+  // the first parry. A missing draw receipt alone never stops gameplay.
+  let preparingSince=null;
+  listen(win,'forgeax:frame-completed',event=>{
+    const reason=event.detail?.presentationPendingReason?.code;
+    if(active&&(reason==='scene-pipeline-preparation'||reason==='material-pipeline-preparation')&&
+       arena?.spiritViewState?.phase==='forming'){
+      preparingSince??=performance.now();
+    }else preparingSince=null;
+  },true);
+  function clearInput(){inputs?.clear();arena?.combat?.clearBufferedDodge?.();arena?.cancelFollowUp();arena?.settleImpact();}
   function notifyWorld(){
     if(arena?.world===lastWorld)return;lastWorld=arena?.world??null;
     if(lastWorld)onWorldChanged({scene:lastWorld.scene,world:lastWorld,mode:arena.getState().mode});
   }
   function resetView(nextMode=mode,facing=Math.PI){
+    preparingSince=null;
     const cave=nextMode==='memory-cave'||nextMode==='memory-cave-boss',island=cave&&arena?.caveViewState?.zone==='boss';
-    yaw=facing-Math.PI;pitch=cave?(island ? .12 : .09):.215;zoom=cameraDistance=cave?(island?8.3:5.9):6.95;
-    aimView=spiritTilt=0;revealCancelled=false;inputs?.clear();notifyWorld();
+    yaw=facing-Math.PI;pitch=cave?(island ? .152 : .09):.215;zoom=cameraDistance=cave?(island?7.64:5.9):6.95;
+    aimView=spiritTilt=wristPan=0;revealCancelled=false;inputs?.clear();notifyWorld();
     if(arena?.motor){avatar.group.position.copy(arena.motor.position);currentTarget.copy(arena.motor.position).y+=1.25;positionCamera(0,true);}
   }
   async function init(){
@@ -80,6 +97,7 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
       if(disposed)throw new Error('Transferred session was disposed while loading.');
       const mysticContext={renderer:null,camera,assets:{blade,bladeFailed:false}};
       arena=createEnemyArena({avatar,mysticContext,equipment,impactAudio:audio,cityMaterials,bossOpeningSkill,
+        returnToLab:restartCaveOnEntry,onRetry:retry,
         uiDocument:host.document,focusCanvas:focus,
         onExit:()=>leave({reason:'exit'}),onCaveExit:destination=>leave({reason:'cave-exit',destination}),
         onPause:()=>setPaused(!paused),onCaveInvestigated:()=>inputs?.clear(),onDungeonRestart:resetView});
@@ -108,7 +126,11 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
       host.find('[data-art-slots]'),host.find('.art-picker'),host.find('.art-list'),host.find('#resume')?.parentElement].filter(Boolean))];
     const before=new Map(owners.map(node=>[node,new Set(node.children)]));
     try{
-      inputs=createInputs(canvas,{hudRoot:host.root,attackLabel:'',punchEnabled:true,combatEnabled:true,artLoadout:loadout,onMouseUnlock(){
+      inputs=createInputs(canvas,{hudRoot:host.root,attackLabel:'',punchEnabled:true,combatEnabled:true,artLoadout:loadout,
+        // An incoming bead must also be catchable on the click that relocks
+        // the camera after switching weapons. Menu clicks never reach canvas.
+        strikeOnCapture:()=>!!arena.spiritViewState&&arena.combat.counterReady(yaw),
+        onMouseUnlock(){
         if(inputs?.cancelSkill()){inputs.setSkillAiming(false);return;}
         if(active&&!paused)setPaused(true);
       }});
@@ -129,7 +151,7 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
     host.find('#loading').hidden=false;host.find('#pause').hidden=true;
     try{
       await init();if(serial!==generation||!active)return false;
-      attachInput();arena.prepare(mode);arena.world.scene.add(avatar.group);avatar.clearAction();resetView(mode);
+      attachInput();arena.prepare(mode,{restartCave:restartCaveOnEntry});arena.world.scene.add(avatar.group);avatar.clearAction();resetView(mode);
       const ready=arena.enter();notifyWorld();
       await ready;if(serial!==generation||!active)return false;
       if(enemyType&&mode==='practice')await arena.select(enemyType);
@@ -162,7 +184,13 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
   function positionCamera(dt,snap=false){
     if(!arena?.motor)return;
     const motor=arena.motor,p=motor.position,size=canvas.getBoundingClientRect(),aspect=size.width/Math.max(1,size.height);
-    target.copy(p).y+=1.25;if(snap)currentTarget.copy(target);else currentTarget.lerp(target,1-Math.exp(-dt*18));
+    const spirit=arena.spiritViewState;
+    target.copy(p).y+=1.25;
+    // Keep the plane of the low sweep in view as the player rises above it.
+    if(spirit?.wrist?.sweep&&!motor.grounded&&!still?.matches){
+      target.y-=motor.vaulting?Math.max(0,p.y)*.84:Math.min(.72,Math.max(0,p.y)*.72);
+    }
+    if(snap)currentTarget.copy(target);else currentTarget.lerp(target,1-Math.exp(-dt*18));
     const aiming=!!arena.combat.skillAiming&&!paused;
     aimView=T.MathUtils.lerp(aimView,Number(aiming),1-Math.exp(-dt*12));
     const aimPitch=pitch+aimView*.22;
@@ -181,16 +209,56 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
     }
     lookTarget.copy(currentTarget);lookTarget.y+=Math.max(0,-pitch-.08)*3.2;
     lookTarget.x+=Math.cos(yaw)*.66*aimView;lookTarget.z-=Math.sin(yaw)*.66*aimView;
-    const spirit=arena.spiritViewState,defaultFov=aspect<1?64:55;let fov=defaultFov,lift=0;
+    const defaultFov=aspect<1?64:55;let fov=defaultFov,lift=0,pan=0;
     if(spirit){
       const dx=spirit.origin.x-camera.position.x,dz=spirit.origin.z-camera.position.z,distance=Math.hypot(dx,dz);
       const facing=-(Math.sin(yaw)*dx+Math.cos(yaw)*dz)/Math.max(distance,.01);
       const focus=spirit.phase==='forming'?T.MathUtils.smoothstep(spirit.progress,0,.5):1;
       const overhead=spirit.skill==='seal'&&spirit.phase==='windup'?T.MathUtils.smoothstep(spirit.progress,0,.42):0;
       const frameBoss=T.MathUtils.smoothstep(facing,.48,.92)*focus*(1-aimView);
-      fov+=frameBoss*(3+3*overhead+14*(1-T.MathUtils.smoothstep(distance,28,69)));
-      lift=frameBoss*Math.min(.81,(20+5*overhead)/Math.max(distance,1));
+      const storm=still?.matches?0:overhead;
+      fov+=frameBoss*(1.4+4*overhead+4.6*storm+18*(1-T.MathUtils.smoothstep(distance,27,61)));
+      lift=frameBoss*Math.min(.47,(17.65+5.2*overhead+3.3*storm)/Math.max(distance,1));
+      // Rise from the island rim with the shoulders. The lens releases
+      // when the caster reaches the end of the chains. Manual look wins.
+      if(spirit.phase==='forming'&&!revealCancelled&&!still?.matches){
+        const entry=sealedEntry(spirit.progress);
+        fov+=frameBoss*(11.4*entry.wide-5.1*entry.close);
+        lift+=frameBoss*(.05*entry.wide+.064*entry.close);
+        pan=frameBoss*(entry.wide*1.29-entry.close*.26);
+      }
+      // Keep the moving hands and the route on the same screen without
+      // changing the heading used for running, sidestepping or manual aim.
+      const clasp=spirit.clasp,tide=spirit.bloodTide;
+      if((clasp||tide)&&!still?.matches){
+        const seeking=clasp?.stage==='closing'||tide&&!tide.absorbed;
+        const weight=frameBoss*T.MathUtils.smoothstep(cameraDistance,2.5,6);
+        fov+=(seeking?8.5:3)*weight;
+        if(seeking){
+          const dest=tide?.seed??clasp?.linkTarget;
+          if(dest){
+            const across=(dest.x-p.x)*Math.cos(yaw)-(dest.z-p.z)*Math.sin(yaw);
+            pan=T.MathUtils.clamp(across*.17,-1.45,1.45)*weight;
+          }
+          lift=T.MathUtils.lerp(lift,.20,.55*weight);
+        }
+      }
+      // Ease down with the falling palm. Compose the player and the fixed
+      // cuff together without chasing the fast-moving sweep or rotating input.
+      const w=spirit.wrist;
+      if(w&&!still?.matches){
+        const ground=w.stage==='trace'?T.MathUtils.smoothstep(w.progress,.66,.97):
+          w.stage==='recover'?1-T.MathUtils.smoothstep(w.progress,.05,.94):1;
+        const weight=frameBoss*ground*T.MathUtils.smoothstep(cameraDistance,2,6);
+        const center=w.sweep?.from??w.point;
+        const across=(center.x-p.x)*Math.cos(yaw)-(center.z-p.z)*Math.sin(yaw);
+        pan=T.MathUtils.clamp(across*.42,-2.15,2.15)*weight;
+        lift=T.MathUtils.lerp(lift,.209,weight);
+        fov+=weight*(w.stage==='windup'||w.stage==='sweep'?8:4);
+      }
     }
+    wristPan=T.MathUtils.damp(wristPan,pan,7.5,dt);
+    if(!aiming){lookTarget.x+=Math.cos(yaw)*wristPan;lookTarget.z-=Math.sin(yaw)*wristPan;}
     camera.aspect=aspect;camera.fov=snap?fov:T.MathUtils.lerp(camera.fov,fov,1-Math.exp(-dt*4));camera.updateProjectionMatrix();
     spiritTilt=T.MathUtils.lerp(spiritTilt,lift,1-Math.exp(-dt*4));
     if(arena.caveViewState?.zone==='boss')lookTarget.y+=spiritTilt*cameraDistance;
@@ -198,7 +266,11 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
   }
   function tick(dt,{realDt=dt,advance=true,input,impulse:externalImpulse}={}){
     if(!active||!arena||loading)return false;
-    const step=Math.min(.05,Math.max(0,Number(dt)||0)),running=advance&&!paused&&!doc.hidden;
+    const forming=arena.spiritViewState?.phase==='forming';
+    if(!forming)preparingSince=null;
+    // Never require presentation events on hosts without a render feed.
+    const preparing=preparingSince!=null&&performance.now()-preparingSince<45000;
+    const step=Math.min(.05,Math.max(0,Number(dt)||0)),running=advance&&!paused&&!doc.hidden&&!preparing;
     inputs?.mouseLook.setEnabled(running&&!arena.loading&&!arena.caveInputLocked&&!artPanel?.opened);
     if(running){
       const combatDt=arena.frameDelta(step,Math.max(step,realDt)),impulse=externalImpulse??inputs.consume();
@@ -219,10 +291,10 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
       avatar.group.position.copy(arena.motor.position);
       avatar.update({...state,dt:combatDt,verticalSpeed:arena.motor.velocity.y,velocityX:state.travelX,velocityZ:state.travelZ,speed:Math.hypot(state.travelX,state.travelZ)});
       positionCamera(step);
-    }else{inputs.clear();arena.update(0,{heading:avatar.group.rotation.y},false);}
+    }else{inputs.clear();arena.update(0,{heading:avatar.group.rotation.y},false,preparing);}
     notifyWorld();inputs.setSkillAiming(running&&!arena.loading&&!!arena.combat.skillAiming);
     arena.afterAvatar(yaw,running&&!arena.loading);
-    arena.withCamera(camera,()=>{drawCamera.copy(camera);drawCamera.updateMatrixWorld();});
+    arena.withCamera(camera,()=>{drawCamera.copy(camera);drawCamera.updateMatrixWorld();arena.frameIslandCast(drawCamera,cameraDistance);});
     hudTime+=step;if(hudTime>.08){hudTime=0;refreshEquipment();onStateChanged?.(getState());}
     return true;
   }
@@ -241,7 +313,11 @@ export function createTransferredSession({canvas,actors,world,assets,onExit=()=>
       if(inputs?.cancelSkill()){inputs.setSkillAiming(false);return;}setPaused(!paused);return;
     }
     if(loading||paused||!arena)return;
-    if(event.code==='KeyF'){
+    const cave=arena.caveViewState;
+    if(event.code==='Enter'&&cave?.zone==='boss'&&(!arena.combat.playerHP||restartCaveOnEntry&&cave.exitOpen)){
+      event.preventDefault();event.stopImmediatePropagation();
+      void retry().then(focus).catch(error=>onStateChanged?.({error:error.message}));
+    }else if(event.code==='KeyF'){
       event.preventDefault();event.stopImmediatePropagation();
       if(arena.investigateCave())clearInput();else arena.combat.meditate?.();
     }else if(event.code==='KeyE'&&arena.interact({quiet:true})){

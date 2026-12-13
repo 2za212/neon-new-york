@@ -295,7 +295,16 @@ export function createNativeActorLoader(world:World,assets:AssetRegistry,options
   let binding=bindings.get(proxy);
   if(!binding){
    const root=assets.instantiate(ready.get(key)!.handle as never,world).unwrap(),nodes=collect(root),originalMaterials=new Map<string,AssetHandle<'material'>[]>();
-   for(const [path,entity]of nodes){const renderer=world.get(entity,MeshRenderer);if(renderer.ok)originalMaterials.set(path,Array.from(renderer.value.materials));}
+   for(const [path,entity]of nodes){
+    const renderer=world.get(entity,MeshRenderer);
+    if(!renderer.ok)continue;
+    originalMaterials.set(path,Array.from(renderer.value.materials));
+    // Opt in only for the hidden island guards. Their rigs are loaded
+    // before the duel, but the default hidden draw skips pipeline creation.
+    if(proxy.userData.prepareIslandRetinue){
+     world.set(entity,MeshRenderer,{...renderer.value,preparePipelines:true}).unwrap();
+    }
+   }
    binding={root,nodes,previous:new Map(),materials:new Map(),originalMaterials,meshes:new Map(),shapes:new Map()};bindings.set(proxy,binding);created++;
   }
   let visible=true;for(let ancestor:T.Object3D|null=proxy;ancestor;ancestor=ancestor.parent)visible&&=ancestor.visible;
@@ -333,7 +342,7 @@ export function createNativeActorLoader(world:World,assets:AssetRegistry,options
       if(materials.length===1&&count>1)materials=Array.from({length:count},()=>materials![0]!);
       const previousMaterials=binding!.materials.get(path);
       if(!previousMaterials||materials.length!==previousMaterials.length||materials.some((handle,index)=>handle!==previousMaterials[index])){
-      const data={materials};
+      const data={materials,...(proxy.userData.prepareIslandRetinue?{preparePipelines:true}:{})};
       if(renderer.ok)world.set(entity,MeshRenderer,data).unwrap();else world.addComponent(entity,{component:MeshRenderer,data}).unwrap();
       const layer=list[0]?.userData.transferredLayer;
       if(layer!==undefined){

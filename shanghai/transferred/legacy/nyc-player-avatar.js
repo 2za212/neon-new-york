@@ -439,7 +439,7 @@ async function loadUEAvatar(scene) {
 
   function playAction(role, {
     duration = getActionDuration(role), reverse = false, hold = false, loop = false,
-    startFraction = reverse ? 1 : 0,
+    startFraction = reverse ? 1 : 0, voxelEcho = false,
   } = {}) {
     if (!allActionRoles.includes(role) || !actionFor(role)) return false;
     if (!Number.isFinite(duration) || duration <= 0) throw new RangeError('Action duration must be positive.');
@@ -451,7 +451,7 @@ async function loadUEAvatar(scene) {
     action.time = T.MathUtils.clamp(startFraction, 0, 1) * clipDuration;
     action.setEffectiveTimeScale((reverse ? -1 : 1) * clipDuration / duration);
     forcedAction = {role, hold};
-    if(weapon==='rapier'&&role.startsWith('dodge-'))rapier.afterimages.begin();
+    if(weapon==='rapier'&&role.startsWith('dodge-'))rapier.afterimages.begin(voxelEcho);
     else rapier?.afterimages.clear();
     if (keyFor(role).startsWith('rapier:')) rapier.effects.begin(role);
     return true;

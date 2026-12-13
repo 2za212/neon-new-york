@@ -15,6 +15,11 @@ const colors = [
   '#ffb07a','#ff8d70','#ffbd72','#ff8566','#df94ff','#cce663','#ffa678','#9ad9ff',
   '#ff8063','#ffae72','#72dcc8','#85e4d8','#92cfec','#dac4ff','#8dedbd',
 ];
+// On the island, green and gold already mark the wards and spark path.
+// Retinue attacks keep their exact glyphs and areas, with a copper rim
+// that heats up towards contact. Acid droplets retain their own colour.
+const emberFill=new T.Color('#85212b'),emberContact=new T.Color('#e54126');
+const copperRim=new T.Color('#fa703e'),copperContact=new T.Color('#ffcb81');
 const vertexShader = `
   uniform vec4 dimensions;
   uniform float shape, slope;
@@ -120,11 +125,12 @@ const fragmentShader = `
     #include <colorspace_fragment>
   }`;
 
-export function createAttackTelegraph(root) {
+export function createAttackTelegraph(root,{retinue=false}={}) {
   const uniforms={
     dimensions:{value:new T.Vector4()}, shape:{value:0}, slope:{value:0}, glyph:{value:0},
     lightTint:{value:new T.Color()}, progress:{value:0}, isActive:{value:0}, shots:{value:1}, detected:{value:0},
   };
+  if(retinue)uniforms.edge={value:copperRim.clone()};
   const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,transparent:true,
     depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   const geometry=new T.PlaneGeometry(2,2).rotateX(-Math.PI/2);
@@ -153,6 +159,11 @@ export function createAttackTelegraph(root) {
     uniforms.glyph.value=glyph;uniforms.lightTint.value.set(colors[glyph]);
     uniforms.isActive.value=signal.phase==='active'?1:0;
     uniforms.progress.value=uniforms.isActive.value || (signal.total>0?T.MathUtils.clamp(1-signal.remaining/signal.total,0,1):0);
+    if(retinue){
+      const heat=T.MathUtils.smoothstep(uniforms.progress.value,.4,1);
+      uniforms.lightTint.value.lerpColors(emberFill,emberContact,heat);
+      uniforms.edge.value.lerpColors(copperRim,copperContact,heat);
+    }
     uniforms.shots.value=signal.projectileSpeed?1:3;
     uniforms.detected.value=signal.detected?1:0;
   }
